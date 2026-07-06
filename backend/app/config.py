@@ -1,0 +1,33 @@
+import os
+from pydantic_settings import BaseSettings
+
+class Settings(BaseSettings):
+    TELEGRAM_BOT_TOKEN: str = os.getenv("TELEGRAM_BOT_TOKEN", "")
+    TELEGRAM_WEBHOOK_URL: str = os.getenv("TELEGRAM_WEBHOOK_URL", "")
+    
+    FIREBASE_CREDENTIALS_PATH: str = os.getenv("FIREBASE_CREDENTIALS_PATH", "firebase-credentials.json")
+    FIREBASE_DATABASE_URL: str = os.getenv("FIREBASE_DATABASE_URL", "")
+    
+    API_HOST: str = os.getenv("API_HOST", "0.0.0.0")
+    API_PORT: int = int(os.getenv("API_PORT", "8000"))
+    API_PREFIX: str = "/api/v1"
+    
+    APP_NAME: str = "Minadayo Roadways"
+    APP_VERSION: str = "2.0.0"
+    DEBUG: bool = os.getenv("DEBUG", "True").lower() == "true"
+    
+    MINI_APP_URL: str = os.getenv("MINI_APP_URL", "")
+    
+    TELEBIRR_API_URL: str = os.getenv("TELEBIRR_API_URL", "https://api.telebirr.com/v1")
+    TELEBIRR_APP_ID: str = os.getenv("TELEBIRR_APP_ID", "")
+    TELEBIRR_APP_KEY: str = os.getenv("TELEBIRR_APP_KEY", "")
+    TELEBIRR_MERCHANT_ID: str = os.getenv("TELEBIRR_MERCHANT_ID", "")
+    TELEBIRR_CALLBACK_URL: str = os.getenv("TELEBIRR_CALLBACK_URL", "")
+    
+    ADMIN_TELEGRAM_IDS: str = os.getenv("ADMIN_TELEGRAM_IDS", "")
+    
+    class Config:
+        env_file = ".env"
+        case_sensitive = True
+
+settings = Settings()

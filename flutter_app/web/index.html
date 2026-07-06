@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="Minadayo Roadways - Shared Taxi Booking App">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="color-scheme" content="light">
+
+  <title>Minadayo Roadways</title>
+
+  <!-- Telegram Web App JS SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+  <link rel="manifest" href="manifest.json">
+
+  <style>
+    body { margin: 0; padding: 0; background: #f0f2f5; }
+    #loading { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); }
+    .spinner { width: 40px; height: 40px; border: 4px solid #ddd; border-top: 4px solid #667eea; border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto; }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    .loading-text { text-align: center; color: #667eea; font-family: -apple-system, sans-serif; margin-top: 12px; }
+  </style>
+
+  <script>
+    // Initialize Telegram Web App before Flutter loads
+    if (window.Telegram && window.Telegram.WebApp) {
+      window.Telegram.WebApp.ready();
+      window.Telegram.WebApp.expand();
+      // Expose initDataUnsafe for the Flutter jitter/js interop layer
+      window.__telegramInitDataUnsafe = window.Telegram.WebApp.initDataUnsafe;
+      window.__telegramVersion = window.Telegram.WebApp.version;
+    }
+  </script>
+</head>
+<body>
+  <div id="loading">
+    <div class="spinner"></div>
+    <div class="loading-text">Loading Minadayo Roadways...</div>
+  </div>
+  <script src="flutter_bootstrap.js"></script>
+</body>
+</html>

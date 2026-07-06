@@ -1,0 +1,104 @@
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from app.config import settings
+from app.routes import users, trips, bookings, tickets
+import logging
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
+
+app = FastAPI(
+    title=settings.APP_NAME,
+    version=settings.APP_VERSION,
+    description="API for shared taxi booking with TeleBirr payment",
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.include_router(users.router, prefix=settings.API_PREFIX)
+app.include_router(trips.router, prefix=settings.API_PREFIX)
+app.include_router(bookings.router, prefix=settings.API_PREFIX)
+app.include_router(tickets.router, prefix=settings.API_PREFIX)
+
+@app.get("/")
+async def root():
+    return {
+        "status": "running",
+        "app": settings.APP_NAME,
+        "version": settings.APP_VERSION,
+        "api_version": settings.API_PREFIX,
+    }
+
+@app.get("/health")
+async def health_check():
+    return {"status": "healthy", "service": "minadayo-api"}
+
+@app.post(f"{settings.API_PREFIX}/telegram/webhook")
+async def telegram_webhook(update: dict):
+    try:
+        logger.info(f"Telegram update received: {update.get('message', {}).get('text', 'N/A')}")
+        return JSONResponse({"ok": True})
+    except Exception as e:
+        logger.error(f"Webhook error: {e}")
+        return JSONResponse({"ok": False, "error": str(e)}, status_code=400)
+
+@app.post(f"{settings.API_PREFIX}/payments/telebirr/pay")
+async def telebirr_pay():
+    try:
+        import requests
+        payload = {"outTradeNo": "xxx", "totalAmount": "100.00", "subject": "test"}
+        url = f"{settings.TELEBIRR_API_URL}/payment/init"
+        headers = {
+            "Content-Type": "application/json",
+            "operatorId": settings.TELEBIRR_APP_ID,
+            "operatorSecret": settings.TELEBIRR_APP_KEY,
+        }
+        resp = requests.post(url, json=payload, headers=headers, timeout=15)
+        result = resp.json()
+        return {
+            "success": result.get("code") == "0",
+            "payment_id": result.get("data", {}).get("outTradeNo"),
+            "payment_url": result.get("data", {}).get("paymentUrl", ""),
+            "qr_code": result.get("data", {}).get("qrCode", ""),
+        }
+    except Exception as e:
+        return JSONResponse({"success": False, "error": str(e)}, status_code=500)
+
+@app.post(f"{settings.API_PREFIX}/payments/telebirr/callback")
+async def telebirr_callback(data: dict):
+    try:
+        from app.services.telebirr_payment import TelebirrPaymentService
+        is_verified = TelebirrPaymentService.verify_callback(data)
+        if is_verified:
+            trade_no = data.get("tradeNo", "")
+            bookings = __import__("app.firebase_db", fromlist=["get_db"]).get_db().child("bookings").get()
+            if bookings.val():
+                for bid, booking in bookings.val().items():
+                    if booking.get("telebirr_transaction_id") == trade_no:
+                        from app.services.booking_service import BookingService
+                        BookingService.confirm_payment(bid, trade_no)
+                        break
+        return JSONResponse({"ok": True})
+    except Exception as e:
+        logger.error(f"TeleBirr callback error: {e}")
+        return JSONResponse({"ok": False}, status_code=400)
+
+@app.on_event("startup")
+async def startup_event():
+    logger.info(f"Starting {settings.APP_NAME} v{settings.APP_VERSION}...")
+    logger.info(f"Prefix: {settings.API_PREFIX}")
+
+@app.on_event("shutdown")
+async def shutdown_event():
+    logger.info("Shutting down...")
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run("main:app", host=settings.API_HOST, port=settings.API_PORT, reload=settings.DEBUG)

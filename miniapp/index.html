@@ -1,0 +1,1195 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Minadayo Roadways</title>
+  <meta name="description" content="Book shared bus seats easily. Browse trips, pay via TeleBirr, get your ticket." />
+
+  <!-- Telegram Web App SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+
+  <!-- Google Fonts: Manrope -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Material Symbols -->
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
+
+  <script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary":                    "#003637",
+            "on-primary":                 "#ffffff",
+            "primary-container":          "#1a4d4e",
+            "on-primary-container":       "#8cbdbd",
+            "primary-fixed":              "#baecec",
+            "primary-fixed-dim":          "#9ecfd0",
+            "on-primary-fixed":           "#002020",
+            "on-primary-fixed-variant":   "#1b4e4f",
+            "inverse-primary":            "#9ecfd0",
+            "secondary":                  "#8c4f10",
+            "on-secondary":               "#ffffff",
+            "secondary-container":        "#fdad67",
+            "on-secondary-container":     "#763f00",
+            "secondary-fixed":            "#ffdcc2",
+            "secondary-fixed-dim":        "#ffb77b",
+            "on-secondary-fixed":         "#2e1500",
+            "on-secondary-fixed-variant": "#6d3a00",
+            "tertiary":                   "#352f23",
+            "on-tertiary":                "#ffffff",
+            "tertiary-container":         "#4c4538",
+            "on-tertiary-container":      "#bdb2a2",
+            "tertiary-fixed":             "#ede1d0",
+            "tertiary-fixed-dim":         "#d0c5b5",
+            "on-tertiary-fixed":          "#201b10",
+            "on-tertiary-fixed-variant":  "#4d4639",
+            "background":                 "#faf9f7",
+            "on-background":              "#1a1c1b",
+            "surface":                    "#faf9f7",
+            "surface-bright":             "#faf9f7",
+            "surface-dim":                "#dadad8",
+            "surface-container-lowest":   "#ffffff",
+            "surface-container-low":      "#f4f3f1",
+            "surface-container":          "#efeeec",
+            "surface-container-high":     "#e9e8e6",
+            "surface-container-highest":  "#e3e2e0",
+            "surface-variant":            "#e3e2e0",
+            "surface-tint":               "#366667",
+            "on-surface":                 "#1a1c1b",
+            "on-surface-variant":         "#404848",
+            "inverse-surface":            "#2f3130",
+            "inverse-on-surface":         "#f1f1ef",
+            "outline":                    "#707978",
+            "outline-variant":            "#c0c8c8",
+            "error":                      "#ba1a1a",
+            "on-error":                   "#ffffff",
+            "error-container":            "#ffdad6",
+            "on-error-container":         "#93000a",
+          },
+          borderRadius: {
+            "DEFAULT": "0.25rem",
+            "lg":      "0.5rem",
+            "xl":      "0.75rem",
+            "2xl":     "1.5rem",
+            "full":    "9999px",
+          },
+          spacing: {
+            "unit":          "4px",
+            "stack-sm":      "8px",
+            "stack-md":      "16px",
+            "stack-lg":      "32px",
+            "gutter-mobile": "16px",
+            "margin-mobile": "20px",
+          },
+          fontFamily: {
+            sans: ["Manrope", "sans-serif"],
+          },
+          fontSize: {
+            "body-lg":            ["18px", { lineHeight: "28px", fontWeight: "400" }],
+            "body-md":            ["16px", { lineHeight: "24px", fontWeight: "400" }],
+            "body-sm":            ["14px", { lineHeight: "20px", fontWeight: "400" }],
+            "label-sm":           ["10px", { lineHeight: "14px", fontWeight: "500" }],
+            "label-md":           ["12px", { lineHeight: "16px", letterSpacing: "0.05em", fontWeight: "600" }],
+            "headline-sm":        ["20px", { lineHeight: "28px", fontWeight: "600" }],
+            "headline-md":        ["24px", { lineHeight: "32px", fontWeight: "600" }],
+            "headline-lg":        ["32px", { lineHeight: "40px", letterSpacing: "-0.02em", fontWeight: "700" }],
+            "headline-lg-mobile": ["26px", { lineHeight: "32px", letterSpacing: "-0.02em", fontWeight: "700" }],
+          },
+          keyframes: {
+            "fade-in":     { from: { opacity: "0", transform: "translateY(12px)" }, to: { opacity: "1", transform: "translateY(0)" } },
+            "fade-in-up":  { "0%": { opacity: "0", transform: "translateY(20px)" }, "100%": { opacity: "1", transform: "translateY(0)" } },
+            "scale-in":    { from: { opacity: "0", transform: "scale(0.92)" }, to: { opacity: "1", transform: "scale(1)" } },
+            "slide-up":    { from: { opacity: "0", transform: "translateY(24px)" }, to: { opacity: "1", transform: "translateY(0)" } },
+            "slide-right": { "0%": { opacity: "0", transform: "translateX(30px)" }, "100%": { opacity: "1", transform: "translateX(0)" } },
+            "pulse-ring":  { "0%,100%": { transform: "scale(1)", opacity: "1" }, "50%": { transform: "scale(1.08)", opacity: "0.7" } },
+            "pulse-fade":  { "0%,100%": { opacity: "0.5" }, "50%": { opacity: "1" } },
+            "spin-slow":   { to: { transform: "rotate(360deg)" } },
+            "progress":    { "0%": { width: "0%", left: "0" }, "50%": { width: "40%", left: "30%" }, "100%": { width: "100%", left: "100%" } },
+          },
+          animation: {
+            "fade-in":     "fade-in 0.4s ease both",
+            "fade-in-up":  "fade-in-up 0.6s ease-out forwards",
+            "scale-in":    "scale-in 0.35s ease both",
+            "slide-up":    "slide-up 0.4s ease both",
+            "slide-right": "slide-right 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards",
+            "pulse-ring":  "pulse-ring 2s ease infinite",
+            "pulse-fade":  "pulse-fade 4s cubic-bezier(0.4, 0, 0.6, 1) infinite",
+            "spin-slow":   "spin-slow 3s linear infinite",
+            "progress":    "progress 2s ease-in-out infinite",
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    body { font-family: "Manrope", sans-serif; min-height: 100dvh; overscroll-behavior: none; }
+    .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; user-select: none; }
+    .material-symbols-outlined.fill { font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .screen { display: none; flex-direction: column; min-height: 100dvh; }
+    .screen.active { display: flex; }
+    .stagger-1 { animation-delay: 0.05s; }
+    .stagger-2 { animation-delay: 0.12s; }
+    .stagger-3 { animation-delay: 0.19s; }
+    .stagger-4 { animation-delay: 0.26s; }
+    .stagger-5 { animation-delay: 0.33s; }
+    .seat-btn { transition: all 0.2s ease-in-out; }
+    .seat-btn:active { transform: scale(0.9); }
+    .trip-card:active { transform: scale(0.985); }
+    .bottom-nav-btn { transition: all 0.2s ease; }
+    .ticket-divider {
+      border-top: 2px dashed #c0c8c8;
+    }
+    @keyframes check-pop {
+      0% { transform: scale(0) rotate(-10deg); opacity: 0; }
+      60% { transform: scale(1.15) rotate(4deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+    .check-pop { animation: check-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.2s both; }
+    .bg-brand-gradient {
+      background: linear-gradient(135deg, #faf9f7 0%, #efeeec 100%);
+    }
+    /* Profile card hover lift */
+    .profile-card { transition: all 0.3s ease; }
+    .profile-card:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(0,54,55,0.08); }
+    .profile-card:active { transform: scale(0.98); }
+  </style>
+</head>
+
+<body class="bg-background text-on-background selection:bg-primary-container selection:text-on-primary-container">
+
+<!-- ═══════════════════════════════════════════════════════════
+     SCREEN 1: SPLASH
+══════════════════════════════════════════════════════════════ -->
+<div id="screen-splash" class="screen active items-center justify-between bg-brand-gradient overflow-hidden relative">
+  <!-- Ambient blur blobs -->
+  <div class="absolute inset-0 z-0 overflow-hidden pointer-events-none">
+    <div class="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-primary-fixed-dim/10 rounded-full blur-3xl"></div>
+    <div class="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-secondary-fixed/20 rounded-full blur-3xl"></div>
+  </div>
+
+  <!-- Top spacer -->
+  <div class="flex-1"></div>
+
+  <!-- Main content -->
+  <main class="flex flex-col items-center justify-center z-10 w-full px-5">
+    <!-- Logo container -->
+    <div class="w-28 h-28 rounded-3xl bg-primary/10 flex items-center justify-center animate-pulse-fade mb-8 shadow-xl">
+      <span class="material-symbols-outlined fill text-primary" style="font-size: 56px;">directions_bus</span>
+    </div>
+    <!-- Brand name -->
+    <h1 class="text-headline-md text-primary text-center mb-2 tracking-tight drop-shadow-sm font-bold">
+      Diversified Growth,<br/>Unified Spirit.
+    </h1>
+    <p class="text-body-sm text-on-surface-variant text-center max-w-xs">
+      Your reliable guide to a premium transit experience.
+    </p>
+  </main>
+
+  <!-- Bottom loading section -->
+  <div class="w-full flex flex-col items-center justify-end pb-12 pt-8 z-10 px-5">
+    <!-- Loading bar -->
+    <div class="w-48 h-1 bg-surface-variant rounded-full overflow-hidden relative mb-4">
+      <div class="absolute top-0 bottom-0 bg-secondary rounded-full animate-progress" style="width: 30%;"></div>
+    </div>
+    <p class="text-label-sm text-outline tracking-wider uppercase">Loading...</p>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SCREEN 2: HOME
+══════════════════════════════════════════════════════════════ -->
+<div id="screen-home" class="screen bg-background">
+  <!-- TopAppBar -->
+  <header class="bg-surface sticky top-0 z-40 shadow-sm transition-colors duration-200">
+    <div class="flex justify-between items-center px-5 py-4">
+      <button class="text-primary hover:bg-surface-container-low active:scale-[0.97] p-2 rounded-full transition-all duration-200">
+        <span class="material-symbols-outlined">menu</span>
+      </button>
+      <h1 class="text-headline-md font-bold text-primary">Minadayo</h1>
+      <div id="home-avatar" class="w-9 h-9 rounded-full bg-primary-container flex items-center justify-center border-2 border-primary overflow-hidden">
+        <span class="material-symbols-outlined fill text-on-primary-container" style="font-size:20px;">person</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 overflow-y-auto pb-24 no-scrollbar">
+
+    <!-- Promotions Carousel -->
+    <section class="mt-4 px-5 animate-fade-in">
+      <div class="flex overflow-x-auto gap-4 no-scrollbar pb-4 snap-x snap-mandatory">
+        <!-- Promo Card 1 -->
+        <div class="snap-center shrink-0 w-72 h-40 rounded-xl relative overflow-hidden shadow-sm animate-slide-right hover:brightness-105 active:scale-[0.97] transition-all duration-200 cursor-pointer" style="animation-delay: 0ms;">
+          <div class="absolute inset-0 bg-gradient-to-br from-primary to-primary-container"></div>
+          <div class="absolute -top-6 -right-6 w-36 h-36 bg-white/5 rounded-full"></div>
+          <div class="absolute -bottom-8 -left-4 w-28 h-28 bg-secondary/20 rounded-full blur-xl"></div>
+          <div class="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent"></div>
+          <div class="absolute bottom-4 left-4 right-4">
+            <span class="inline-block bg-secondary text-on-secondary text-label-md px-2 py-1 rounded-sm mb-1 uppercase">Deal</span>
+            <h3 class="text-white text-headline-sm font-bold">20% off Weekend Rides</h3>
+          </div>
+        </div>
+        <!-- Promo Card 2 -->
+        <div class="snap-center shrink-0 w-72 h-40 rounded-xl relative overflow-hidden shadow-sm animate-slide-right hover:brightness-105 active:scale-[0.97] transition-all duration-200 cursor-pointer" style="animation-delay: 150ms;">
+          <div class="absolute inset-0 bg-primary-container flex items-center justify-center overflow-hidden">
+            <div class="absolute w-40 h-40 bg-primary rounded-full -top-10 -right-10 opacity-50 blur-xl"></div>
+            <div class="absolute w-32 h-32 bg-secondary rounded-full -bottom-8 -left-8 opacity-40 blur-xl"></div>
+          </div>
+          <div class="absolute inset-0 flex flex-col justify-end p-4">
+            <h3 class="text-on-primary-container text-headline-sm font-bold">Commuter Pass Perks</h3>
+            <p class="text-on-primary-container/80 text-body-sm mt-1">Unlock free coffee with 10 rides</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Search Bar -->
+    <section class="px-5 mt-4 animate-fade-in stagger-1">
+      <button onclick="goTo('select-trip')"
+        class="w-full bg-surface-container-lowest rounded-xl shadow-[0_4px_12px_rgba(0,54,55,0.06)] p-2 flex items-center border border-surface-variant hover:border-primary active:scale-[0.97] transition-all duration-200 group">
+        <div class="p-3 text-primary">
+          <span class="material-symbols-outlined fill">search</span>
+        </div>
+        <span class="flex-1 text-left text-headline-sm text-outline">Where to?</span>
+        <div class="px-3 py-1 mr-2 bg-secondary-container text-on-secondary-container text-label-md rounded-full">Today</div>
+      </button>
+    </section>
+
+    <!-- Quick Shortcuts -->
+    <section class="px-5 mt-4 flex gap-3 animate-fade-in stagger-2">
+      <button onclick="goTo('select-trip')" class="flex-1 bg-surface-container-lowest border border-surface-variant rounded-xl p-4 flex items-center gap-3 shadow-sm hover:bg-surface-container-low hover:border-primary/30 active:scale-[0.97] transition-all duration-200">
+        <div class="w-10 h-10 rounded-full bg-primary-container/20 flex items-center justify-center text-primary shrink-0">
+          <span class="material-symbols-outlined fill" style="font-size:20px;">home</span>
+        </div>
+        <div class="text-left">
+          <span class="block text-headline-sm text-on-surface">Home</span>
+          <span class="block text-body-sm text-on-surface-variant">25 mins</span>
+        </div>
+      </button>
+      <button onclick="goTo('select-trip')" class="flex-1 bg-surface-container-lowest border border-surface-variant rounded-xl p-4 flex items-center gap-3 shadow-sm hover:bg-surface-container-low hover:border-secondary/30 active:scale-[0.97] transition-all duration-200">
+        <div class="w-10 h-10 rounded-full bg-secondary-container/20 flex items-center justify-center text-secondary shrink-0">
+          <span class="material-symbols-outlined fill" style="font-size:20px;">work</span>
+        </div>
+        <div class="text-left">
+          <span class="block text-headline-sm text-on-surface">Work</span>
+          <span class="block text-body-sm text-on-surface-variant">45 mins</span>
+        </div>
+      </button>
+    </section>
+
+    <!-- Recent Trips -->
+    <section class="px-5 mt-6 animate-fade-in stagger-3">
+      <div class="flex justify-between items-center mb-3">
+        <h2 class="text-headline-md text-on-background font-bold">Recent Trips</h2>
+        <button class="text-label-md text-secondary uppercase tracking-wider">See all</button>
+      </div>
+      <div class="flex flex-col gap-4">
+
+        <button onclick="goTo('select-trip')" class="w-full bg-surface-container-lowest rounded-xl p-4 shadow-[0_2px_8px_rgba(0,54,55,0.04)] border border-surface-variant flex items-center justify-between hover:bg-surface-container-low active:scale-[0.97] transition-all duration-200 trip-card">
+          <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant shrink-0">
+              <span class="material-symbols-outlined">directions_bus</span>
+            </div>
+            <div class="text-left">
+              <p class="text-headline-sm text-on-surface">Bole → Piazza</p>
+              <p class="text-body-sm text-outline">Yesterday, 5:30 PM · 35 ETB</p>
+            </div>
+          </div>
+          <span class="material-symbols-outlined text-secondary">chevron_right</span>
+        </button>
+
+        <button onclick="goTo('select-trip')" class="w-full bg-surface-container-lowest rounded-xl p-4 shadow-[0_2px_8px_rgba(0,54,55,0.04)] border border-surface-variant flex items-center justify-between hover:bg-surface-container-low active:scale-[0.97] transition-all duration-200 trip-card">
+          <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant shrink-0">
+              <span class="material-symbols-outlined">airport_shuttle</span>
+            </div>
+            <div class="text-left">
+              <p class="text-headline-sm text-on-surface">Mexico → Megenagna</p>
+              <p class="text-body-sm text-outline">Oct 12, 8:15 AM · 20 ETB</p>
+            </div>
+          </div>
+          <span class="material-symbols-outlined text-secondary">chevron_right</span>
+        </button>
+
+      </div>
+    </section>
+
+    <!-- Popular Routes -->
+    <section class="px-5 mt-6 pb-2 animate-fade-in stagger-4">
+      <h2 class="text-headline-sm text-on-background mb-3">Popular Routes</h2>
+      <div class="flex gap-3 overflow-x-auto no-scrollbar pb-2">
+        <button onclick="goTo('select-trip')" class="shrink-0 bg-primary text-on-primary text-label-md px-4 py-2 rounded-full shadow-sm">Bole → Piazza</button>
+        <button onclick="goTo('select-trip')" class="shrink-0 bg-surface-container text-on-surface-variant text-label-md px-4 py-2 rounded-full border border-outline-variant/30">Mexico → Ayat</button>
+        <button onclick="goTo('select-trip')" class="shrink-0 bg-surface-container text-on-surface-variant text-label-md px-4 py-2 rounded-full border border-outline-variant/30">CMC → Merkato</button>
+        <button onclick="goTo('select-trip')" class="shrink-0 bg-surface-container text-on-surface-variant text-label-md px-4 py-2 rounded-full border border-outline-variant/30">Megenagna → 4 Kilo</button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Bottom Nav -->
+  <nav class="bg-surface fixed bottom-0 w-full z-50 h-20 shadow-[0_-4px_12px_rgba(0,54,55,0.08)] flex justify-around items-center px-4">
+    <button onclick="goTo('home')" class="flex flex-col items-center justify-center bg-primary-container text-on-primary-container rounded-full px-5 py-1 bottom-nav-btn active:scale-95">
+      <span class="material-symbols-outlined fill" style="font-size:22px;">home</span>
+      <span class="text-label-md mt-0.5">Home</span>
+    </button>
+    <button class="flex flex-col items-center justify-center text-on-surface-variant bottom-nav-btn active:scale-95 hover:text-primary transition-colors duration-200">
+      <span class="material-symbols-outlined" style="font-size:22px;">directions_bus</span>
+      <span class="text-label-md mt-0.5">My Trips</span>
+    </button>
+    <button class="flex flex-col items-center justify-center text-on-surface-variant bottom-nav-btn active:scale-95 hover:text-primary transition-colors duration-200">
+      <span class="material-symbols-outlined" style="font-size:22px;">account_balance_wallet</span>
+      <span class="text-label-md mt-0.5">Wallet</span>
+    </button>
+    <button onclick="goTo('profile')" class="flex flex-col items-center justify-center text-on-surface-variant bottom-nav-btn active:scale-95 hover:text-primary transition-colors duration-200">
+      <span class="material-symbols-outlined" style="font-size:22px;">person</span>
+      <span class="text-label-md mt-0.5">Profile</span>
+    </button>
+  </nav>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SCREEN 3: SELECT TRIP
+══════════════════════════════════════════════════════════════ -->
+<div id="screen-select-trip" class="screen bg-background">
+  <!-- Header -->
+  <header class="bg-surface sticky top-0 z-40 shadow-sm transition-colors duration-200">
+    <div class="flex justify-between items-center px-5 py-4">
+      <button onclick="goTo('home')" class="text-primary hover:bg-surface-container-low transition-colors duration-200 rounded-full flex items-center justify-center w-10 h-10">
+        <span class="material-symbols-outlined">menu</span>
+      </button>
+      <span class="text-headline-md font-bold text-primary">Minadayo</span>
+      <div class="w-10 h-10 rounded-full overflow-hidden bg-surface-container-high">
+        <div class="w-full h-full bg-primary-container flex items-center justify-center border-2 border-primary rounded-full">
+          <span class="material-symbols-outlined fill text-on-primary-container" style="font-size:20px;">person</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Context Header -->
+  <section class="px-5 pt-8 pb-4 flex flex-col gap-1">
+    <div class="flex items-center gap-2 mb-1">
+      <button onclick="goTo('home')" class="p-1.5 rounded-full hover:bg-surface-container-low transition-colors active:scale-95">
+        <span class="material-symbols-outlined text-on-surface-variant" style="font-size:20px;">arrow_back</span>
+      </button>
+      <h1 class="text-headline-lg-mobile text-on-background animate-fade-in">Select Trip</h1>
+    </div>
+    <div class="flex items-center gap-2 text-on-surface-variant text-body-md ml-9 animate-fade-in stagger-1">
+      <span>Bole</span>
+      <span class="material-symbols-outlined text-outline" style="font-size:16px;">arrow_forward</span>
+      <span>Piazza</span>
+      <span class="text-outline-variant mx-1">•</span>
+      <span class="text-label-md text-primary font-semibold">Today</span>
+    </div>
+  </section>
+
+  <!-- Filter Chips -->
+  <nav class="px-5 flex gap-2 overflow-x-auto no-scrollbar pb-4 animate-fade-in stagger-1">
+    <button class="bg-primary text-on-primary text-label-md px-4 py-2 rounded-full whitespace-nowrap active:scale-95 shadow-sm ring-2 ring-primary ring-offset-2 ring-offset-background transition-all duration-200">All Options</button>
+    <button class="bg-surface-container text-on-surface-variant text-label-md px-4 py-2 rounded-full whitespace-nowrap border border-outline-variant/30 hover:bg-surface-container-high active:scale-95 transition-all duration-200">Express</button>
+    <button class="bg-surface-container text-on-surface-variant text-label-md px-4 py-2 rounded-full whitespace-nowrap border border-outline-variant/30 hover:bg-surface-container-high active:scale-95 transition-all duration-200">Earliest</button>
+    <button class="bg-surface-container text-on-surface-variant text-label-md px-4 py-2 rounded-full whitespace-nowrap border border-outline-variant/30 hover:bg-surface-container-high active:scale-95 transition-all duration-200">Cheapest</button>
+  </nav>
+
+  <!-- Trip Feed -->
+  <main id="trip-list" class="flex-1 overflow-y-auto no-scrollbar px-5 flex flex-col gap-4 pb-10">
+
+    <!-- Express Card -->
+    <article onclick="goTo('select-seat')" class="bg-surface-container-lowest rounded-xl p-4 shadow-[0_8px_24px_rgba(140,79,16,0.12)] border-[1.5px] border-secondary relative overflow-hidden transition-all duration-200 ease-out active:scale-[0.97] cursor-pointer animate-fade-in stagger-1">
+      <div class="absolute -top-10 -right-10 w-32 h-32 bg-secondary-container/20 rounded-full blur-xl pointer-events-none"></div>
+      <div class="flex justify-between items-start mb-4 relative z-10">
+        <div class="flex items-center gap-1.5 bg-secondary-container text-on-secondary-container px-2.5 py-1 rounded-lg">
+          <span class="material-symbols-outlined fill" style="font-size:14px;">bolt</span>
+          <span class="text-label-md">Express</span>
+        </div>
+        <span class="text-label-sm text-secondary bg-secondary/10 px-2 py-1 rounded-full border border-secondary/20">Fastest Route</span>
+      </div>
+      <div class="flex justify-between items-center relative z-10">
+        <div class="flex flex-col">
+          <span class="text-headline-md text-on-background">08:30 AM</span>
+          <span class="text-body-sm text-on-surface-variant mt-1">Bole Terminal</span>
+        </div>
+        <div class="flex flex-col items-center flex-1 px-4">
+          <span class="text-label-sm text-outline mb-1">35 min</span>
+          <div class="w-full flex items-center">
+            <div class="w-2 h-2 rounded-full bg-secondary"></div>
+            <div class="flex-1 border-t-2 border-dashed border-secondary/40 mx-1"></div>
+            <div class="w-2 h-2 rounded-full bg-secondary"></div>
+          </div>
+          <span class="text-label-sm text-outline mt-1">Direct</span>
+        </div>
+        <div class="flex flex-col text-right">
+          <span class="text-headline-md text-on-background">09:05 AM</span>
+          <span class="text-body-sm text-on-surface-variant mt-1">Piazza Hub</span>
+        </div>
+      </div>
+      <div class="h-px w-full bg-outline-variant/30 my-4 relative z-10"></div>
+      <div class="flex justify-between items-end relative z-10">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-full bg-tertiary-container/10 flex items-center justify-center">
+            <span class="material-symbols-outlined text-tertiary-container" style="font-size:18px;">airline_seat_recline_normal</span>
+          </div>
+          <div class="flex flex-col">
+            <p class="text-label-md text-on-background">2 seats left</p>
+            <p class="text-label-sm text-on-surface-variant">Filling fast</p>
+          </div>
+        </div>
+        <div class="flex flex-col items-end">
+          <p class="text-label-sm text-on-surface-variant mb-0.5">Total price</p>
+          <p class="text-headline-sm text-secondary">35 ETB</p>
+        </div>
+      </div>
+    </article>
+
+    <!-- Standard Card 1 -->
+    <article onclick="goTo('select-seat')" class="bg-surface-container-lowest rounded-xl p-4 shadow-[0_4px_16px_rgba(0,54,55,0.06)] border border-outline-variant/20 transition-all duration-200 ease-out active:scale-[0.97] cursor-pointer animate-fade-in stagger-2">
+      <div class="flex justify-between items-center">
+        <div class="flex flex-col">
+          <span class="text-headline-md text-on-background">08:45 AM</span>
+          <span class="text-body-sm text-on-surface-variant mt-1">Bole Terminal</span>
+        </div>
+        <div class="flex flex-col items-center flex-1 px-4">
+          <span class="text-label-sm text-outline mb-1">45 min</span>
+          <div class="w-full flex items-center">
+            <div class="w-2 h-2 rounded-full bg-outline-variant"></div>
+            <div class="flex-1 border-t-2 border-surface-container-highest mx-1"></div>
+            <div class="w-2 h-2 rounded-full bg-primary border-2 border-surface-container-lowest box-content"></div>
+          </div>
+          <span class="text-label-sm text-outline mt-1">2 Stops</span>
+        </div>
+        <div class="flex flex-col text-right">
+          <span class="text-headline-md text-on-background">09:30 AM</span>
+          <span class="text-body-sm text-on-surface-variant mt-1">Piazza Hub</span>
+        </div>
+      </div>
+      <div class="h-px w-full bg-surface-container-highest my-4"></div>
+      <div class="flex justify-between items-end">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-full bg-surface-container flex items-center justify-center">
+            <span class="material-symbols-outlined text-on-surface-variant" style="font-size:18px;">airline_seat_recline_normal</span>
+          </div>
+          <span class="text-label-md text-on-surface-variant">8 seats left</span>
+        </div>
+        <div class="flex flex-col items-end">
+          <p class="text-label-sm text-on-surface-variant mb-0.5">Total price</p>
+          <p class="text-headline-sm text-primary">25 ETB</p>
+        </div>
+      </div>
+    </article>
+
+    <!-- Standard Card 2 -->
+    <article onclick="goTo('select-seat')" class="bg-surface-container-lowest rounded-xl p-4 shadow-[0_4px_16px_rgba(0,54,55,0.06)] border border-outline-variant/20 transition-all duration-200 ease-out active:scale-[0.97] cursor-pointer opacity-70 animate-fade-in stagger-3">
+      <div class="flex justify-between items-center">
+        <div class="flex flex-col">
+          <span class="text-headline-md text-on-background">09:15 AM</span>
+          <span class="text-body-sm text-on-surface-variant mt-1">Bole Terminal</span>
+        </div>
+        <div class="flex flex-col items-center flex-1 px-4">
+          <span class="text-label-sm text-outline mb-1">50 min</span>
+          <div class="w-full flex items-center">
+            <div class="w-2 h-2 rounded-full bg-outline-variant"></div>
+            <div class="flex-1 border-t-2 border-surface-container-highest mx-1"></div>
+            <div class="w-2 h-2 rounded-full bg-outline border-2 border-surface-container-lowest box-content"></div>
+          </div>
+          <span class="text-label-sm text-outline mt-1">3 Stops</span>
+        </div>
+        <div class="flex flex-col text-right">
+          <span class="text-headline-md text-on-background">10:05 AM</span>
+          <span class="text-body-sm text-on-surface-variant mt-1">Piazza Hub</span>
+        </div>
+      </div>
+      <div class="h-px w-full bg-surface-container-highest my-4"></div>
+      <div class="flex justify-between items-end">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-full bg-surface-container flex items-center justify-center">
+            <span class="material-symbols-outlined text-on-surface-variant" style="font-size:18px;">group</span>
+          </div>
+          <span class="text-label-md text-on-surface-variant">Plenty of seats</span>
+        </div>
+        <div class="flex flex-col items-end">
+          <p class="text-label-sm text-on-surface-variant mb-0.5">Total price</p>
+          <p class="text-headline-sm text-primary">20 ETB</p>
+        </div>
+      </div>
+    </article>
+
+  </main>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SCREEN 4: SELECT SEAT
+══════════════════════════════════════════════════════════════ -->
+<div id="screen-select-seat" class="screen bg-surface pb-36">
+  <!-- Sub-page Header -->
+  <header class="flex items-center px-5 py-4 bg-surface sticky top-0 z-10 shadow-sm shadow-[0_4px_12px_rgba(0,54,55,0.03)]">
+    <button onclick="goTo('select-trip')" class="p-2 -ml-2 rounded-full hover:bg-surface-container-low transition-colors duration-200 active:scale-95">
+      <span class="material-symbols-outlined text-on-surface">arrow_back</span>
+    </button>
+    <h1 class="text-headline-md text-on-surface ml-2">Select Seat</h1>
+  </header>
+
+  <!-- Context -->
+  <section class="px-5 pt-5 pb-3">
+    <div class="flex justify-between items-end border-b border-surface-variant pb-4 animate-fade-in">
+      <div>
+        <p class="text-label-md text-on-surface-variant uppercase tracking-wider mb-1">Express Route</p>
+        <p class="text-body-md text-on-surface font-medium">14-Seater Minibus</p>
+      </div>
+      <div class="text-right">
+        <span class="text-label-md text-primary bg-primary-fixed-dim/20 px-3 py-1 rounded-full inline-block">Boarding Soon</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Legend -->
+  <section class="px-5 py-4 flex justify-center gap-6 flex-wrap animate-fade-in stagger-1">
+    <div class="flex items-center gap-2">
+      <div class="w-5 h-5 rounded-lg bg-surface-container-lowest border-2 border-primary"></div>
+      <span class="text-label-md text-on-surface-variant">Available</span>
+    </div>
+    <div class="flex items-center gap-2">
+      <div class="w-5 h-5 rounded-lg bg-primary"></div>
+      <span class="text-label-md text-on-surface-variant">Occupied</span>
+    </div>
+    <div class="flex items-center gap-2">
+      <div class="w-5 h-5 rounded-lg bg-secondary border-2 border-secondary shadow-[0_2px_8px_rgba(140,79,16,0.3)]"></div>
+      <span class="text-label-md text-on-surface-variant">Selected</span>
+    </div>
+  </section>
+
+  <!-- Bus Canvas -->
+  <main class="flex justify-center px-5 pb-8 animate-scale-in stagger-2">
+    <div class="bg-surface-container-low border-[3px] border-surface-variant rounded-[48px] p-6 w-[280px] shadow-[inset_0_4px_16px_rgba(0,0,0,0.02)] relative flex flex-col items-center" style="border-top-left-radius: 64px; border-top-right-radius: 64px;">
+      <!-- Driver -->
+      <div class="w-full flex justify-between items-start mb-8 px-2 border-b-2 border-surface-variant/50 pb-4">
+        <span class="material-symbols-outlined text-outline-variant" style="font-size:32px;">steering</span>
+        <div class="w-12 h-12 rounded-xl bg-surface-variant/50 flex items-center justify-center">
+          <span class="material-symbols-outlined text-outline-variant">person</span>
+        </div>
+      </div>
+      <!-- Seat Grid -->
+      <div class="grid grid-cols-4 gap-x-4 gap-y-6 w-full" id="seat-grid">
+        <!-- Row 1 -->
+        <div class="col-span-3"></div>
+        <button class="seat-btn w-11 h-11 rounded-lg bg-surface-container-lowest border-2 border-primary text-primary text-headline-sm flex items-center justify-center hover:bg-primary-container hover:text-on-primary-container" data-seat="1">1</button>
+        <!-- Row 2 -->
+        <button class="w-11 h-11 rounded-lg bg-primary text-on-primary text-headline-sm flex items-center justify-center opacity-90 cursor-not-allowed" disabled>2</button>
+        <div class="col-span-1"></div>
+        <button class="seat-btn w-11 h-11 rounded-lg bg-surface-container-lowest border-2 border-primary text-primary text-headline-sm flex items-center justify-center hover:bg-primary-container hover:text-on-primary-container" data-seat="3">3</button>
+        <button class="seat-btn w-11 h-11 rounded-lg bg-surface-container-lowest border-2 border-primary text-primary text-headline-sm flex items-center justify-center hover:bg-primary-container hover:text-on-primary-container" data-seat="4">4</button>
+        <!-- Row 3 -->
+        <button class="seat-btn w-11 h-11 rounded-lg bg-surface-container-lowest border-2 border-primary text-primary text-headline-sm flex items-center justify-center hover:bg-primary-container hover:text-on-primary-container" data-seat="5">5</button>
+        <div class="col-span-1"></div>
+        <button class="w-11 h-11 rounded-lg bg-primary text-on-primary text-headline-sm flex items-center justify-center opacity-90 cursor-not-allowed" disabled>6</button>
+        <button class="seat-btn selected-seat w-11 h-11 rounded-lg bg-secondary border-2 border-secondary text-on-secondary text-headline-sm flex items-center justify-center shadow-[0_4px_12px_rgba(140,79,16,0.25)]" data-seat="7">7</button>
+        <!-- Row 4 -->
+        <button class="w-11 h-11 rounded-lg bg-primary text-on-primary text-headline-sm flex items-center justify-center opacity-90 cursor-not-allowed" disabled>8</button>
+        <div class="col-span-1"></div>
+        <button class="seat-btn w-11 h-11 rounded-lg bg-surface-container-lowest border-2 border-primary text-primary text-headline-sm flex items-center justify-center hover:bg-primary-container hover:text-on-primary-container" data-seat="9">9</button>
+        <button class="seat-btn w-11 h-11 rounded-lg bg-surface-container-lowest border-2 border-primary text-primary text-headline-sm flex items-center justify-center hover:bg-primary-container hover:text-on-primary-container" data-seat="10">10</button>
+        <!-- Back Row -->
+        <button class="seat-btn w-11 h-11 rounded-lg bg-surface-container-lowest border-2 border-primary text-primary text-headline-sm flex items-center justify-center hover:bg-primary-container hover:text-on-primary-container" data-seat="11">11</button>
+        <button class="seat-btn w-11 h-11 rounded-lg bg-surface-container-lowest border-2 border-primary text-primary text-headline-sm flex items-center justify-center hover:bg-primary-container hover:text-on-primary-container" data-seat="12">12</button>
+        <button class="w-11 h-11 rounded-lg bg-primary text-on-primary text-headline-sm flex items-center justify-center opacity-90 cursor-not-allowed" disabled>13</button>
+        <button class="seat-btn w-11 h-11 rounded-lg bg-surface-container-lowest border-2 border-primary text-primary text-headline-sm flex items-center justify-center hover:bg-primary-container hover:text-on-primary-container" data-seat="14">14</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- Fixed Bottom Action Bar -->
+  <div class="fixed bottom-0 w-full bg-surface border-t border-surface-variant px-5 pt-4 pb-8 z-20" style="box-shadow: 0 -8px 24px rgba(0,54,55,0.06);">
+    <div class="flex justify-between items-end mb-5 px-2">
+      <div>
+        <p class="text-label-md text-on-surface-variant mb-1">Selected Seat</p>
+        <p class="text-headline-lg-mobile text-on-surface" id="selected-seat-label">07</p>
+      </div>
+      <div class="text-right">
+        <p class="text-label-md text-on-surface-variant mb-1">Total Price</p>
+        <p class="text-headline-lg-mobile text-secondary">35 ETB</p>
+      </div>
+    </div>
+    <button onclick="confirmBooking()" class="w-full bg-secondary text-on-secondary text-headline-sm py-4 rounded-xl shadow-[0_4px_16px_rgba(140,79,16,0.2)] transition-all duration-200 active:scale-[0.95] flex justify-center items-center gap-2">
+      Confirm Seat
+      <span class="material-symbols-outlined">arrow_forward</span>
+    </button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SCREEN 5: CONFIRMATION
+══════════════════════════════════════════════════════════════ -->
+<div id="screen-confirmation" class="screen bg-background">
+  <!-- Minimal Header -->
+  <header class="flex justify-between items-center px-5 py-4 sticky top-0 bg-background/90 backdrop-blur-sm z-50">
+    <div class="w-10"></div>
+    <h1 class="text-headline-sm text-on-background">Confirmation</h1>
+    <button onclick="goTo('home')" class="w-10 h-10 flex items-center justify-end text-on-surface-variant hover:text-primary transition-all duration-200 active:scale-[0.96] rounded-full">
+      <span class="material-symbols-outlined">close</span>
+    </button>
+  </header>
+
+  <main class="flex-grow flex flex-col w-full max-w-md mx-auto overflow-y-auto no-scrollbar pb-6 px-5">
+
+    <!-- Success Hero -->
+    <section class="pt-2 pb-6 flex flex-col items-center text-center">
+      <div class="w-16 h-16 rounded-full bg-secondary-container flex items-center justify-center mb-4 shadow-sm check-pop hover:scale-105 transition-transform duration-500">
+        <span class="material-symbols-outlined fill text-on-secondary-container" style="font-size:36px;">check_circle</span>
+      </div>
+      <h2 class="text-headline-lg-mobile text-on-background mb-2 animate-fade-in">Your trip is booked!</h2>
+      <p class="text-body-md text-on-surface-variant animate-fade-in stagger-1">Your boarding pass is ready. Have a great journey.</p>
+    </section>
+
+    <!-- Boarding Pass -->
+    <section class="flex-grow flex flex-col animate-fade-in-up stagger-2">
+      <div class="bg-surface-container-lowest rounded-[24px] shadow-[0_8px_32px_rgba(0,54,55,0.08)] flex flex-col overflow-hidden border border-surface-container-highest">
+
+        <!-- Ticket Header -->
+        <div class="p-6 bg-primary text-on-primary relative overflow-hidden">
+          <div class="absolute inset-0 opacity-10" style="background-image: radial-gradient(circle at 2px 2px, white 1px, transparent 0); background-size: 24px 24px;"></div>
+          <div class="relative z-10">
+            <div class="flex justify-between items-center mb-2">
+              <span class="text-label-md uppercase tracking-widest text-inverse-primary">From</span>
+              <span class="text-label-md uppercase tracking-widest text-inverse-primary">To</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <h3 class="text-headline-md font-bold">Bole</h3>
+              <div class="flex-grow flex items-center justify-center px-4 relative h-6">
+                <div class="absolute w-full h-[2px] bg-inverse-primary/30 rounded-full"></div>
+                <div class="absolute w-1/2 h-[2px] bg-inverse-primary/80 rounded-full left-0"></div>
+                <div class="bg-primary p-1 rounded-full border-2 border-inverse-primary relative z-10">
+                  <span class="material-symbols-outlined fill text-inverse-primary" style="font-size:16px;">directions_bus</span>
+                </div>
+              </div>
+              <h3 class="text-headline-md font-bold">Piazza</h3>
+            </div>
+          </div>
+        </div>
+
+        <!-- Perforation -->
+        <div class="relative h-6 flex items-center bg-surface-container-lowest">
+          <div class="absolute left-[-12px] w-6 h-6 bg-background rounded-full border-r border-surface-container-highest z-10 shadow-inner"></div>
+          <div class="ticket-divider flex-1 mx-6"></div>
+          <div class="absolute right-[-12px] w-6 h-6 bg-background rounded-full border-l border-surface-container-highest z-10 shadow-inner"></div>
+        </div>
+
+        <!-- Details Grid -->
+        <div class="p-6 grid grid-cols-2 gap-y-4 gap-x-4 bg-surface-container-lowest">
+          <div class="flex flex-col">
+            <p class="text-label-md text-on-surface-variant uppercase tracking-wide mb-1">Date</p>
+            <p class="text-headline-sm text-on-background" id="ticket-date">Jun 5, 2026</p>
+          </div>
+          <div class="flex flex-col">
+            <p class="text-label-md text-on-surface-variant uppercase tracking-wide mb-1">Time</p>
+            <p class="text-headline-sm text-on-background">08:30 AM</p>
+          </div>
+          <div class="flex flex-col">
+            <p class="text-label-md text-on-surface-variant uppercase tracking-wide mb-1">Passenger</p>
+            <p class="text-headline-sm text-on-background" id="ticket-name">Traveller</p>
+          </div>
+          <div class="flex flex-col">
+            <p class="text-label-md text-secondary uppercase tracking-wide mb-1">Seat</p>
+            <p class="text-headline-md text-secondary font-bold" id="ticket-seat">07</p>
+          </div>
+        </div>
+
+        <div class="mx-6 h-px bg-surface-variant"></div>
+
+        <!-- QR Code -->
+        <div class="p-6 flex flex-col items-center bg-surface-container-lowest">
+          <div class="w-48 h-48 bg-surface-container-low rounded-xl p-3 mb-4 border border-surface-variant flex items-center justify-center shadow-sm">
+            <div class="w-full h-full bg-white rounded-lg flex items-center justify-center relative overflow-hidden border-2 border-outline-variant">
+              <span class="material-symbols-outlined text-on-surface opacity-90" style="font-size:120px; font-variation-settings: 'FILL' 0;">qr_code_2</span>
+              <div class="absolute inset-0 border-[8px] border-white z-10"></div>
+            </div>
+          </div>
+          <div class="text-label-md text-on-surface-variant tracking-[0.2em] uppercase bg-surface-container py-2 px-4 rounded-full" id="ticket-id">
+            MINA-84729
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Actions -->
+    <section class="mt-5 flex flex-col gap-3">
+      <button class="w-full bg-primary text-on-primary py-4 rounded-full text-label-md uppercase tracking-wider shadow-[0_4px_12px_rgba(0,54,55,0.16)] hover:bg-primary-container hover:text-on-primary-container hover:shadow-[0_6px_16px_rgba(0,54,55,0.24)] transition-all duration-200 active:scale-[0.96] flex justify-center items-center gap-2">
+        <span class="material-symbols-outlined" style="font-size:20px;">download</span>
+        Download Ticket
+      </button>
+      <button onclick="goTo('home')" class="w-full bg-transparent border-2 border-outline text-on-surface-variant py-3.5 rounded-full text-label-md uppercase tracking-wider hover:border-secondary hover:text-secondary hover:bg-secondary/5 transition-all duration-200 active:scale-[0.96]">
+        Return to Home
+      </button>
+    </section>
+
+  </main>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SCREEN 6: PROFILE MANAGER (NEW)
+══════════════════════════════════════════════════════════════ -->
+<div id="screen-profile" class="screen bg-surface">
+  <!-- Header -->
+  <header class="bg-surface shadow-sm shadow-primary/10 w-full top-0 sticky z-40">
+    <div class="flex items-center justify-between px-5 h-16 w-full">
+      <button onclick="goTo('home')" class="text-on-surface-variant active:scale-95 duration-200 p-2 -ml-2 rounded-full hover:bg-surface-container-high transition-colors">
+        <span class="material-symbols-outlined">arrow_back</span>
+      </button>
+      <h1 class="text-headline-md font-bold text-primary">Profile</h1>
+      <div class="w-10"></div>
+    </div>
+  </header>
+
+  <main class="flex-1 overflow-y-auto no-scrollbar px-5 py-8 pb-28">
+
+    <!-- Profile Header Card -->
+    <section class="bg-surface-container-lowest rounded-xl shadow-sm shadow-primary/10 p-6 mb-8 relative overflow-hidden">
+      <div class="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full blur-2xl -mr-10 -mt-10 pointer-events-none"></div>
+      <div class="flex flex-col items-center relative z-10">
+        <div class="relative group cursor-pointer mb-4">
+          <div id="profile-avatar" class="w-24 h-24 rounded-full bg-primary-container flex items-center justify-center border-4 border-surface shadow-md text-on-primary-container">
+            <span class="material-symbols-outlined fill" style="font-size:44px;">person</span>
+          </div>
+          <div class="absolute inset-0 bg-primary/40 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+            <span class="material-symbols-outlined text-on-primary">edit</span>
+          </div>
+        </div>
+        <div class="text-center">
+          <h2 id="profile-name" class="text-headline-lg-mobile text-on-surface mb-1">Traveller</h2>
+          <div class="flex flex-wrap justify-center items-center gap-2 mt-2">
+            <span class="inline-flex items-center gap-1 bg-secondary/10 text-secondary px-3 py-1 rounded-full text-label-md border border-secondary/20">
+              <span class="material-symbols-outlined" style="font-size:16px;">stars</span>
+              Gold Member
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Menu Options -->
+    <section class="flex flex-col gap-4">
+      <!-- Personal Info -->
+      <a href="#" class="profile-card bg-surface-container-lowest rounded-xl shadow-sm shadow-primary/10 p-4 flex items-center gap-4 group">
+        <div class="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-on-primary transition-colors">
+          <span class="material-symbols-outlined">person</span>
+        </div>
+        <div class="flex-1">
+          <h3 class="text-headline-sm text-on-surface">Personal Information</h3>
+          <p class="text-body-sm text-on-surface-variant">Update your details</p>
+        </div>
+        <span class="material-symbols-outlined text-secondary opacity-0 group-hover:opacity-100 transition-all duration-300 -translate-x-2 group-hover:translate-x-0">chevron_right</span>
+      </a>
+
+      <!-- Payment Methods -->
+      <a href="#" class="profile-card bg-surface-container-lowest rounded-xl shadow-sm shadow-primary/10 p-4 flex items-center gap-4 group">
+        <div class="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-on-primary transition-colors">
+          <span class="material-symbols-outlined">credit_card</span>
+        </div>
+        <div class="flex-1">
+          <h3 class="text-headline-sm text-on-surface">Payment Methods</h3>
+          <p class="text-body-sm text-on-surface-variant">Manage cards and wallets</p>
+        </div>
+        <span class="material-symbols-outlined text-secondary opacity-0 group-hover:opacity-100 transition-all duration-300 -translate-x-2 group-hover:translate-x-0">chevron_right</span>
+      </a>
+
+      <!-- Ride History -->
+      <a href="#" class="profile-card bg-surface-container-lowest rounded-xl shadow-sm shadow-primary/10 p-4 flex items-center gap-4 group">
+        <div class="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-on-primary transition-colors">
+          <span class="material-symbols-outlined">route</span>
+        </div>
+        <div class="flex-1">
+          <h3 class="text-headline-sm text-on-surface">Ride History</h3>
+          <p class="text-body-sm text-on-surface-variant">View past trips</p>
+        </div>
+        <span class="material-symbols-outlined text-secondary opacity-0 group-hover:opacity-100 transition-all duration-300 -translate-x-2 group-hover:translate-x-0">chevron_right</span>
+      </a>
+
+      <!-- Notifications -->
+      <a href="#" class="profile-card bg-surface-container-lowest rounded-xl shadow-sm shadow-primary/10 p-4 flex items-center gap-4 group">
+        <div class="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-on-primary transition-colors relative">
+          <span class="material-symbols-outlined">notifications</span>
+          <span class="absolute top-2 right-2 w-2.5 h-2.5 bg-secondary rounded-full border-2 border-surface-container-lowest"></span>
+        </div>
+        <div class="flex-1">
+          <h3 class="text-headline-sm text-on-surface">Notifications</h3>
+          <p class="text-body-sm text-on-surface-variant">Alerts and updates</p>
+        </div>
+        <span class="material-symbols-outlined text-secondary opacity-0 group-hover:opacity-100 transition-all duration-300 -translate-x-2 group-hover:translate-x-0">chevron_right</span>
+      </a>
+
+      <!-- Help & Support -->
+      <a href="#" class="profile-card bg-surface-container-lowest rounded-xl shadow-sm shadow-primary/10 p-4 flex items-center gap-4 group">
+        <div class="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-on-primary transition-colors">
+          <span class="material-symbols-outlined">support_agent</span>
+        </div>
+        <div class="flex-1">
+          <h3 class="text-headline-sm text-on-surface">Help & Support</h3>
+          <p class="text-body-sm text-on-surface-variant">FAQs and contact info</p>
+        </div>
+        <span class="material-symbols-outlined text-secondary opacity-0 group-hover:opacity-100 transition-all duration-300 -translate-x-2 group-hover:translate-x-0">chevron_right</span>
+      </a>
+    </section>
+
+    <!-- Log Out -->
+    <div class="mt-8">
+      <button class="w-full bg-error-container/20 text-error text-label-md py-4 rounded-xl flex items-center justify-center gap-2 hover:bg-error-container/40 active:scale-[0.98] transition-all border border-error/20">
+        <span class="material-symbols-outlined">logout</span>
+        Log Out
+      </button>
+    </div>
+
+  </main>
+
+  <!-- Bottom Nav (Profile active) -->
+  <nav class="bg-surface fixed bottom-0 w-full z-50 h-20 shadow-[0_-4px_12px_rgba(0,54,55,0.08)] flex justify-around items-center px-4">
+    <button onclick="goTo('home')" class="flex flex-col items-center justify-center text-on-surface-variant bottom-nav-btn active:scale-95 hover:text-primary transition-colors duration-200">
+      <span class="material-symbols-outlined" style="font-size:22px;">home</span>
+      <span class="text-label-md mt-0.5">Home</span>
+    </button>
+    <button class="flex flex-col items-center justify-center text-on-surface-variant bottom-nav-btn active:scale-95 hover:text-primary transition-colors duration-200">
+      <span class="material-symbols-outlined" style="font-size:22px;">directions_bus</span>
+      <span class="text-label-md mt-0.5">My Trips</span>
+    </button>
+    <button class="flex flex-col items-center justify-center text-on-surface-variant bottom-nav-btn active:scale-95 hover:text-primary transition-colors duration-200">
+      <span class="material-symbols-outlined" style="font-size:22px;">account_balance_wallet</span>
+      <span class="text-label-md mt-0.5">Wallet</span>
+    </button>
+    <button onclick="goTo('profile')" class="flex flex-col items-center justify-center bg-primary-container text-on-primary-container rounded-full px-5 py-1 active:scale-95 transition-transform w-16">
+      <span class="material-symbols-outlined fill" style="font-size:22px;">person</span>
+      <span class="text-label-md mt-0.5">Profile</span>
+    </button>
+  </nav>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     JAVASCRIPT
+══════════════════════════════════════════════════════════════ -->
+<script>
+  // ── API Configuration ──────────────────────────────────────
+  const API_BASE = window.location.origin.includes('localhost') || window.location.origin.includes('127.0.0.1')
+    ? 'http://localhost:8000/api/v1' 
+    : '/api/v1';
+
+  let activeTrips = [];
+  let selectedTrip = null;
+  let selectedSeatNum = '07';
+  let userId = '123456789';
+
+  // ── Telegram SDK init ──────────────────────────────────────
+  const tg = window.Telegram?.WebApp;
+  if (tg) {
+    tg.ready();
+    tg.expand();
+    tg.setHeaderColor('#003637');
+    tg.setBackgroundColor('#faf9f7');
+    // Pull user data
+    const user = tg.initDataUnsafe?.user;
+    if (user) {
+      userId = String(user.id);
+      const name = user.first_name || 'Traveller';
+      const fullName = `${user.first_name || ''} ${user.last_name || ''}`.trim() || 'Traveller';
+
+      // Home screen greeting
+      const homeNameEl = document.getElementById('home-name');
+      if (homeNameEl) homeNameEl.textContent = `Where are you headed, ${name}?`;
+
+      // Ticket passenger name
+      const ticketNameEl = document.getElementById('ticket-name');
+      if (ticketNameEl) ticketNameEl.textContent = fullName;
+
+      // Profile screen name
+      const profileNameEl = document.getElementById('profile-name');
+      if (profileNameEl) profileNameEl.textContent = fullName;
+
+      // Avatar initial on home
+      const avatarEl = document.getElementById('home-avatar');
+      if (avatarEl) {
+        avatarEl.innerHTML = `<span class="text-on-primary-container font-bold text-headline-sm">${name.charAt(0).toUpperCase()}</span>`;
+      }
+
+      // Avatar initial on profile
+      const profileAvatarEl = document.getElementById('profile-avatar');
+      if (profileAvatarEl) {
+        profileAvatarEl.innerHTML = `<span class="text-on-primary-container font-bold" style="font-size:40px;">${name.charAt(0).toUpperCase()}</span>`;
+      }
+    }
+  }
+
+  // ── Screen navigation ──────────────────────────────────────
+  const screens = {
+    'splash':       'screen-splash',
+    'home':         'screen-home',
+    'select-trip':  'screen-select-trip',
+    'select-seat':  'screen-select-seat',
+    'confirmation': 'screen-confirmation',
+    'profile':      'screen-profile',
+  };
+
+  let currentScreen = 'splash';
+
+  function goTo(name) {
+    const prev = document.getElementById(screens[currentScreen]);
+    const next = document.getElementById(screens[name]);
+    if (!next) return;
+    prev?.classList.remove('active');
+    next.classList.add('active');
+    next.scrollTop = 0;
+    currentScreen = name;
+
+    // Telegram back button
+    if (tg) {
+      if (name === 'home' || name === 'splash') {
+        tg.BackButton.hide();
+      } else {
+        tg.BackButton.show();
+        tg.BackButton.onClick(() => {
+          const backMap = {
+            'select-trip': 'home',
+            'select-seat': 'select-trip',
+            'confirmation': 'home',
+            'profile': 'home',
+          };
+          goTo(backMap[currentScreen] || 'home');
+        });
+      }
+    }
+
+    if (name === 'select-trip') {
+      loadTrips();
+    }
+  }
+
+  // ── Load Trips from API ────────────────────────────────────
+  function loadTrips() {
+    const tripListEl = document.getElementById('trip-list');
+    if (!tripListEl) return;
+
+    fetch(`${API_BASE}/trips`)
+      .then(res => res.json())
+      .then(data => {
+        if (data.success && data.trips && data.trips.length > 0) {
+          activeTrips = data.trips;
+          renderTrips(activeTrips);
+        } else {
+          showMockTrips();
+        }
+      })
+      .catch(err => {
+        console.warn('API error, falling back to mock trips:', err);
+        showMockTrips();
+      });
+  }
+
+  function renderTrips(trips) {
+    const tripListEl = document.getElementById('trip-list');
+    tripListEl.innerHTML = '';
+
+    trips.forEach((trip, index) => {
+      const isExpress = trip.notes?.toLowerCase().includes('express') || index === 0;
+      const card = document.createElement('article');
+      card.className = isExpress 
+        ? "bg-surface-container-lowest rounded-xl p-4 shadow-[0_8px_24px_rgba(140,79,16,0.12)] border-[1.5px] border-secondary relative overflow-hidden transition-all duration-200 ease-out active:scale-[0.97] cursor-pointer animate-fade-in"
+        : "bg-surface-container-lowest rounded-xl p-4 shadow-[0_4px_16px_rgba(0,54,55,0.06)] border border-outline-variant/20 transition-all duration-200 ease-out active:scale-[0.97] cursor-pointer animate-fade-in";
+      
+      if (isExpress) {
+        card.style.animationDelay = `${index * 100}ms`;
+      }
+
+      card.onclick = () => selectTrip(trip);
+
+      const departureTime = trip.departure_time;
+      const arrivalTime = trip.arrival_time || 'TBD';
+
+      card.innerHTML = `
+        ${isExpress ? `
+        <div class="absolute -top-10 -right-10 w-32 h-32 bg-secondary-container/20 rounded-full blur-xl pointer-events-none"></div>
+        <div class="flex justify-between items-start mb-4 relative z-10">
+          <div class="flex items-center gap-1.5 bg-secondary-container text-on-secondary-container px-2.5 py-1 rounded-lg">
+            <span class="material-symbols-outlined fill" style="font-size:14px;">bolt</span>
+            <span class="text-label-md">Express</span>
+          </div>
+          <span class="text-label-sm text-secondary bg-secondary/10 px-2 py-1 rounded-full border border-secondary/20">Fastest Route</span>
+        </div>` : ''}
+        <div class="flex justify-between items-center relative z-10">
+          <div class="flex flex-col">
+            <span class="text-headline-md text-on-background">${departureTime}</span>
+            <span class="text-body-sm text-on-surface-variant mt-1">${trip.origin}</span>
+          </div>
+          <div class="flex flex-col items-center flex-1 px-4">
+            <span class="text-label-sm text-outline mb-1">${trip.notes || 'Direct'}</span>
+            <div class="w-full flex items-center">
+              <div class="w-2 h-2 rounded-full ${isExpress ? 'bg-secondary' : 'bg-outline-variant'}"></div>
+              <div class="flex-1 border-t-2 border-dashed ${isExpress ? 'border-secondary/40' : 'border-surface-container-highest'} mx-1"></div>
+              <div class="w-2 h-2 rounded-full ${isExpress ? 'bg-secondary' : 'bg-primary'}"></div>
+            </div>
+            <span class="text-label-sm text-outline mt-1">Direct</span>
+          </div>
+          <div class="flex flex-col text-right">
+            <span class="text-headline-md text-on-background">${arrivalTime}</span>
+            <span class="text-body-sm text-on-surface-variant mt-1">${trip.destination}</span>
+          </div>
+        </div>
+        <div class="h-px w-full bg-outline-variant/30 my-4 relative z-10"></div>
+        <div class="flex justify-between items-end relative z-10">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-full bg-tertiary-container/10 flex items-center justify-center">
+              <span class="material-symbols-outlined text-tertiary-container" style="font-size:18px;">airline_seat_recline_normal</span>
+            </div>
+            <div class="flex flex-col">
+              <p class="text-label-md text-on-background">${trip.available_seats} seats left</p>
+              <p class="text-label-sm text-on-surface-variant">${trip.available_seats <= 3 ? 'Filling fast' : 'Seats available'}</p>
+            </div>
+          </div>
+          <div class="flex flex-col items-end">
+            <p class="text-label-sm text-on-surface-variant mb-0.5">Total price</p>
+            <p class="text-headline-sm ${isExpress ? 'text-secondary' : 'text-primary'}">${trip.fare_price} ETB</p>
+          </div>
+        </div>
+      `;
+      tripListEl.appendChild(card);
+    });
+  }
+
+  function showMockTrips() {
+    activeTrips = [
+      {
+        trip_id: "mock-1",
+        origin: "Bole Terminal",
+        destination: "Piazza Hub",
+        departure_time: "08:30 AM",
+        arrival_time: "09:05 AM",
+        available_seats: 2,
+        fare_price: 35,
+        notes: "Express Route"
+      },
+      {
+        trip_id: "mock-2",
+        origin: "Bole Terminal",
+        destination: "Piazza Hub",
+        departure_time: "08:45 AM",
+        arrival_time: "09:30 AM",
+        available_seats: 8,
+        fare_price: 25,
+        notes: "2 Stops"
+      }
+    ];
+    renderTrips(activeTrips);
+  }
+
+  // ── Select Trip ────────────────────────────────────────────
+  function selectTrip(trip) {
+    selectedTrip = trip;
+    // Go to seat selection
+    goTo('select-seat');
+  }
+
+  // ── Confirm Booking ────────────────────────────────────────
+  function confirmBooking() {
+    if (!selectedTrip) {
+      alert("Please select a trip first.");
+      goTo('select-trip');
+      return;
+    }
+
+    const payload = {
+      trip_id: selectedTrip.trip_id,
+      seats_booked: 1,
+      telebirr_phone: "0912345678",
+      telebirr_transaction_id: "TXN-" + Math.random().toString(36).substr(2, 9).toUpperCase()
+    };
+
+    fetch(`${API_BASE}/bookings?user_telegram_id=${userId}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(payload)
+    })
+    .then(res => res.json())
+    .then(data => {
+      if (data.success && data.booking) {
+        // Automatically confirm payment on backend for immediate local flow verification
+        confirmPaymentOnBackend(data.booking);
+      } else {
+        alert("Booking failed: " + (data.detail || "Error occurred"));
+      }
+    })
+    .catch(err => {
+      console.warn("API booking failed, using fallback:", err);
+      // Fallback ticket creation
+      const mockBooking = {
+        booking_id: "mock-booking-id",
+        ticket_code: "MDR-" + Math.random().toString(36).substr(2, 6).toUpperCase(),
+        total_amount: selectedTrip.fare_price
+      };
+      showConfirmation(mockBooking);
+    });
+  }
+
+  function confirmPaymentOnBackend(booking) {
+    const txnId = booking.telebirr_transaction_id || ("TXN-" + Math.random().toString(36).substr(2, 9).toUpperCase());
+    fetch(`${API_BASE}/bookings/${booking.booking_id}/confirm?telebirr_transaction_id=${txnId}`, {
+      method: 'POST'
+    })
+    .then(res => res.json())
+    .then(data => {
+      showConfirmation(booking);
+    })
+    .catch(err => {
+      console.warn("Confirmation API error, proceeding anyway:", err);
+      showConfirmation(booking);
+    });
+  }
+
+  function showConfirmation(booking) {
+    // Fill confirmed details
+    document.getElementById('ticket-seat').textContent = selectedSeatNum;
+    document.getElementById('ticket-id').textContent = `Ticket ID: ${booking.ticket_code}`;
+    
+    // Switch screen
+    goTo('confirmation');
+  }
+
+  // ── Splash → Home after 2.5s ───────────────────────────────
+  setTimeout(() => goTo('home'), 2500);
+
+  // ── Seat selection ─────────────────────────────────────────
+  document.addEventListener('DOMContentLoaded', () => {
+    const seats = document.querySelectorAll('.seat-btn');
+    const label = document.getElementById('selected-seat-label');
+    const ticketSeat = document.getElementById('ticket-seat');
+
+    seats.forEach(seat => {
+      seat.addEventListener('click', function () {
+        seats.forEach(s => {
+          s.classList.remove('bg-secondary', 'border-secondary', 'text-on-secondary', 'shadow-[0_4px_12px_rgba(140,79,16,0.25)]', 'selected-seat');
+          s.classList.add('bg-surface-container-lowest', 'border-primary', 'text-primary');
+        });
+        this.classList.remove('bg-surface-container-lowest', 'border-primary', 'text-primary');
+        this.classList.add('bg-secondary', 'border-secondary', 'text-on-secondary', 'shadow-[0_4px_12px_rgba(140,79,16,0.25)]', 'selected-seat');
+        const num = this.dataset.seat.padStart(2, '0');
+        selectedSeatNum = num;
+        label.textContent = num;
+        if (ticketSeat) ticketSeat.textContent = num;
+      });
+    });
+
+    // Set today's date on ticket
+    const dateEl = document.getElementById('ticket-date');
+    if (dateEl) {
+      dateEl.textContent = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    }
+  });
+</script>
+</body>
+</html>

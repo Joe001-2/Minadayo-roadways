@@ -1,0 +1,80 @@
+from fastapi import APIRouter, HTTPException, status
+from app.services.booking_service import BookingService
+from app.services.telebirr_payment import TelebirrPaymentService
+from app.models import BookingCreate, TeleBirrPayRequest
+
+router = APIRouter(prefix="/bookings", tags=["Bookings"])
+
+@router.post("", status_code=status.HTTP_201_CREATED)
+async def create_booking(user_telegram_id: str, booking_data: BookingCreate):
+    try:
+        data = {
+            "trip_id": booking_data.trip_id,
+            "seats_booked": booking_data.seats_booked,
+            "telebirr_phone": booking_data.telebirr_phone,
+            "telebirr_transaction_id": booking_data.telebirr_transaction_id or "",
+        }
+        result = BookingService.create_booking(user_telegram_id, data)
+        if not result["success"]:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=result.get("error", "Booking failed"))
+        return {"success": True, "booking": result["booking"]}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
+@router.post("/{booking_id}/pay")
+async def initiate_payment(booking_id: str, pay_request: TeleBirrPayRequest):
+    try:
+        booking = BookingService.get_booking(booking_id)
+        if not booking:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Booking not found")
+        if booking.get("payment_status") == "paid":
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Already paid")
+        
+        result = TelebirrPaymentService.initiate_payment(
+            booking_id=booking_id,
+            amount=pay_request.amount,
+            telebirr_phone=pay_request.telebirr_phone,
+        )
+        return result
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
+@router.post("/{booking_id}/confirm")
+async def confirm_booking_payment(booking_id: str, telebirr_transaction_id: str):
+    try:
+        result = BookingService.confirm_payment(booking_id, telebirr_transaction_id)
+        if not result["success"]:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=result.get("error", "Confirmation failed"))
+        return {"success": True, "booking": result["booking"]}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
+@router.get("/{booking_id}")
+async def get_booking(booking_id: str):
+    try:
+        booking = BookingService.get_booking(booking_id)
+        if not booking:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Booking not found")
+        return {"success": True, "booking": booking}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
+@router.post("/{booking_id}/cancel")
+async def cancel_booking(booking_id: str, user_telegram_id: str):
+    try:
+        result = BookingService.cancel_booking(booking_id, user_telegram_id)
+        if not result["success"]:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=result.get("error"))
+        return {"success": True, "message": result["message"]}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))

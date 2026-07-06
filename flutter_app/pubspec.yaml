@@ -1,0 +1,41 @@
+name: minadayo_roadways
+description: Shared taxi booking app for Minadayo Roadways - Telegram Mini App
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_web_plugins:
+    sdk: flutter
+
+  # HTTP client
+  dio: ^5.4.0
+
+  # State management
+  flutter_riverpod: ^2.4.9
+
+  # Telegram Web App integration
+  # NOTE: Replace with actual telegram_web_app package or js interop
+
+  # Utilities
+  flutter_dotenv: ^5.1.0
+  intl: ^0.18.1
+  uuid: ^4.3.3
+
+  # Misc
+  cupertino_icons: ^1.0.6
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+  build_runner: ^2.4.8
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/
