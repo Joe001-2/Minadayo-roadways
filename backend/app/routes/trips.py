@@ -1,6 +1,7 @@
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, status, Depends
 from app.services.trip_service import TripService
 from app.models import TripCreate, Trip
+from app.auth import require_admin
 
 router = APIRouter(prefix="/trips", tags=["Trips"])
 
@@ -33,7 +34,7 @@ async def get_trip(trip_id: str):
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
 
 @router.post("", status_code=status.HTTP_201_CREATED)
-async def create_trip(admin_telegram_id: str, trip_data: TripCreate):
+async def create_trip(trip_data: TripCreate, admin_telegram_id: str = Depends(require_admin)):
     try:
         trip = TripService.create_trip(admin_telegram_id, trip_data)
         return {"success": True, "trip": trip}
@@ -41,7 +42,7 @@ async def create_trip(admin_telegram_id: str, trip_data: TripCreate):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
 @router.post("/{trip_id}/cancel")
-async def cancel_trip(trip_id: str, admin_telegram_id: str):
+async def cancel_trip(trip_id: str, admin_telegram_id: str = Depends(require_admin)):
     try:
         success = TripService.cancel_trip(trip_id, admin_telegram_id)
         if not success:

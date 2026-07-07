@@ -51,3 +51,33 @@ async def get_user_bookings(telegram_id: str):
         return {"success": True, "bookings": bookings, "count": len(bookings)}
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
+from fastapi import Depends
+from app.auth import require_superadmin
+
+@router.post("/request_admin")
+async def request_admin(telegram_id: str):
+    try:
+        user = UserService.get_user_profile(telegram_id)
+        if not user:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+        if user.role in ["admin", "superadmin"]:
+            return {"success": True, "message": "Already an admin"}
+            
+        UserService.create_or_update_user(telegram_id, {"role": "admin_pending"})
+        return {"success": True, "message": "Admin access requested successfully"}
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
+@router.post("/approve_admin/{target_telegram_id}")
+async def approve_admin(target_telegram_id: str, admin_id: str = Depends(require_superadmin)):
+    try:
+        user = UserService.get_user_profile(target_telegram_id)
+        if not user:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+            
+        UserService.create_or_update_user(target_telegram_id, {"role": "admin"})
+        return {"success": True, "message": f"User {target_telegram_id} is now an admin."}
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+

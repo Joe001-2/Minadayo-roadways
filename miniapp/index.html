@@ -838,6 +838,31 @@
         </div>
         <span class="material-symbols-outlined text-secondary opacity-0 group-hover:opacity-100 transition-all duration-300 -translate-x-2 group-hover:translate-x-0">chevron_right</span>
       </a>
+
+      <!-- Request Admin Access -->
+      <button id="request-admin-btn" onclick="requestAdminAccess()" class="profile-card bg-surface-container-lowest rounded-xl shadow-sm shadow-primary/10 p-4 flex items-center gap-4 group text-left w-full border border-primary/20">
+        <div class="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-on-primary transition-colors">
+          <span class="material-symbols-outlined">shield</span>
+        </div>
+        <div class="flex-1">
+          <h3 class="text-headline-sm text-on-surface">Request Admin Access</h3>
+          <p class="text-body-sm text-on-surface-variant">Apply to be a scheduler</p>
+        </div>
+        <span class="material-symbols-outlined text-secondary opacity-0 group-hover:opacity-100 transition-all duration-300 -translate-x-2 group-hover:translate-x-0">chevron_right</span>
+      </button>
+
+      <!-- Admin Dashboard (Hidden by default) -->
+      <button id="admin-dashboard-btn" onclick="goTo('admin')" class="profile-card bg-surface-container-lowest rounded-xl shadow-sm shadow-primary/10 p-4 flex items-center gap-4 group text-left w-full border-[1.5px] border-primary" style="display: none;">
+        <div class="w-12 h-12 rounded-full bg-primary text-on-primary flex items-center justify-center">
+          <span class="material-symbols-outlined">dashboard_customize</span>
+        </div>
+        <div class="flex-1">
+          <h3 class="text-headline-sm text-primary font-bold">Admin Dashboard</h3>
+          <p class="text-body-sm text-on-surface-variant">Manage trips & payments</p>
+        </div>
+        <span class="material-symbols-outlined text-primary">arrow_forward</span>
+      </button>
+
     </section>
 
     <!-- Log Out -->
@@ -847,6 +872,7 @@
         Log Out
       </button>
     </div>
+
 
   </main>
 
@@ -869,6 +895,33 @@
       <span class="text-label-md mt-0.5">Profile</span>
     </button>
   </nav>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SCREEN 6: ADMIN
+══════════════════════════════════════════════════════════════ -->
+<div id="screen-admin" class="screen bg-surface">
+  <header class="flex items-center px-5 py-4 bg-surface sticky top-0 z-10 shadow-sm shadow-[0_4px_12px_rgba(0,54,55,0.03)]">
+    <button onclick="goTo('profile')" class="p-2 -ml-2 rounded-full hover:bg-surface-container-low transition-colors duration-200 active:scale-95">
+      <span class="material-symbols-outlined text-on-surface">arrow_back</span>
+    </button>
+    <h1 class="text-headline-md text-on-surface ml-2">Admin Dashboard</h1>
+  </header>
+  
+  <main class="flex-1 px-5 pt-6 pb-8">
+    <p class="text-body-md text-on-surface-variant mb-6">Welcome, Scheduler! This area is for managing trips and verifying payments.</p>
+    
+    <div class="grid grid-cols-2 gap-4">
+      <button class="bg-primary text-on-primary rounded-xl p-4 flex flex-col items-center justify-center gap-2 shadow-sm active:scale-95 transition-transform">
+        <span class="material-symbols-outlined" style="font-size:32px;">add_road</span>
+        <span class="text-label-md">Create Trip</span>
+      </button>
+      <button class="bg-surface-container text-on-surface rounded-xl p-4 flex flex-col items-center justify-center gap-2 shadow-sm border border-surface-variant active:scale-95 transition-transform">
+        <span class="material-symbols-outlined" style="font-size:32px;">fact_check</span>
+        <span class="text-label-md">Verify Receipts</span>
+      </button>
+    </div>
+  </main>
 </div>
 
 <!-- ═══════════════════════════════════════════════════════════
@@ -922,7 +975,34 @@
       if (profileAvatarEl) {
         profileAvatarEl.innerHTML = `<span class="text-on-primary-container font-bold" style="font-size:40px;">${name.charAt(0).toUpperCase()}</span>`;
       }
+
+      // Check User Role
+      fetch(`${API_BASE}/users/${userId}/profile`)
+        .then(res => res.json())
+        .then(data => {
+          if (data && (data.role === 'admin' || data.role === 'superadmin')) {
+            const adminBtn = document.getElementById('admin-dashboard-btn');
+            if (adminBtn) adminBtn.style.display = 'flex';
+          }
+        })
+        .catch(err => console.warn('Could not fetch user role', err));
     }
+  }
+
+  function requestAdminAccess() {
+    fetch(`${API_BASE}/users/request_admin?telegram_id=${userId}`, { method: 'POST' })
+      .then(res => res.json())
+      .then(data => {
+        if (data.success) {
+          alert(data.message || 'Admin access requested successfully!');
+        } else {
+          alert('Error: ' + data.detail);
+        }
+      })
+      .catch(err => {
+        alert('Failed to request admin access');
+        console.error(err);
+      });
   }
 
   // ── Screen navigation ──────────────────────────────────────

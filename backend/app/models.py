@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from datetime import datetime
 from typing import Optional, List
 
@@ -10,6 +10,7 @@ class User(BaseModel):
     phone_number: Optional[str] = ""
     created_at: datetime
     full_name: Optional[str] = ""
+    role: str = "user"  # "user", "admin_pending", "admin", "superadmin"
 
 class UserResponse(BaseModel):
     telegram_id: str
@@ -20,6 +21,7 @@ class UserResponse(BaseModel):
     full_name: Optional[str] = ""
     rides_completed: int = 0
     rating: float = 0.0
+    role: str = "user"
 
 class Trip(BaseModel):
     trip_id: str
@@ -37,6 +39,7 @@ class Trip(BaseModel):
     notes: Optional[str] = ""
     status: str
     created_at: str
+    tags: List[str] = []
 
 class TripCreate(BaseModel):
     origin: str
@@ -50,6 +53,7 @@ class TripCreate(BaseModel):
     driver_name: str
     driver_phone: str
     notes: Optional[str] = ""
+    tags: List[str] = []
 
 class Booking(BaseModel):
     booking_id: str
@@ -70,7 +74,8 @@ class Booking(BaseModel):
 class BookingCreate(BaseModel):
     trip_id: str
     seats_booked: int = 1
-    telebirr_phone: str
+    payment_method: str = "telebirr"
+    telebirr_phone: str = ""
     telebirr_transaction_id: Optional[str] = ""
 
 class Ticket(BaseModel):
@@ -100,3 +105,24 @@ class TeleBirrPayRequest(BaseModel):
     booking_id: str
     telebirr_phone: str
     amount: float
+
+class PaymentMethod(BaseModel):
+    method_id: str
+    name: str
+    provider: str  # e.g., 'telebirr', 'cbe', 'cash'
+    is_automated: bool = False
+    instructions: str = ""
+    account_number: Optional[str] = ""
+    account_name: Optional[str] = ""
+    is_active: bool = True
+
+class PaymentMethodCreate(BaseModel):
+    name: str
+    provider: str
+    is_automated: bool = False
+    instructions: str = ""
+    account_number: Optional[str] = ""
+    account_name: Optional[str] = ""
+
+class ReceiptSubmission(BaseModel):
+    transaction_id: str
