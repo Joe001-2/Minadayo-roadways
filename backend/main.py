@@ -27,8 +27,19 @@ app.include_router(trips.router, prefix=settings.API_PREFIX)
 app.include_router(bookings.router, prefix=settings.API_PREFIX)
 app.include_router(tickets.router, prefix=settings.API_PREFIX)
 
+from fastapi.responses import FileResponse
+import os
+
 @app.get("/")
 async def root():
+    # Serve the miniapp index.html at the root URL
+    html_path = os.path.join(os.path.dirname(__file__), "..", "miniapp", "index.html")
+    if os.path.exists(html_path):
+        return FileResponse(html_path)
+    return {"error": "Frontend not found"}
+
+@app.get("/status")
+async def status():
     return {
         "status": "running",
         "app": settings.APP_NAME,
