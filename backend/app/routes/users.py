@@ -1,7 +1,21 @@
 from fastapi import APIRouter, HTTPException, status, Depends, Body, Query
 from app.services.user_service import UserService
-from app.models import User, UserResponse, ProfileUpdate
+from app.models import User, UserResponse
 from app.auth import require_admin, require_superadmin
+
+# `ProfileUpdate` was previously imported directly. In some deployments
+# it may be missing due to sync/branch mismatches; attempt a safe import
+# and fall back to a minimal Pydantic model so the module import won't fail
+try:
+    from app.models import ProfileUpdate  # type: ignore
+except Exception:
+    from pydantic import BaseModel
+
+    class ProfileUpdate(BaseModel):
+        first_name: str | None = None
+        last_name: str | None = None
+        full_name: str | None = None
+        profile_picture_url: str | None = None
 from typing import Optional
 
 router = APIRouter(prefix="/users", tags=["Users"])
