@@ -754,7 +754,7 @@ async function loadTrips() {
       return;
     }
     container.innerHTML = data.trips.map(t => `
-      <div class="glass-card p-4 cursor-pointer hover:border-primary transition-colors" onclick="showToast('Booking coming soon!', 'info')">
+      <div class="glass-card p-4 cursor-pointer hover:border-primary transition-colors" onclick="openTrip('${t.trip_id}')">
         <div class="flex justify-between items-start mb-3">
           <div>
             <p class="text-xs text-on-surface-variant font-bold uppercase tracking-wider">${t.departure_date || ''}</p>
@@ -1086,7 +1086,7 @@ async function loadAdminApprovals() {
             <p class="font-bold text-sm">${u.first_name || ''} ${u.last_name || ''}</p>
             <p class="text-xs text-on-surface-variant">ID: ${u.telegram_id}</p>
           </div>
-          <button class="btn-outline text-xs" onclick="approveAdmin('${u.telegram_id}')">Approve</button>
+          ${userRole === 'superadmin' ? `<button class="btn-outline text-xs" onclick="approveAdmin('${u.telegram_id}')">Approve</button>` : `<button class="btn-outline text-xs" disabled>Awaiting SuperAdmin</button>`}
         </div>
       `).join('');
     }
@@ -1362,7 +1362,76 @@ async function init() {
   }
 }
 
+
+
+// --- Trip Detail modal & handlers ---
+async function openTrip(tripId) {
+  try {
+    const data = await api('GET', `/trips/${tripId}`);
+    const t = data.trip;
+    // populate modal fields
+    document.getElementById('tripDetailTitle').textContent = (t.origin || '') + ' → ' + (t.destination || '');
+    document.getElementById('tripDetailTime').textContent = (t.departure_date || '') + ' ' + (t.departure_time || '');
+    document.getElementById('tripDetailVehicle').textContent = t.vehicle_info || 'Minibus';
+    document.getElementById('tripDetailSeats').textContent = `${t.available_seats}/${t.total_seats} seats available`;
+    document.getElementById('tripDetailFare').textContent = `${t.fare_price} ETB`;
+    document.getElementById('joinTripBtn').dataset.tripId = tripId;
+    document.getElementById('tripDetailModal').classList.add('active');
+  } catch (e) {
+    showToast('Failed to load trip details', 'error');
+    console.error(e);
+  }
+}
+
+document.addEventListener('click', async (e) => {
+  if (e.target && e.target.id === 'joinTripBtn') {
+    const tripId = e.target.dataset.tripId;
+    const user = getTelegramUser();
+    const seats = parseInt(document.getElementById('joinSeats').value || '1');
+    try {
+      const booking = await api('POST', `/bookings?user_telegram_id=${user.id}`, {
+        trip_id: tripId,
+        seats_booked: seats,
+        telebirr_phone: ''
+      });
+      showToast('Booking created! Proceed to payment.', 'success');
+      document.getElementById('tripDetailModal').classList.remove('active');
+      loadTrips();
+    } catch (err) {
+      showToast('Failed to create booking: ' + err.message, 'error');
+    }
+  }
+});
+
 init();
 </script>
+
+<!-- Trip detail modal -->
+<div id="tripDetailModal" class="modal-overlay">
+  <div class="modal-sheet">
+    <div class="flex items-center justify-between mb-4">
+      <h3 id="tripDetailTitle" class="font-bold text-base">Trip Details</h3>
+      <button class="modal-close p-1 rounded-full hover:bg-surface-container-low cursor-pointer bg-transparent border-none">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+    <div class="space-y-3">
+      <p id="tripDetailTime" class="text-sm text-on-surface-variant"></p>
+      <p id="tripDetailVehicle" class="font-bold"></p>
+      <p id="tripDetailSeats" class="text-xs text-on-surface-variant"></p>
+      <p id="tripDetailFare" class="text-base font-extrabold text-primary"></p>
+      <div>
+        <label class="text-xs font-bold text-on-surface-variant block mb-1">Seats</label>
+        <select id="joinSeats" class="input-field" style="width:120px;">
+          <option value="1">1</option>
+          <option value="2">2</option>
+          <option value="3">3</option>
+          <option value="4">4</option>
+        </select>
+      </div>
+      <button id="joinTripBtn" data-trip-id="" class="btn-primary">Join & Pay</button>
+    </div>
+  </div>
+</div>
 </body>
 </html>
