@@ -1,8 +1,11 @@
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, status, Depends, Body, Query
 from app.services.user_service import UserService
-from app.models import User, UserResponse
+from app.models import User, UserResponse, ProfileUpdate
+from app.auth import require_admin, require_superadmin
+from typing import Optional
 
 router = APIRouter(prefix="/users", tags=["Users"])
+
 
 @router.post("/register", status_code=status.HTTP_200_OK)
 async def register_user(user: User):
@@ -15,21 +18,45 @@ async def register_user(user: User):
             "full_name": user.full_name or user.first_name,
         }
         result = UserService.create_or_update_user(user.telegram_id, user_data)
+        UserService.log_activity(user.telegram_id, "register", "User registered")
         return {"success": True, "user": result}
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
-@router.get("/{telegram_id}/profile", response_model=UserResponse)
+
+@router.get("/{telegram_id}/profile")
 async def get_user_profile(telegram_id: str):
     try:
         profile = UserService.get_user_profile(telegram_id)
         if not profile:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
-        return profile
+        return {"success": True, "user": profile}
     except HTTPException:
         raise
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
+
+@router.put("/{telegram_id}/profile")
+async def update_profile(telegram_id: str, profile_data: ProfileUpdate):
+    """Update user name and/or profile picture. Names should match their FAYDA ID."""
+    try:
+        updates = profile_data.model_dump(exclude_none=True)
+        if not updates:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="No fields to update")
+        success = UserService.update_profile(telegram_id, updates)
+        if not success:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+        UserService.log_activity(telegram_id, "profile_update", str(updates))
+        return {
+            "success": True,
+            "message": "Profile updated. Please ensure your name matches your FAYDA ID.",
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
 
 @router.put("/{telegram_id}/phone")
 async def update_phone(telegram_id: str, phone_number: str):
@@ -43,6 +70,39 @@ async def update_phone(telegram_id: str, phone_number: str):
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
 
+
+@router.post("/{telegram_id}/fayda_id")
+async def submit_fayda_id(telegram_id: str, fayda_id_url: str = Body(..., embed=True)):
+    """Upload FAYDA ID image URL. Required for first-time users."""
+    try:
+        success = UserService.submit_fayda_id(telegram_id, fayda_id_url)
+        if not success:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+        UserService.log_activity(telegram_id, "fayda_id_submitted", "FAYDA ID uploaded for verification")
+        return {
+            "success": True,
+            "message": "FAYDA ID submitted for verification. Your name will be taken from your FAYDA ID."
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
+
+@router.post("/{telegram_id}/fayda_id/verify")
+async def verify_fayda_id(telegram_id: str, admin_id: str = Depends(require_admin)):
+    """Admin verifies a user's FAYDA ID"""
+    try:
+        success = UserService.verify_fayda(telegram_id)
+        if not success:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+        return {"success": True, "message": "FAYDA ID verified"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
+
 @router.get("/{telegram_id}/bookings", tags=["Users"])
 async def get_user_bookings(telegram_id: str):
     try:
@@ -52,32 +112,99 @@ async def get_user_bookings(telegram_id: str):
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
 
-from fastapi import Depends
-from app.auth import require_superadmin
+
+# ---- Admin endpoints ----
 
 @router.post("/request_admin")
-async def request_admin(telegram_id: str):
+async def request_admin(
+    telegram_id: Optional[str] = Query(None),
+    payload: Optional[dict] = Body(None),
+):
+    """User requests admin access (goes to pending state). Accepts either a query param or JSON body."""
     try:
-        user = UserService.get_user_profile(telegram_id)
+        resolved_telegram_id = telegram_id or (payload.get("telegram_id") if payload else None)
+        if not resolved_telegram_id:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="telegram_id is required")
+
+        user = UserService.get_user_profile(resolved_telegram_id)
         if not user:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
-        if user.role in ["admin", "superadmin"]:
+        if user.get("role") in ["admin", "superadmin"]:
             return {"success": True, "message": "Already an admin"}
-            
-        UserService.create_or_update_user(telegram_id, {"role": "admin_pending"})
-        return {"success": True, "message": "Admin access requested successfully"}
+
+        UserService.update_profile(resolved_telegram_id, {"role": "admin_pending"})
+        UserService.log_activity(resolved_telegram_id, "admin_request", "User requested admin access")
+        return {"success": True, "message": "Admin access requested. Awaiting SuperAdmin approval."}
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
 
+
 @router.post("/approve_admin/{target_telegram_id}")
 async def approve_admin(target_telegram_id: str, admin_id: str = Depends(require_superadmin)):
+    """SuperAdmin approves an admin request"""
     try:
         user = UserService.get_user_profile(target_telegram_id)
         if not user:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
-            
-        UserService.create_or_update_user(target_telegram_id, {"role": "admin"})
+        UserService.update_profile(target_telegram_id, {"role": "admin"})
+        UserService.log_activity(admin_id, "approve_admin", f"Approved admin for {target_telegram_id}")
         return {"success": True, "message": f"User {target_telegram_id} is now an admin."}
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
 
+
+@router.post("/revoke_admin/{target_telegram_id}")
+async def revoke_admin(target_telegram_id: str, admin_id: str = Depends(require_superadmin)):
+    """SuperAdmin revokes admin status"""
+    try:
+        UserService.update_profile(target_telegram_id, {"role": "user"})
+        UserService.log_activity(admin_id, "revoke_admin", f"Revoked admin for {target_telegram_id}")
+        return {"success": True, "message": f"Admin access revoked for {target_telegram_id}."}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
+
+@router.post("/{telegram_id}/ban")
+async def ban_user(telegram_id: str, admin_id: str = Depends(require_admin)):
+    """Admin bans a user"""
+    try:
+        success = UserService.ban_user(telegram_id)
+        if not success:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+        UserService.log_activity(admin_id, "ban_user", f"Banned user {telegram_id}")
+        return {"success": True, "message": f"User {telegram_id} has been banned."}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
+
+@router.post("/{telegram_id}/unban")
+async def unban_user(telegram_id: str, admin_id: str = Depends(require_admin)):
+    """Admin unbans a user"""
+    try:
+        success = UserService.unban_user(telegram_id)
+        if not success:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+        UserService.log_activity(admin_id, "unban_user", f"Unbanned user {telegram_id}")
+        return {"success": True, "message": f"User {telegram_id} has been unbanned."}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
+
+@router.get("/all/list")
+async def list_all_users(admin_id: str = Depends(require_admin)):
+    """Admin gets a list of all users"""
+    try:
+        users = UserService.get_all_users()
+        return {"success": True, "users": users, "count": len(users)}
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))

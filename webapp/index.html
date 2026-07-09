@@ -2,8 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Minadayo Roadways</title>
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <meta name="description" content="Minadayo Roadways — Book shared taxis in Ethiopia. Fast, safe, affordable.">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -18,29 +20,15 @@
             'on-primary-container': '#8cbdbd',
             'primary-fixed': '#baecec',
             'primary-fixed-dim': '#9ecfd0',
-            'on-primary-fixed': '#002020',
-            'on-primary-fixed-variant': '#1b4e4f',
-            'inverse-primary': '#9ecfd0',
             secondary: '#8c4f10',
             'on-secondary': '#ffffff',
             'secondary-container': '#fdad67',
             'on-secondary-container': '#763f00',
-            'secondary-fixed': '#ffdcc2',
-            'secondary-fixed-dim': '#ffb77b',
-            'on-secondary-fixed': '#2e1500',
-            'on-secondary-fixed-variant': '#6d3a00',
             tertiary: '#352f23',
             'on-tertiary': '#ffffff',
-            'tertiary-container': '#4c4538',
-            'on-tertiary-container': '#bdb2a2',
-            'tertiary-fixed': '#ede1d0',
-            'tertiary-fixed-dim': '#d0c5b5',
-            'on-tertiary-fixed': '#201b10',
-            'on-tertiary-fixed-variant': '#4d4639',
             background: '#faf9f7',
             'on-background': '#1a1c1b',
             surface: '#faf9f7',
-            'surface-bright': '#faf9f7',
             'surface-dim': '#dadad8',
             'surface-container-lowest': '#ffffff',
             'surface-container-low': '#f4f3f1',
@@ -48,144 +36,1333 @@
             'surface-container-high': '#e9e8e6',
             'surface-container-highest': '#e3e2e0',
             'surface-variant': '#e3e2e0',
-            'surface-tint': '#366667',
             'on-surface': '#1a1c1b',
             'on-surface-variant': '#404848',
-            'inverse-surface': '#2f3130',
-            'inverse-on-surface': '#f1f1ef',
             outline: '#707978',
             'outline-variant': '#c0c8c8',
             error: '#ba1a1a',
             'on-error': '#ffffff',
             'error-container': '#ffdad6',
             'on-error-container': '#93000a',
-          },
-          borderRadius: {
-            DEFAULT: '0.25rem',
-            lg: '0.5rem',
-            xl: '0.75rem',
-            full: '9999px',
-          },
-          spacing: {
-            unit: '4px',
-            'stack-sm': '8px',
-            'stack-md': '16px',
-            'stack-lg': '32px',
-            'gutter-mobile': '16px',
-            'margin-mobile': '20px',
-            'inset-squish': '8px 16px',
-            'inset-stretch': '16px 12px',
+            success: '#1b6e3d',
+            'success-container': '#a8f5b5',
+            warning: '#7c5800',
+            'warning-container': '#ffdea6',
           },
         },
       },
     };
   </script>
   <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Manrope', sans-serif; min-height: 100dvh; background: #faf9f7; overflow-x: hidden; }
+    .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; vertical-align: middle; }
+    .material-symbols-outlined.fill { font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    body { min-height: max(884px, 100dvh); font-family: 'Manrope', sans-serif; }
-    .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
-    .material-symbols-outlined.fill { font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+
+    /* Page transitions */
+    .page { display: none; animation: fadeSlideIn 0.3s ease-out; }
+    .page.active { display: block; }
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Glassmorphism cards */
+    .glass-card {
+      background: rgba(255,255,255,0.85);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(192,200,200,0.3);
+      border-radius: 16px;
+      box-shadow: 0 4px 24px rgba(0,54,55,0.06);
+    }
+
+    /* Gradient header */
+    .gradient-header {
+      background: linear-gradient(135deg, #003637 0%, #1a4d4e 50%, #2a6364 100%);
+    }
+
+    /* Pill badge */
+    .badge { display: inline-flex; align-items: center; padding: 2px 10px; border-radius: 9999px; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.03em; }
+    .badge-success { background: #a8f5b5; color: #0a4d1c; }
+    .badge-warning { background: #ffdea6; color: #4d3500; }
+    .badge-error { background: #ffdad6; color: #93000a; }
+    .badge-info { background: #baecec; color: #002020; }
+
+    /* Floating Action Button */
+    .fab {
+      position: fixed; bottom: 96px; right: 20px; width: 56px; height: 56px;
+      border-radius: 16px; display: flex; align-items: center; justify-content: center;
+      background: linear-gradient(135deg, #003637, #1a4d4e);
+      color: white; box-shadow: 0 6px 20px rgba(0,54,55,0.35); z-index: 45;
+      transition: transform 0.2s, box-shadow 0.2s; cursor: pointer; border: none;
+    }
+    .fab:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(0,54,55,0.45); }
+
+    /* Modal overlay */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 100;
+      display: none; align-items: flex-end; justify-content: center;
+      animation: fadeIn 0.2s;
+    }
+    .modal-overlay.active { display: flex; }
+    .modal-sheet {
+      background: white; width: 100%; max-width: 480px; max-height: 90vh;
+      border-radius: 24px 24px 0 0; padding: 24px; overflow-y: auto;
+      animation: slideUp 0.3s ease-out;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    /* Tab indicator */
+    .tab-active { color: #003637; border-bottom: 3px solid #003637; }
+
+    /* Input field */
+    .input-field {
+      width: 100%; padding: 12px 16px; border-radius: 12px; border: 1.5px solid #c0c8c8;
+      font-family: 'Manrope', sans-serif; font-size: 0.875rem; background: #ffffff;
+      transition: border-color 0.2s, box-shadow 0.2s; outline: none;
+    }
+    .input-field:focus { border-color: #003637; box-shadow: 0 0 0 3px rgba(0,54,55,0.1); }
+
+    /* Primary button */
+    .btn-primary {
+      width: 100%; padding: 14px; border-radius: 12px; border: none; cursor: pointer;
+      font-family: 'Manrope', sans-serif; font-weight: 700; font-size: 0.9rem;
+      background: linear-gradient(135deg, #003637, #1a4d4e); color: white;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(0,54,55,0.3); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    .btn-outline {
+      padding: 10px 20px; border-radius: 12px; border: 1.5px solid #003637; cursor: pointer;
+      font-family: 'Manrope', sans-serif; font-weight: 600; font-size: 0.8rem;
+      background: transparent; color: #003637; transition: all 0.15s;
+    }
+    .btn-outline:hover { background: #003637; color: white; }
+
+    .btn-danger {
+      padding: 10px 20px; border-radius: 12px; border: 1.5px solid #ba1a1a; cursor: pointer;
+      font-family: 'Manrope', sans-serif; font-weight: 600; font-size: 0.8rem;
+      background: transparent; color: #ba1a1a; transition: all 0.15s;
+    }
+    .btn-danger:hover { background: #ba1a1a; color: white; }
+
+    /* Stat card */
+    .stat-card {
+      background: linear-gradient(135deg, rgba(0,54,55,0.04), rgba(0,54,55,0.01));
+      border: 1px solid rgba(192,200,200,0.4); border-radius: 16px; padding: 16px; text-align: center;
+    }
+
+    /* Toast notification */
+    .toast {
+      position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 200;
+      padding: 12px 24px; border-radius: 12px; font-weight: 600; font-size: 0.85rem;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.15); display: none; animation: fadeSlideIn 0.3s;
+    }
+    .toast.show { display: block; }
+    .toast-success { background: #1b6e3d; color: white; }
+    .toast-error { background: #ba1a1a; color: white; }
+    .toast-info { background: #003637; color: white; }
+
+    /* Onboarding overlay */
+    .onboarding-overlay {
+      position: fixed; inset: 0; z-index: 150; background: #faf9f7;
+      display: none; flex-direction: column; align-items: center; justify-content: center;
+      padding: 24px;
+    }
+    .onboarding-overlay.active { display: flex; }
+
+    /* Driver schedule card */
+    .schedule-card {
+      position: relative; border-left: 4px solid #003637; padding-left: 16px;
+      margin-left: 8px;
+    }
+    .schedule-card::before {
+      content: ''; position: absolute; left: -8px; top: 8px;
+      width: 12px; height: 12px; border-radius: 50%;
+      background: #003637; border: 3px solid #baecec;
+    }
   </style>
 </head>
 <body class="bg-background text-on-background">
+
+<!-- ===== TOAST ===== -->
+<div id="toast" class="toast"></div>
+
+<!-- ===== ONBOARDING OVERLAY (FAYDA ID) ===== -->
+<div id="onboardingOverlay" class="onboarding-overlay">
+  <div class="w-full max-w-sm text-center">
+    <div class="w-20 h-20 rounded-full bg-primary-fixed mx-auto flex items-center justify-center mb-6">
+      <span class="material-symbols-outlined text-primary" style="font-size:40px">badge</span>
+    </div>
+    <h2 class="text-2xl font-extrabold text-primary mb-2">Verify Your Identity</h2>
+    <p class="text-on-surface-variant text-sm mb-6 leading-relaxed">
+      To keep everyone safe, please upload a clear photo of your <strong>FAYDA ID</strong>.
+      Your name and details will be taken from it.
+    </p>
+
+    <div id="faydaUploadArea" class="glass-card p-6 mb-4 cursor-pointer hover:border-primary transition-colors">
+      <div id="faydaPreviewContainer" class="hidden mb-4">
+        <img id="faydaPreview" class="w-full rounded-lg" alt="FAYDA ID Preview">
+      </div>
+      <div id="faydaUploadPrompt">
+        <span class="material-symbols-outlined text-primary mb-2" style="font-size:48px">cloud_upload</span>
+        <p class="text-sm text-on-surface-variant">Tap to upload your FAYDA ID photo</p>
+        <p class="text-xs text-outline mt-1">JPG, PNG up to 5MB</p>
+      </div>
+      <input type="file" id="faydaFileInput" accept="image/*" class="hidden">
+    </div>
+
+    <div class="bg-warning-container rounded-xl p-3 mb-6 text-left">
+      <div class="flex items-start gap-2">
+        <span class="material-symbols-outlined text-warning" style="font-size:20px">info</span>
+        <p class="text-xs text-on-surface leading-relaxed">
+          <strong>Important:</strong> Please use the name that appears on your FAYDA ID.
+          Accounts with mismatched names may be restricted.
+        </p>
+      </div>
+    </div>
+
+    <button id="faydaSubmitBtn" class="btn-primary" disabled>Submit FAYDA ID</button>
+    <button id="faydaSkipBtn" class="mt-3 text-sm text-outline hover:text-primary cursor-pointer bg-transparent border-none font-semibold">
+      Skip for now
+    </button>
+  </div>
+</div>
+
+<!-- ===== MAIN APP ===== -->
 <div id="app">
-  <!-- TopAppBar -->
-  <header class="bg-surface sticky top-0 z-40 shadow-sm flex items-center justify-between px-5 py-4">
-    <button id="menuBtn" class="p-2 rounded-full text-primary hover:bg-surface-container-low">
+
+  <!-- Top App Bar -->
+  <header class="gradient-header sticky top-0 z-40 flex items-center justify-between px-5 py-3.5">
+    <button id="menuBtn" class="p-2 rounded-full text-white/80 hover:text-white hover:bg-white/10 transition-colors">
       <span class="material-symbols-outlined">menu</span>
     </button>
-    <h1 class="font-headline-md text-headline-md font-bold text-primary">Minadayo</h1>
-    <button id="profileBtn" class="w-8 h-8 rounded-full border-2 border-primary flex items-center justify-center">
-      <img src="https://via.placeholder.com/32" alt="Avatar" class="rounded-full w-full h-full" />
+    <h1 class="text-lg font-extrabold text-white tracking-tight">Minadayo</h1>
+    <button id="headerProfileBtn" class="w-9 h-9 rounded-full border-2 border-white/40 flex items-center justify-center overflow-hidden hover:border-white transition-colors">
+      <span class="material-symbols-outlined text-white/80">person</span>
     </button>
   </header>
 
-  <!-- Main Content -->
-  <main class="flex flex-col overflow-y-auto pb-24 px-5 pt-4 space-y-8">
-    <!-- Search Bar -->
-    <div class="bg-surface-container-lowest rounded-xl shadow-[0_4px_12px_rgba(0,54,55,0.06)] flex items-center border border-surface-variant focus-within:border-primary focus-within:ring-1 focus-within:ring-primary p-2">
-      <span class="material-symbols-outlined fill text-primary p-2">search</span>
-      <input type="text" placeholder="Where to?" class="flex-1 bg-transparent border-none focus:outline-none text-headline-sm text-on-surface placeholder:text-outline" />
-    </div>
+  <!-- ===== HOME PAGE ===== -->
+  <div id="homePage" class="page active">
+    <main class="pb-24 px-5 pt-5 space-y-6">
+      <!-- Search -->
+      <div class="glass-card flex items-center p-1.5">
+        <span class="material-symbols-outlined fill text-primary p-2.5">search</span>
+        <input id="searchInput" type="text" placeholder="Where to?" class="flex-1 bg-transparent border-none focus:outline-none text-sm text-on-surface placeholder:text-outline font-medium">
+      </div>
 
-    <!-- Placeholder Carousel -->
-    <div class="flex space-x-4 overflow-x-auto no-scrollbar">
-      <div class="snap-start shrink-0 w-64 h-32 bg-primary-container rounded-xl flex items-center justify-center text-on-primary-container">
-        Promotion 1
+      <!-- Promo Carousel -->
+      <div class="flex space-x-3 overflow-x-auto no-scrollbar">
+        <div class="snap-start shrink-0 w-72 h-28 rounded-2xl flex items-end p-4 text-white font-bold text-sm" style="background: linear-gradient(135deg, #003637 0%, #2a6364 100%);">
+          🚕 First ride free — use code MINA25
+        </div>
+        <div class="snap-start shrink-0 w-72 h-28 rounded-2xl flex items-end p-4 text-white font-bold text-sm" style="background: linear-gradient(135deg, #8c4f10 0%, #c47a30 100%);">
+          🎉 Weekend deals — 20% off all routes
+        </div>
       </div>
-      <div class="snap-start shrink-0 w-64 h-32 bg-secondary-container rounded-xl flex items-center justify-center text-on-secondary-container">
-        Promotion 2
-      </div>
-    </div>
 
-    <!-- Quick Shortcut Buttons -->
-    <div class="grid grid-cols-2 gap-4">
-      <div class="flex items-center space-x-3 bg-surface-container-lowest rounded-xl p-4 shadow-sm hover:bg-surface-container-low cursor-pointer">
-        <div class="w-10 h-10 rounded-full bg-primary-container/20 flex items-center justify-center text-primary">
-          <span class="material-symbols-outlined">directions_bus</span>
+      <!-- Quick Shortcuts -->
+      <div class="grid grid-cols-2 gap-3">
+        <div class="glass-card flex items-center space-x-3 p-4 cursor-pointer hover:border-primary transition-colors">
+          <div class="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
+            <span class="material-symbols-outlined">home</span>
+          </div>
+          <div>
+            <span class="font-bold text-sm text-on-surface">Home</span>
+            <span class="block text-xs text-on-surface-variant">25 mins</span>
+          </div>
         </div>
-        <div class="flex flex-col">
-          <span class="font-headline-sm text-on-surface">Home</span>
-          <span class="font-body-sm text-on-surface-variant">25 mins</span>
+        <div class="glass-card flex items-center space-x-3 p-4 cursor-pointer hover:border-primary transition-colors">
+          <div class="w-10 h-10 rounded-xl bg-secondary/10 flex items-center justify-center text-secondary">
+            <span class="material-symbols-outlined">work</span>
+          </div>
+          <div>
+            <span class="font-bold text-sm text-on-surface">Work</span>
+            <span class="block text-xs text-on-surface-variant">15 mins</span>
+          </div>
         </div>
       </div>
-      <div class="flex items-center space-x-3 bg-surface-container-lowest rounded-xl p-4 shadow-sm hover:bg-surface-container-low cursor-pointer">
-        <div class="w-10 h-10 rounded-full bg-secondary-container/20 flex items-center justify-center text-secondary">
-          <span class="material-symbols-outlined">directions_train</span>
-        </div>
-        <div class="flex flex-col">
-          <span class="font-headline-sm text-on-surface">Work</span>
-          <span class="font-body-sm text-on-surface-variant">15 mins</span>
-        </div>
-      </div>
-    </div>
 
-    <!-- Placeholder Trip Card -->
-    <div class="bg-surface-container-lowest rounded-xl p-4 shadow-[0_4px_16px_rgba(0,54,55,0.06)] border border-outline-variant/20">
-      <div class="flex justify-between items-center">
-        <span class="font-headline-md text-primary">08:30</span>
-        <div class="flex items-center space-x-2">
-          <span class="material-symbols-outlined">circle</span>
-          <span class="text-sm text-on-surface-variant">–</span>
-          <span class="material-symbols-outlined">circle</span>
+      <!-- Available Trips -->
+      <div>
+        <h2 class="font-bold text-base text-on-surface mb-3">Available Trips</h2>
+        <div id="tripsList" class="space-y-3">
+          <div class="text-center py-8 text-on-surface-variant text-sm">
+            <span class="material-symbols-outlined mb-2" style="font-size:32px">hourglass_empty</span>
+            <p>Loading trips...</p>
+          </div>
         </div>
-        <span class="font-headline-md text-primary">09:15</span>
       </div>
-      <div class="mt-4 flex justify-between items-center">
-        <div class="flex items-center space-x-1">
-          <span class="material-symbols-outlined">person</span>
-          <span class="font-label-md text-on-surface-variant">2 Seats</span>
-        </div>
-        <span class="font-headline-sm text-primary">25 ETB</span>
-      </div>
-    </div>
-  </main>
+    </main>
+  </div>
 
-  <!-- BottomNav -->
-  <nav class="bg-surface fixed bottom-0 w-full h-20 shadow-[0_-4px_12px_rgba(0,54,55,0.08)] flex justify-around items-center z-50">
-    <button class="flex flex-col items-center text-primary">
+  <!-- ===== TRIPS PAGE ===== -->
+  <div id="tripsPage" class="page">
+    <main class="pb-24 px-5 pt-5 space-y-4">
+      <h2 class="font-bold text-lg text-on-surface">My Trips</h2>
+      <div id="myTripsList" class="space-y-3">
+        <div class="text-center py-12 text-on-surface-variant text-sm">
+          <span class="material-symbols-outlined mb-2" style="font-size:40px">luggage</span>
+          <p>No trips booked yet</p>
+          <p class="text-xs mt-1">Browse available routes from the Home tab</p>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ===== WALLET PAGE ===== -->
+  <div id="walletPage" class="page">
+    <main class="pb-24 px-5 pt-5 space-y-4">
+      <h2 class="font-bold text-lg text-on-surface">Wallet & Payments</h2>
+      <div class="glass-card p-5">
+        <p class="text-xs text-on-surface-variant uppercase tracking-wider font-bold mb-1">Available Balance</p>
+        <p class="text-3xl font-extrabold text-primary">0.00 <span class="text-base font-semibold">ETB</span></p>
+      </div>
+      <h3 class="font-bold text-sm text-on-surface mt-4">Payment Methods</h3>
+      <div id="paymentMethodsList" class="space-y-2">
+        <div class="text-center py-8 text-on-surface-variant text-sm">Loading...</div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ===== PROFILE PAGE ===== -->
+  <div id="profilePage" class="page">
+    <main class="pb-24 px-5 pt-5 space-y-5">
+      <!-- Profile Header -->
+      <div class="glass-card p-5 text-center">
+        <div class="relative inline-block mb-3">
+          <div id="profileAvatar" class="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center mx-auto border-3 border-primary/20">
+            <span class="material-symbols-outlined text-primary" style="font-size:36px">person</span>
+          </div>
+          <button id="editAvatarBtn" class="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center shadow-lg hover:bg-primary-container transition-colors cursor-pointer border-2 border-white">
+            <span class="material-symbols-outlined" style="font-size:16px">edit</span>
+          </button>
+        </div>
+        <h3 id="profileName" class="font-bold text-lg text-on-surface">User</h3>
+        <p id="profileRole" class="text-xs text-on-surface-variant mt-0.5">Member</p>
+        <div id="faydaBadge" class="mt-2 hidden">
+          <span class="badge badge-success">
+            <span class="material-symbols-outlined mr-1" style="font-size:12px">verified</span>
+            FAYDA Verified
+          </span>
+        </div>
+      </div>
+
+      <!-- Edit Profile Form -->
+      <div class="glass-card p-5 space-y-4">
+        <h3 class="font-bold text-sm text-on-surface flex items-center gap-2">
+          <span class="material-symbols-outlined text-primary" style="font-size:20px">edit</span>
+          Edit Profile
+        </h3>
+        <div class="bg-warning-container rounded-xl p-3">
+          <p class="text-xs text-on-surface leading-relaxed">
+            <span class="material-symbols-outlined mr-1" style="font-size:14px; vertical-align: middle;">info</span>
+            <strong>Your name must match your FAYDA ID.</strong> Accounts with mismatched names may be restricted.
+          </p>
+        </div>
+        <div>
+          <label class="text-xs font-bold text-on-surface-variant mb-1.5 block">First Name</label>
+          <input id="editFirstName" type="text" class="input-field" placeholder="As on FAYDA ID">
+        </div>
+        <div>
+          <label class="text-xs font-bold text-on-surface-variant mb-1.5 block">Last Name</label>
+          <input id="editLastName" type="text" class="input-field" placeholder="As on FAYDA ID">
+        </div>
+        <div>
+          <label class="text-xs font-bold text-on-surface-variant mb-1.5 block">Phone Number</label>
+          <input id="editPhone" type="tel" class="input-field" placeholder="+251...">
+        </div>
+        <input type="file" id="profilePicInput" accept="image/*" class="hidden">
+        <button id="saveProfileBtn" class="btn-primary">Save Changes</button>
+      </div>
+
+      <!-- FAYDA ID Section -->
+      <div class="glass-card p-5 space-y-3">
+        <h3 class="font-bold text-sm text-on-surface flex items-center gap-2">
+          <span class="material-symbols-outlined text-primary" style="font-size:20px">badge</span>
+          FAYDA ID Verification
+        </h3>
+        <p id="faydaStatus" class="text-xs text-on-surface-variant">Not submitted</p>
+        <button id="uploadFaydaBtn" class="btn-outline text-xs">Upload FAYDA ID</button>
+      </div>
+
+      <!-- Account Actions -->
+      <div class="glass-card p-5 space-y-3">
+        <button id="requestAdminBtn" class="w-full text-left flex items-center justify-between p-3 rounded-xl hover:bg-surface-container-low transition-colors cursor-pointer bg-transparent border-none font-semibold text-sm text-on-surface">
+          <span class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-primary" style="font-size:20px">admin_panel_settings</span>
+            Request Admin Access
+          </span>
+          <span class="material-symbols-outlined text-outline" style="font-size:18px">chevron_right</span>
+        </button>
+      </div>
+    </main>
+  </div>
+
+  <!-- ===== ADMIN PANEL ===== -->
+  <div id="adminPage" class="page">
+    <main class="pb-24 px-5 pt-5 space-y-5">
+      <div class="flex items-center justify-between">
+        <h2 class="font-bold text-lg text-on-surface">Admin Panel</h2>
+        <span class="badge badge-info">
+          <span class="material-symbols-outlined mr-1" style="font-size:12px">shield</span>
+          <span id="adminRoleBadge">Admin</span>
+        </span>
+      </div>
+
+      <!-- Dashboard Stats -->
+      <div id="adminStats" class="grid grid-cols-2 gap-3">
+        <div class="stat-card"><p class="text-2xl font-extrabold text-primary" id="statUsers">-</p><p class="text-xs text-on-surface-variant mt-1">Users</p></div>
+        <div class="stat-card"><p class="text-2xl font-extrabold text-primary" id="statTrips">-</p><p class="text-xs text-on-surface-variant mt-1">Active Trips</p></div>
+        <div class="stat-card"><p class="text-2xl font-extrabold text-primary" id="statBookings">-</p><p class="text-xs text-on-surface-variant mt-1">Bookings</p></div>
+        <div class="stat-card"><p class="text-2xl font-extrabold text-primary" id="statRevenue">-</p><p class="text-xs text-on-surface-variant mt-1">Revenue (ETB)</p></div>
+      </div>
+
+      <!-- Admin Tabs -->
+      <div class="flex border-b border-outline-variant overflow-x-auto no-scrollbar">
+        <button class="admin-tab tab-active px-4 py-2.5 text-xs font-bold whitespace-nowrap bg-transparent border-none cursor-pointer" data-tab="adminTrips">Trips</button>
+        <button class="admin-tab px-4 py-2.5 text-xs font-bold whitespace-nowrap text-on-surface-variant bg-transparent border-none cursor-pointer" data-tab="adminUsers">Users</button>
+        <button class="admin-tab px-4 py-2.5 text-xs font-bold whitespace-nowrap text-on-surface-variant bg-transparent border-none cursor-pointer" data-tab="adminPayments">Payments</button>
+        <button class="admin-tab px-4 py-2.5 text-xs font-bold whitespace-nowrap text-on-surface-variant bg-transparent border-none cursor-pointer" data-tab="adminApprovals">Approvals</button>
+        <button class="admin-tab px-4 py-2.5 text-xs font-bold whitespace-nowrap text-on-surface-variant bg-transparent border-none cursor-pointer" data-tab="adminReports">Reports</button>
+      </div>
+
+      <!-- Admin: Trips -->
+      <div id="adminTrips" class="admin-tab-content">
+        <div id="adminTripsList" class="space-y-3">
+          <div class="text-center py-8 text-on-surface-variant text-sm">Loading trips...</div>
+        </div>
+      </div>
+
+      <!-- Admin: Users -->
+      <div id="adminUsers" class="admin-tab-content hidden">
+        <div id="adminUsersList" class="space-y-3">
+          <div class="text-center py-8 text-on-surface-variant text-sm">Loading users...</div>
+        </div>
+      </div>
+
+      <!-- Admin: Payments -->
+      <div id="adminPayments" class="admin-tab-content hidden">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-bold text-sm">Payment Methods</h3>
+          <button id="addPaymentMethodBtn" class="btn-outline text-xs">+ Add Method</button>
+        </div>
+        <div id="adminPaymentMethodsList" class="space-y-3">
+          <div class="text-center py-8 text-on-surface-variant text-sm">Loading...</div>
+        </div>
+      </div>
+
+      <!-- Admin: Approvals -->
+      <div id="adminApprovals" class="admin-tab-content hidden">
+        <h3 class="font-bold text-sm mb-2">Pending Admin Requests</h3>
+        <div id="pendingAdminsList" class="space-y-3 mb-6">
+          <div class="text-center py-4 text-on-surface-variant text-xs">No pending requests</div>
+        </div>
+        <h3 class="font-bold text-sm mb-2">Pending FAYDA Verifications</h3>
+        <div id="pendingFaydaList" class="space-y-3">
+          <div class="text-center py-4 text-on-surface-variant text-xs">No pending verifications</div>
+        </div>
+      </div>
+
+      <!-- Admin: Reports -->
+      <div id="adminReports" class="admin-tab-content hidden">
+        <div class="glass-card p-5 text-center space-y-4">
+          <span class="material-symbols-outlined text-primary" style="font-size:48px">download</span>
+          <h3 class="font-bold text-base">Export Activity Report</h3>
+          <p class="text-xs text-on-surface-variant">Download a comprehensive Excel report with user activity logs, trip bookings, and user details.</p>
+          <button id="downloadReportBtn" class="btn-primary">Download .xlsx Report</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- FAB: Create Trip -->
+    <button id="createTripFab" class="fab" title="Create new trip">
+      <span class="material-symbols-outlined" style="font-size:28px">add</span>
+    </button>
+  </div>
+
+  <!-- ===== DRIVER PAGE ===== -->
+  <div id="driverPage" class="page">
+    <main class="pb-24 px-5 pt-5 space-y-5">
+      <div class="flex items-center justify-between">
+        <h2 class="font-bold text-lg text-on-surface">My Schedule</h2>
+        <span class="badge badge-info">
+          <span class="material-symbols-outlined mr-1" style="font-size:12px">directions_bus</span>
+          Driver
+        </span>
+      </div>
+
+      <div class="glass-card p-4">
+        <p class="text-xs text-on-surface-variant uppercase tracking-wider font-bold mb-1">Today</p>
+        <p class="text-lg font-extrabold text-primary" id="driverDate">—</p>
+      </div>
+
+      <div id="driverSchedule" class="space-y-4 ml-2">
+        <div class="text-center py-12 text-on-surface-variant text-sm">
+          <span class="material-symbols-outlined mb-2" style="font-size:40px">event_available</span>
+          <p>No trips scheduled</p>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ===== BOTTOM NAV ===== -->
+  <nav id="bottomNav" class="bg-white/90 backdrop-blur-lg fixed bottom-0 w-full h-20 shadow-[0_-4px_20px_rgba(0,54,55,0.08)] flex justify-around items-center z-50 border-t border-outline-variant/20">
+    <button class="nav-btn flex flex-col items-center text-primary gap-0.5 bg-transparent border-none cursor-pointer" data-page="homePage">
       <span class="material-symbols-outlined fill">home</span>
-      <span class="text-xs">Home</span>
+      <span class="text-[10px] font-bold">Home</span>
     </button>
-    <button class="flex flex-col items-center text-on-surface-variant">
-      <span class="material-symbols-outlined">directions_bus</span>
-      <span class="text-xs">Trips</span>
+    <button class="nav-btn flex flex-col items-center text-on-surface-variant gap-0.5 bg-transparent border-none cursor-pointer" data-page="tripsPage">
+      <span class="material-symbols-outlined">confirmation_number</span>
+      <span class="text-[10px] font-bold">Trips</span>
     </button>
-    <button class="flex flex-col items-center text-on-surface-variant">
+    <button class="nav-btn flex flex-col items-center text-on-surface-variant gap-0.5 bg-transparent border-none cursor-pointer" data-page="walletPage">
       <span class="material-symbols-outlined">account_balance_wallet</span>
-      <span class="text-xs">Wallet</span>
+      <span class="text-[10px] font-bold">Wallet</span>
     </button>
-    <button class="flex flex-col items-center text-on-surface-variant">
+    <button class="nav-btn flex flex-col items-center text-on-surface-variant gap-0.5 bg-transparent border-none cursor-pointer" data-page="profilePage">
       <span class="material-symbols-outlined">person</span>
-      <span class="text-xs">Profile</span>
+      <span class="text-[10px] font-bold">Profile</span>
     </button>
   </nav>
 </div>
+
+<!-- ===== MODALS ===== -->
+
+<!-- Edit Trip Modal -->
+<div id="editTripModal" class="modal-overlay">
+  <div class="modal-sheet">
+    <div class="flex items-center justify-between mb-5">
+      <h3 class="font-bold text-base">Edit Trip</h3>
+      <button class="modal-close p-1 rounded-full hover:bg-surface-container-low cursor-pointer bg-transparent border-none">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+    <input type="hidden" id="editTripId">
+    <div class="space-y-3">
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="text-xs font-bold text-on-surface-variant block mb-1">Origin</label><input id="editTripOrigin" class="input-field" placeholder="From"></div>
+        <div><label class="text-xs font-bold text-on-surface-variant block mb-1">Destination</label><input id="editTripDest" class="input-field" placeholder="To"></div>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="text-xs font-bold text-on-surface-variant block mb-1">Date</label><input id="editTripDate" type="date" class="input-field"></div>
+        <div><label class="text-xs font-bold text-on-surface-variant block mb-1">Departure</label><input id="editTripTime" type="time" class="input-field"></div>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="text-xs font-bold text-on-surface-variant block mb-1">Fare (ETB)</label><input id="editTripFare" type="number" class="input-field" placeholder="0.00"></div>
+        <div><label class="text-xs font-bold text-on-surface-variant block mb-1">Total Seats</label><input id="editTripSeats" type="number" class="input-field" placeholder="14"></div>
+      </div>
+      <div><label class="text-xs font-bold text-on-surface-variant block mb-1">Driver Name</label><input id="editTripDriver" class="input-field" placeholder="Driver name"></div>
+      <div><label class="text-xs font-bold text-on-surface-variant block mb-1">Driver Phone</label><input id="editTripDriverPhone" class="input-field" placeholder="+251..."></div>
+      <div><label class="text-xs font-bold text-on-surface-variant block mb-1">Vehicle Info</label><input id="editTripVehicle" class="input-field" placeholder="e.g. Toyota Hiace"></div>
+      <button id="saveTripBtn" class="btn-primary mt-2">Save Trip</button>
+    </div>
+  </div>
+</div>
+
+<!-- Create Trip Modal -->
+<div id="createTripModal" class="modal-overlay">
+  <div class="modal-sheet">
+    <div class="flex items-center justify-between mb-5">
+      <h3 class="font-bold text-base">Create New Trip</h3>
+      <button class="modal-close p-1 rounded-full hover:bg-surface-container-low cursor-pointer bg-transparent border-none">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+    <div class="space-y-3">
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="text-xs font-bold text-on-surface-variant block mb-1">Origin</label><input id="newTripOrigin" class="input-field" placeholder="From"></div>
+        <div><label class="text-xs font-bold text-on-surface-variant block mb-1">Destination</label><input id="newTripDest" class="input-field" placeholder="To"></div>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="text-xs font-bold text-on-surface-variant block mb-1">Date</label><input id="newTripDate" type="date" class="input-field"></div>
+        <div><label class="text-xs font-bold text-on-surface-variant block mb-1">Departure</label><input id="newTripTime" type="time" class="input-field"></div>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="text-xs font-bold text-on-surface-variant block mb-1">Fare (ETB)</label><input id="newTripFare" type="number" class="input-field" placeholder="0.00"></div>
+        <div><label class="text-xs font-bold text-on-surface-variant block mb-1">Total Seats</label><input id="newTripSeats" type="number" class="input-field" placeholder="14"></div>
+      </div>
+      <div><label class="text-xs font-bold text-on-surface-variant block mb-1">Driver Name</label><input id="newTripDriver" class="input-field" placeholder="Driver name"></div>
+      <div><label class="text-xs font-bold text-on-surface-variant block mb-1">Driver Phone</label><input id="newTripDriverPhone" class="input-field" placeholder="+251..."></div>
+      <div><label class="text-xs font-bold text-on-surface-variant block mb-1">Vehicle Info</label><input id="newTripVehicle" class="input-field" placeholder="e.g. Toyota Hiace"></div>
+      <button id="createTripBtn" class="btn-primary mt-2">Create Trip</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Payment Method Modal -->
+<div id="addPaymentModal" class="modal-overlay">
+  <div class="modal-sheet">
+    <div class="flex items-center justify-between mb-5">
+      <h3 class="font-bold text-base">Add Payment Method</h3>
+      <button class="modal-close p-1 rounded-full hover:bg-surface-container-low cursor-pointer bg-transparent border-none">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+    <div class="space-y-3">
+      <div><label class="text-xs font-bold text-on-surface-variant block mb-1">Name</label><input id="pmName" class="input-field" placeholder="e.g. TeleBirr Main"></div>
+      <div>
+        <label class="text-xs font-bold text-on-surface-variant block mb-1">Provider</label>
+        <select id="pmProvider" class="input-field">
+          <option value="telebirr">TeleBirr</option>
+          <option value="cbe">CBE (Commercial Bank)</option>
+          <option value="awash">Awash Bank</option>
+          <option value="dashen">Dashen Bank</option>
+          <option value="abyssinia">Bank of Abyssinia</option>
+          <option value="mpesa">M-Pesa</option>
+          <option value="cash">Cash</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+      <div><label class="text-xs font-bold text-on-surface-variant block mb-1">Account Number</label><input id="pmAccount" class="input-field" placeholder="Account/phone number"></div>
+      <div><label class="text-xs font-bold text-on-surface-variant block mb-1">Account Name</label><input id="pmAccountName" class="input-field" placeholder="Account holder name"></div>
+      <div><label class="text-xs font-bold text-on-surface-variant block mb-1">Instructions</label><textarea id="pmInstructions" class="input-field" rows="2" placeholder="How should customers pay?"></textarea></div>
+      <button id="savePaymentMethodBtn" class="btn-primary mt-2">Add Payment Method</button>
+    </div>
+  </div>
+</div>
+
+
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script>
-  const tg = window.Telegram.WebApp;
-  tg.expand();
+// ===== CONFIG =====
+const API_BASE = window.location.origin + '/api/v1';
+let currentUser = null;
+let userRole = 'user';
+
+// Telegram WebApp
+const tg = window.Telegram?.WebApp;
+if (tg) tg.expand();
+
+// Get telegram user data
+function getTelegramUser() {
+  if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) {
+    return tg.initDataUnsafe.user;
+  }
+  // Fallback for testing
+  return { id: '123456789', first_name: 'Traveller', last_name: 'Gold', username: 'traveller_gold' };
+}
+
+// ===== TOAST =====
+function showToast(message, type = 'info') {
+  const toast = document.getElementById('toast');
+  toast.textContent = message;
+  toast.className = `toast show toast-${type}`;
+  setTimeout(() => toast.classList.remove('show'), 3000);
+}
+
+// ===== API HELPER =====
+async function api(method, path, body = null) {
+  const user = getTelegramUser();
+  const opts = {
+    method,
+    headers: { 'Content-Type': 'application/json', 'X-Telegram-ID': String(user.id) },
+  };
+  if (body) opts.body = JSON.stringify(body);
+  try {
+    const res = await fetch(`${API_BASE}${path}`, opts);
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || `HTTP ${res.status}`);
+    }
+    const contentType = res.headers.get('content-type');
+    if (contentType && contentType.includes('spreadsheet')) {
+      return res.blob();
+    }
+    return await res.json();
+  } catch (e) {
+    console.error('API Error:', e);
+    throw e;
+  }
+}
+
+// ===== NAVIGATION =====
+const pages = ['homePage', 'tripsPage', 'walletPage', 'profilePage', 'adminPage', 'driverPage'];
+
+function navigateTo(pageId) {
+  pages.forEach(p => document.getElementById(p)?.classList.remove('active'));
+  document.getElementById(pageId)?.classList.add('active');
+
+  // Update nav buttons
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    const isActive = btn.dataset.page === pageId;
+    btn.querySelector('.material-symbols-outlined').classList.toggle('fill', isActive);
+    btn.classList.toggle('text-primary', isActive);
+    btn.classList.toggle('text-on-surface-variant', !isActive);
+  });
+
+  // Show/hide FAB
+  const fab = document.getElementById('createTripFab');
+  if (fab) fab.style.display = pageId === 'adminPage' ? 'flex' : 'none';
+
+  // Load data for the page
+  if (pageId === 'homePage') loadTrips();
+  if (pageId === 'profilePage') loadProfile();
+  if (pageId === 'walletPage') loadPaymentMethods();
+  if (pageId === 'adminPage') loadAdminPanel();
+  if (pageId === 'driverPage') loadDriverSchedule();
+}
+
+document.querySelectorAll('.nav-btn').forEach(btn => {
+  btn.addEventListener('click', () => navigateTo(btn.dataset.page));
+});
+
+document.getElementById('headerProfileBtn').addEventListener('click', () => navigateTo('profilePage'));
+
+// ===== MODAL HELPERS =====
+document.querySelectorAll('.modal-close').forEach(btn => {
+  btn.addEventListener('click', () => {
+    btn.closest('.modal-overlay').classList.remove('active');
+  });
+});
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) overlay.classList.remove('active');
+  });
+});
+
+// ===== ADMIN TAB SWITCHING =====
+document.querySelectorAll('.admin-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.admin-tab').forEach(t => { t.classList.remove('tab-active'); t.classList.add('text-on-surface-variant'); });
+    tab.classList.add('tab-active');
+    tab.classList.remove('text-on-surface-variant');
+    document.querySelectorAll('.admin-tab-content').forEach(c => c.classList.add('hidden'));
+    document.getElementById(tab.dataset.tab)?.classList.remove('hidden');
+  });
+});
+
+// ===== LOAD TRIPS =====
+async function loadTrips() {
+  try {
+    const data = await api('GET', '/trips');
+    const container = document.getElementById('tripsList');
+    if (!data.trips || data.trips.length === 0) {
+      container.innerHTML = `<div class="text-center py-8 text-on-surface-variant text-sm"><span class="material-symbols-outlined mb-2" style="font-size:32px">route</span><p>No active trips available</p></div>`;
+      return;
+    }
+    container.innerHTML = data.trips.map(t => `
+      <div class="glass-card p-4 cursor-pointer hover:border-primary transition-colors" onclick="showToast('Booking coming soon!', 'info')">
+        <div class="flex justify-between items-start mb-3">
+          <div>
+            <p class="text-xs text-on-surface-variant font-bold uppercase tracking-wider">${t.departure_date || ''}</p>
+            <p class="font-bold text-sm text-on-surface mt-0.5">${t.origin} → ${t.destination}</p>
+          </div>
+          <span class="badge ${t.available_seats > 3 ? 'badge-success' : t.available_seats > 0 ? 'badge-warning' : 'badge-error'}">
+            ${t.available_seats} seats
+          </span>
+        </div>
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-4">
+            <div class="flex items-center gap-1 text-xs text-on-surface-variant">
+              <span class="material-symbols-outlined" style="font-size:16px">schedule</span>
+              ${t.departure_time || ''} ${t.arrival_time ? '→ ' + t.arrival_time : ''}
+            </div>
+            <div class="flex items-center gap-1 text-xs text-on-surface-variant">
+              <span class="material-symbols-outlined" style="font-size:16px">directions_bus</span>
+              ${t.vehicle_info || 'Minibus'}
+            </div>
+          </div>
+          <span class="font-extrabold text-primary text-base">${t.fare_price} <span class="text-xs font-semibold">ETB</span></span>
+        </div>
+      </div>
+    `).join('');
+  } catch (e) {
+    document.getElementById('tripsList').innerHTML = `<div class="text-center py-8 text-error text-sm">Failed to load trips</div>`;
+  }
+}
+
+// ===== LOAD PROFILE =====
+async function loadProfile() {
+  try {
+    const user = getTelegramUser();
+    const data = await api('GET', `/users/${user.id}/profile`);
+    currentUser = data.user || data;
+    userRole = currentUser.role || 'user';
+
+    document.getElementById('profileName').textContent = currentUser.full_name || `${currentUser.first_name || ''} ${currentUser.last_name || ''}`.trim() || 'User';
+    document.getElementById('profileRole').textContent = userRole.charAt(0).toUpperCase() + userRole.slice(1);
+    document.getElementById('editFirstName').value = currentUser.first_name || '';
+    document.getElementById('editLastName').value = currentUser.last_name || '';
+    document.getElementById('editPhone').value = currentUser.phone_number || '';
+
+    // FAYDA badge
+    const faydaBadge = document.getElementById('faydaBadge');
+    if (currentUser.fayda_verified) {
+      faydaBadge.classList.remove('hidden');
+    } else {
+      faydaBadge.classList.add('hidden');
+    }
+
+    // FAYDA status
+    const faydaStatus = document.getElementById('faydaStatus');
+    if (currentUser.fayda_verified) {
+      faydaStatus.innerHTML = '<span class="badge badge-success">Verified</span>';
+    } else if (currentUser.fayda_id_url) {
+      faydaStatus.innerHTML = '<span class="badge badge-warning">Under Review</span>';
+    } else {
+      faydaStatus.textContent = 'Not submitted';
+    }
+
+    // Show admin/driver nav if applicable
+    updateNavForRole();
+  } catch (e) {
+    console.error('Profile load error:', e);
+  }
+}
+
+function updateNavForRole() {
+  const nav = document.getElementById('bottomNav');
+  // Remove any previously injected nav buttons
+  nav.querySelectorAll('.injected-nav').forEach(el => el.remove());
+
+  if (userRole === 'admin' || userRole === 'superadmin') {
+    const adminBtn = document.createElement('button');
+    adminBtn.className = 'nav-btn injected-nav flex flex-col items-center text-on-surface-variant gap-0.5 bg-transparent border-none cursor-pointer';
+    adminBtn.dataset.page = 'adminPage';
+    adminBtn.innerHTML = `<span class="material-symbols-outlined">admin_panel_settings</span><span class="text-[10px] font-bold">Admin</span>`;
+    adminBtn.addEventListener('click', () => navigateTo('adminPage'));
+    nav.insertBefore(adminBtn, nav.lastElementChild);
+  }
+
+  if (userRole === 'driver') {
+    const driverBtn = document.createElement('button');
+    driverBtn.className = 'nav-btn injected-nav flex flex-col items-center text-on-surface-variant gap-0.5 bg-transparent border-none cursor-pointer';
+    driverBtn.dataset.page = 'driverPage';
+    driverBtn.innerHTML = `<span class="material-symbols-outlined">local_shipping</span><span class="text-[10px] font-bold">Schedule</span>`;
+    driverBtn.addEventListener('click', () => navigateTo('driverPage'));
+    nav.insertBefore(driverBtn, nav.lastElementChild);
+  }
+}
+
+// ===== SAVE PROFILE =====
+document.getElementById('saveProfileBtn').addEventListener('click', async () => {
+  const user = getTelegramUser();
+  const firstName = document.getElementById('editFirstName').value.trim();
+  const lastName = document.getElementById('editLastName').value.trim();
+  const phone = document.getElementById('editPhone').value.trim();
+
+  if (!firstName) { showToast('First name is required', 'error'); return; }
+
+  try {
+    await api('PUT', `/users/${user.id}/profile`, {
+      first_name: firstName,
+      last_name: lastName,
+      full_name: `${firstName} ${lastName}`.trim(),
+    });
+    if (phone) {
+      await api('PUT', `/users/${user.id}/phone?phone_number=${encodeURIComponent(phone)}`);
+    }
+    showToast('Profile updated! Ensure name matches your FAYDA ID.', 'success');
+    loadProfile();
+  } catch (e) {
+    showToast('Failed to update profile: ' + e.message, 'error');
+  }
+});
+
+// ===== PROFILE PIC =====
+document.getElementById('editAvatarBtn').addEventListener('click', () => {
+  document.getElementById('profilePicInput').click();
+});
+document.getElementById('profilePicInput').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  // For now store as a data URL (in production, upload to storage)
+  const reader = new FileReader();
+  reader.onload = async (ev) => {
+    const user = getTelegramUser();
+    try {
+      await api('PUT', `/users/${user.id}/profile`, { profile_picture_url: ev.target.result.substring(0, 200) }); // Truncate for DB
+      showToast('Profile picture updated', 'success');
+    } catch (err) {
+      showToast('Failed to update picture', 'error');
+    }
+  };
+  reader.readAsDataURL(file);
+});
+
+// ===== REQUEST ADMIN =====
+document.getElementById('requestAdminBtn').addEventListener('click', async () => {
+  try {
+    const user = getTelegramUser();
+    const data = await api('POST', '/users/request_admin', { telegram_id: String(user.id) });
+    showToast(data.message || 'Admin request submitted!', 'success');
+  } catch (e) {
+    showToast('Failed: ' + e.message, 'error');
+  }
+});
+
+// ===== FAYDA ID =====
+document.getElementById('uploadFaydaBtn').addEventListener('click', () => {
+  document.getElementById('onboardingOverlay').classList.add('active');
+});
+document.getElementById('faydaUploadArea').addEventListener('click', () => {
+  document.getElementById('faydaFileInput').click();
+});
+document.getElementById('faydaFileInput').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    document.getElementById('faydaPreview').src = ev.target.result;
+    document.getElementById('faydaPreviewContainer').classList.remove('hidden');
+    document.getElementById('faydaUploadPrompt').classList.add('hidden');
+    document.getElementById('faydaSubmitBtn').disabled = false;
+  };
+  reader.readAsDataURL(file);
+});
+document.getElementById('faydaSubmitBtn').addEventListener('click', async () => {
+  try {
+    const user = getTelegramUser();
+    await api('POST', `/users/${user.id}/fayda_id`, { fayda_id_url: 'uploaded_fayda_image' });
+    showToast('FAYDA ID submitted for verification!', 'success');
+    document.getElementById('onboardingOverlay').classList.remove('active');
+    loadProfile();
+  } catch (e) {
+    showToast('Failed to submit FAYDA ID', 'error');
+  }
+});
+document.getElementById('faydaSkipBtn').addEventListener('click', () => {
+  document.getElementById('onboardingOverlay').classList.remove('active');
+});
+
+// ===== LOAD PAYMENT METHODS =====
+async function loadPaymentMethods() {
+  try {
+    const data = await api('GET', '/payments/methods');
+    const container = document.getElementById('paymentMethodsList');
+    if (!data.methods || data.methods.length === 0) {
+      container.innerHTML = `<div class="text-center py-8 text-on-surface-variant text-sm">No payment methods configured</div>`;
+      return;
+    }
+    container.innerHTML = data.methods.map(m => `
+      <div class="glass-card p-4 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl flex items-center justify-center ${m.provider === 'telebirr' ? 'bg-blue-50 text-blue-600' : 'bg-green-50 text-green-600'}">
+          <span class="material-symbols-outlined">${m.provider === 'telebirr' ? 'phone_android' : m.provider === 'cash' ? 'payments' : 'account_balance'}</span>
+        </div>
+        <div class="flex-1">
+          <p class="font-bold text-sm text-on-surface">${m.name}</p>
+          <p class="text-xs text-on-surface-variant">${m.provider.toUpperCase()}${m.account_number ? ' • ' + m.account_number : ''}</p>
+        </div>
+      </div>
+    `).join('');
+  } catch (e) {
+    document.getElementById('paymentMethodsList').innerHTML = `<div class="text-center py-4 text-error text-sm">Failed to load</div>`;
+  }
+}
+
+// ===== ADMIN PANEL =====
+async function loadAdminPanel() {
+  if (userRole !== 'admin' && userRole !== 'superadmin') return;
+  document.getElementById('adminRoleBadge').textContent = userRole === 'superadmin' ? 'SuperAdmin' : 'Admin';
+  loadAdminDashboard();
+  loadAdminTrips();
+  loadAdminUsers();
+  loadAdminPaymentMethods();
+  loadAdminApprovals();
+}
+
+async function loadAdminDashboard() {
+  try {
+    const data = await api('GET', '/admin/dashboard');
+    const s = data.stats;
+    document.getElementById('statUsers').textContent = s.total_users;
+    document.getElementById('statTrips').textContent = s.active_trips;
+    document.getElementById('statBookings').textContent = s.total_bookings;
+    document.getElementById('statRevenue').textContent = (s.total_revenue || 0).toLocaleString();
+  } catch (e) {
+    console.error('Dashboard error:', e);
+  }
+}
+
+async function loadAdminTrips() {
+  try {
+    const data = await api('GET', '/trips');
+    const container = document.getElementById('adminTripsList');
+    if (!data.trips || data.trips.length === 0) {
+      container.innerHTML = `<div class="text-center py-8 text-on-surface-variant text-sm">No trips</div>`;
+      return;
+    }
+    container.innerHTML = data.trips.map(t => `
+      <div class="glass-card p-4">
+        <div class="flex justify-between items-start mb-2">
+          <div>
+            <p class="font-bold text-sm">${t.origin} → ${t.destination}</p>
+            <p class="text-xs text-on-surface-variant">${t.departure_date} ${t.departure_time}</p>
+          </div>
+          <span class="badge ${t.status === 'active' ? 'badge-success' : 'badge-error'}">${t.status}</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-xs text-on-surface-variant">${t.available_seats}/${t.total_seats} seats • ${t.fare_price} ETB</span>
+          <div class="flex gap-2">
+            <button class="btn-outline text-xs" onclick="openEditTrip('${t.trip_id}', '${t.origin}', '${t.destination}', '${t.departure_date}', '${t.departure_time}', ${t.fare_price}, ${t.total_seats}, '${t.driver_name || ''}', '${t.driver_phone || ''}', '${t.vehicle_info || ''}')">Edit</button>
+            <button class="btn-danger text-xs" onclick="cancelTrip('${t.trip_id}')">Cancel</button>
+          </div>
+        </div>
+      </div>
+    `).join('');
+  } catch (e) {
+    document.getElementById('adminTripsList').innerHTML = `<div class="text-center py-4 text-error text-sm">Failed to load</div>`;
+  }
+}
+
+async function loadAdminUsers() {
+  try {
+    const data = await api('GET', '/users/all/list');
+    const container = document.getElementById('adminUsersList');
+    if (!data.users || data.users.length === 0) {
+      container.innerHTML = `<div class="text-center py-8 text-on-surface-variant text-sm">No users</div>`;
+      return;
+    }
+    container.innerHTML = data.users.map(u => `
+      <div class="glass-card p-4 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary">
+          <span class="material-symbols-outlined" style="font-size:20px">person</span>
+        </div>
+        <div class="flex-1">
+          <p class="font-bold text-sm">${u.first_name || ''} ${u.last_name || ''}</p>
+          <p class="text-xs text-on-surface-variant">ID: ${u.telegram_id} • ${u.role || 'user'}</p>
+        </div>
+        <div class="flex gap-1">
+          ${u.is_banned
+            ? `<button class="btn-outline text-xs" onclick="unbanUser('${u.telegram_id}')">Unban</button>`
+            : `<button class="btn-danger text-xs" onclick="banUser('${u.telegram_id}')">Ban</button>`
+          }
+        </div>
+      </div>
+    `).join('');
+  } catch (e) {
+    document.getElementById('adminUsersList').innerHTML = `<div class="text-center py-4 text-error text-sm">Failed to load</div>`;
+  }
+}
+
+async function loadAdminPaymentMethods() {
+  try {
+    const data = await api('GET', '/payments/methods');
+    const container = document.getElementById('adminPaymentMethodsList');
+    if (!data.methods || data.methods.length === 0) {
+      container.innerHTML = `<div class="text-center py-4 text-on-surface-variant text-sm">No payment methods</div>`;
+      return;
+    }
+    container.innerHTML = data.methods.map(m => `
+      <div class="glass-card p-4 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl flex items-center justify-center bg-primary/10 text-primary">
+          <span class="material-symbols-outlined">${m.provider === 'telebirr' ? 'phone_android' : 'account_balance'}</span>
+        </div>
+        <div class="flex-1">
+          <p class="font-bold text-sm">${m.name}</p>
+          <p class="text-xs text-on-surface-variant">${m.provider} ${m.account_number ? '• ' + m.account_number : ''}</p>
+        </div>
+        <button class="btn-danger text-xs" onclick="removePaymentMethod('${m.method_id}')">Remove</button>
+      </div>
+    `).join('');
+  } catch (e) {
+    document.getElementById('adminPaymentMethodsList').innerHTML = `<div class="text-center py-4 text-error text-sm">Failed to load</div>`;
+  }
+}
+
+async function loadAdminApprovals() {
+  try {
+    const pending = await api('GET', '/admin/pending_admins');
+    const container = document.getElementById('pendingAdminsList');
+    if (!pending.pending || pending.pending.length === 0) {
+      container.innerHTML = `<div class="text-center py-4 text-on-surface-variant text-xs">No pending requests</div>`;
+    } else {
+      container.innerHTML = pending.pending.map(u => `
+        <div class="glass-card p-4 flex items-center gap-3">
+          <div class="flex-1">
+            <p class="font-bold text-sm">${u.first_name || ''} ${u.last_name || ''}</p>
+            <p class="text-xs text-on-surface-variant">ID: ${u.telegram_id}</p>
+          </div>
+          <button class="btn-outline text-xs" onclick="approveAdmin('${u.telegram_id}')">Approve</button>
+        </div>
+      `).join('');
+    }
+
+    const faydaData = await api('GET', '/admin/pending_fayda');
+    const faydaContainer = document.getElementById('pendingFaydaList');
+    if (!faydaData.pending || faydaData.pending.length === 0) {
+      faydaContainer.innerHTML = `<div class="text-center py-4 text-on-surface-variant text-xs">No pending verifications</div>`;
+    } else {
+      faydaContainer.innerHTML = faydaData.pending.map(u => `
+        <div class="glass-card p-4 flex items-center gap-3">
+          <div class="flex-1">
+            <p class="font-bold text-sm">${u.first_name || ''} ${u.last_name || ''}</p>
+            <p class="text-xs text-on-surface-variant">ID: ${u.telegram_id}</p>
+          </div>
+          <button class="btn-outline text-xs" onclick="verifyFayda('${u.telegram_id}')">Verify</button>
+        </div>
+      `).join('');
+    }
+  } catch (e) {
+    console.error('Approvals error:', e);
+  }
+}
+
+// ===== ADMIN ACTIONS =====
+function openEditTrip(id, origin, dest, date, time, fare, seats, driver, phone, vehicle) {
+  document.getElementById('editTripId').value = id;
+  document.getElementById('editTripOrigin').value = origin;
+  document.getElementById('editTripDest').value = dest;
+  document.getElementById('editTripDate').value = date;
+  document.getElementById('editTripTime').value = time;
+  document.getElementById('editTripFare').value = fare;
+  document.getElementById('editTripSeats').value = seats;
+  document.getElementById('editTripDriver').value = driver;
+  document.getElementById('editTripDriverPhone').value = phone;
+  document.getElementById('editTripVehicle').value = vehicle;
+  document.getElementById('editTripModal').classList.add('active');
+}
+
+document.getElementById('saveTripBtn').addEventListener('click', async () => {
+  const tripId = document.getElementById('editTripId').value;
+  try {
+    await api('PUT', `/trips/${tripId}`, {
+      origin: document.getElementById('editTripOrigin').value,
+      destination: document.getElementById('editTripDest').value,
+      departure_date: document.getElementById('editTripDate').value,
+      departure_time: document.getElementById('editTripTime').value,
+      fare_price: parseFloat(document.getElementById('editTripFare').value),
+      total_seats: parseInt(document.getElementById('editTripSeats').value),
+      driver_name: document.getElementById('editTripDriver').value,
+      driver_phone: document.getElementById('editTripDriverPhone').value,
+      vehicle_info: document.getElementById('editTripVehicle').value,
+    });
+    document.getElementById('editTripModal').classList.remove('active');
+    showToast('Trip updated! Driver notified.', 'success');
+    loadAdminTrips();
+    loadAdminDashboard();
+  } catch (e) {
+    showToast('Failed to update trip: ' + e.message, 'error');
+  }
+});
+
+// Create Trip
+document.getElementById('createTripFab').addEventListener('click', () => {
+  document.getElementById('createTripModal').classList.add('active');
+});
+document.getElementById('createTripBtn').addEventListener('click', async () => {
+  try {
+    await api('POST', '/trips', {
+      origin: document.getElementById('newTripOrigin').value,
+      destination: document.getElementById('newTripDest').value,
+      departure_date: document.getElementById('newTripDate').value,
+      departure_time: document.getElementById('newTripTime').value,
+      fare_price: parseFloat(document.getElementById('newTripFare').value),
+      total_seats: parseInt(document.getElementById('newTripSeats').value),
+      driver_name: document.getElementById('newTripDriver').value,
+      driver_phone: document.getElementById('newTripDriverPhone').value,
+      vehicle_info: document.getElementById('newTripVehicle').value,
+    });
+    document.getElementById('createTripModal').classList.remove('active');
+    showToast('Trip created!', 'success');
+    loadAdminTrips();
+    loadAdminDashboard();
+  } catch (e) {
+    showToast('Failed to create trip: ' + e.message, 'error');
+  }
+});
+
+async function cancelTrip(tripId) {
+  if (!confirm('Cancel this trip?')) return;
+  try {
+    await api('POST', `/trips/${tripId}/cancel`);
+    showToast('Trip cancelled', 'success');
+    loadAdminTrips();
+  } catch (e) {
+    showToast('Failed: ' + e.message, 'error');
+  }
+}
+
+async function banUser(telegramId) {
+  if (!confirm('Ban this user?')) return;
+  try {
+    await api('POST', `/users/${telegramId}/ban`);
+    showToast('User banned', 'success');
+    loadAdminUsers();
+  } catch (e) {
+    showToast('Failed: ' + e.message, 'error');
+  }
+}
+
+async function unbanUser(telegramId) {
+  try {
+    await api('POST', `/users/${telegramId}/unban`);
+    showToast('User unbanned', 'success');
+    loadAdminUsers();
+  } catch (e) {
+    showToast('Failed: ' + e.message, 'error');
+  }
+}
+
+async function approveAdmin(telegramId) {
+  try {
+    await api('POST', `/users/approve_admin/${telegramId}`);
+    showToast('Admin approved!', 'success');
+    loadAdminApprovals();
+  } catch (e) {
+    showToast('Failed: ' + e.message, 'error');
+  }
+}
+
+async function verifyFayda(telegramId) {
+  try {
+    await api('POST', `/users/${telegramId}/fayda_id/verify`);
+    showToast('FAYDA ID verified!', 'success');
+    loadAdminApprovals();
+  } catch (e) {
+    showToast('Failed: ' + e.message, 'error');
+  }
+}
+
+// Payment Methods
+document.getElementById('addPaymentMethodBtn').addEventListener('click', () => {
+  document.getElementById('addPaymentModal').classList.add('active');
+});
+
+document.getElementById('savePaymentMethodBtn').addEventListener('click', async () => {
+  try {
+    await api('POST', '/payments/methods', {
+      name: document.getElementById('pmName').value,
+      provider: document.getElementById('pmProvider').value,
+      account_number: document.getElementById('pmAccount').value,
+      account_name: document.getElementById('pmAccountName').value,
+      instructions: document.getElementById('pmInstructions').value,
+    });
+    document.getElementById('addPaymentModal').classList.remove('active');
+    showToast('Payment method added!', 'success');
+    loadAdminPaymentMethods();
+  } catch (e) {
+    showToast('Failed: ' + e.message, 'error');
+  }
+});
+
+async function removePaymentMethod(methodId) {
+  if (!confirm('Remove this payment method?')) return;
+  try {
+    await api('DELETE', `/payments/methods/${methodId}`);
+    showToast('Payment method removed', 'success');
+    loadAdminPaymentMethods();
+  } catch (e) {
+    showToast('Failed: ' + e.message, 'error');
+  }
+}
+
+// Download Report
+document.getElementById('downloadReportBtn').addEventListener('click', async () => {
+  try {
+    showToast('Generating report...', 'info');
+    const blob = await api('GET', '/admin/reports/activity');
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `minadayo_report_${new Date().toISOString().slice(0,10)}.xlsx`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast('Report downloaded!', 'success');
+  } catch (e) {
+    showToast('Failed to download report: ' + e.message, 'error');
+  }
+});
+
+// ===== DRIVER SCHEDULE =====
+async function loadDriverSchedule() {
+  const user = getTelegramUser();
+  document.getElementById('driverDate').textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+  try {
+    const data = await api('GET', `/trips/driver/${user.id}/schedule`);
+    const container = document.getElementById('driverSchedule');
+    if (!data.trips || data.trips.length === 0) {
+      container.innerHTML = `
+        <div class="text-center py-12 text-on-surface-variant text-sm">
+          <span class="material-symbols-outlined mb-2" style="font-size:40px">event_available</span>
+          <p>No trips scheduled</p>
+          <p class="text-xs mt-1">Your assigned trips will appear here</p>
+        </div>`;
+      return;
+    }
+    // Sort by date/time
+    const sorted = data.trips.sort((a, b) => {
+      const da = `${a.departure_date} ${a.departure_time}`;
+      const db = `${b.departure_date} ${b.departure_time}`;
+      return da.localeCompare(db);
+    });
+    container.innerHTML = sorted.map(t => `
+      <div class="schedule-card mb-6">
+        <div class="glass-card p-4">
+          <div class="flex items-center justify-between mb-2">
+            <span class="font-extrabold text-lg text-primary">${t.departure_time || ''}</span>
+            <span class="badge ${t.status === 'active' ? 'badge-success' : 'badge-info'}">${t.status}</span>
+          </div>
+          <p class="font-bold text-sm text-on-surface mb-1">${t.origin} → ${t.destination}</p>
+          <div class="flex items-center gap-4 text-xs text-on-surface-variant">
+            <span>📅 ${t.departure_date}</span>
+            <span>💺 ${t.available_seats}/${t.total_seats} seats available</span>
+          </div>
+          <div class="mt-2 pt-2 border-t border-outline-variant/20 flex items-center gap-3 text-xs text-on-surface-variant">
+            <span>🚐 ${t.vehicle_info || 'Minibus'}</span>
+            <span>💰 ${t.fare_price} ETB/seat</span>
+          </div>
+          ${t.arrival_time ? `<p class="text-xs text-on-surface-variant mt-1">Arrives: ${t.arrival_time}</p>` : ''}
+        </div>
+      </div>
+    `).join('');
+  } catch (e) {
+    document.getElementById('driverSchedule').innerHTML = `<div class="text-center py-8 text-error text-sm">Failed to load schedule</div>`;
+  }
+}
+
+// ===== INIT =====
+async function init() {
+  // Load trips on home page
+  loadTrips();
+
+  // Check if user exists, show onboarding if first time
+  try {
+    const user = getTelegramUser();
+    const data = await api('GET', `/users/${user.id}/profile`);
+    currentUser = data.user || data;
+    userRole = currentUser.role || 'user';
+
+    // Show onboarding if no FAYDA ID submitted
+    if (!currentUser.fayda_id_url && !currentUser.fayda_verified) {
+      document.getElementById('onboardingOverlay').classList.add('active');
+    }
+
+    updateNavForRole();
+  } catch (e) {
+    // User doesn't exist yet — register
+    try {
+      const tgUser = getTelegramUser();
+      await api('POST', '/users/register', {
+        telegram_id: String(tgUser.id),
+        first_name: tgUser.first_name || 'User',
+        last_name: tgUser.last_name || '',
+        username: tgUser.username || '',
+        created_at: new Date().toISOString(),
+      });
+      document.getElementById('onboardingOverlay').classList.add('active');
+    } catch (regErr) {
+      console.error('Registration failed:', regErr);
+    }
+  }
+}
+
+init();
 </script>
 </body>
 </html>

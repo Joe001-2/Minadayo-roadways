@@ -990,13 +990,17 @@
   }
 
   function requestAdminAccess() {
-    fetch(`${API_BASE}/users/request_admin?telegram_id=${userId}`, { method: 'POST' })
+    fetch(`${API_BASE}/users/request_admin`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ telegram_id: String(userId) })
+    })
       .then(res => res.json())
       .then(data => {
         if (data.success) {
           alert(data.message || 'Admin access requested successfully!');
         } else {
-          alert('Error: ' + data.detail);
+          alert('Error: ' + (data.detail || 'Unable to request admin access'));
         }
       })
       .catch(err => {
