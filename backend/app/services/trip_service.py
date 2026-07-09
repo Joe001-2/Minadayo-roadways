@@ -2,9 +2,10 @@ from datetime import datetime
 from uuid import uuid4
 from app.firebase_db import (
     get_trip, create_trip, update_trip, query_active_trips,
-    query_trips_by_destination, get_user, create_user
+    query_trips_by_destination, get_user, create_user, get_db
 )
 from app.models import TripCreate
+
 
 class TripService:
 
@@ -29,6 +30,7 @@ class TripService:
             "vehicle_info": trip_data.vehicle_info or "",
             "driver_name": trip_data.driver_name,
             "driver_phone": trip_data.driver_phone,
+            "driver_telegram_id": trip_data.driver_telegram_id or "",
             "notes": trip_data.notes or "",
             "status": "active",
             "created_at": datetime.now().isoformat(),
@@ -36,6 +38,11 @@ class TripService:
         }
 
         create_trip(trip_id, trip_record)
+
+        # Notify driver if they have a telegram_id
+        if trip_data.driver_telegram_id:
+            TripService._notify_driver_new_trip(trip_data.driver_telegram_id, trip_record)
+
         return trip_record
 
     @staticmethod
@@ -55,8 +62,7 @@ class TripService:
         trip = get_trip(trip_id)
         if not trip:
             return False
-        if trip.get("admin_telegram_id") != admin_telegram_id:
-            return False
+        # Allow any admin to cancel
         update_trip(trip_id, {"status": "cancelled"})
         return True
 
@@ -70,3 +76,105 @@ class TripService:
             return False
         update_trip(trip_id, {"available_seats": new_available})
         return True
+
+    @staticmethod
+    def update_trip_fields(trip_id: str, updates: dict) -> bool:
+        """Admin updates arbitrary trip fields (price, schedule, driver, etc.)"""
+        trip = get_trip(trip_id)
+        if not trip:
+            return False
+        update_trip(trip_id, updates)
+
+        # Notify the driver if their assignment changed or schedule changed
+        driver_id = updates.get("driver_telegram_id") or trip.get("driver_telegram_id", "")
+        schedule_changed = any(k in updates for k in ["departure_date", "departure_time", "arrival_time", "origin", "destination"])
+        if driver_id and schedule_changed:
+            updated_trip = get_trip(trip_id)
+            TripService._notify_driver_update(driver_id, updated_trip)
+
+        return True
+
+    @staticmethod
+    def get_driver_trips(driver_telegram_id: str) -> list:
+        """Get all active trips assigned to a specific driver"""
+        all_trips = get_db().child("trips").get().val()
+        if not all_trips:
+            return []
+        return [
+            t for t in all_trips.values()
+            if t.get("driver_telegram_id") == driver_telegram_id
+            and t.get("status") in ["active", "scheduled"]
+        ]
+
+    @staticmethod
+    def get_all_trips() -> list:
+        """Get all trips regardless of status (for admin reports)"""
+        all_trips = get_db().child("trips").get().val()
+        if not all_trips:
+            return []
+        return list(all_trips.values())
+
+    @staticmethod
+    def _notify_driver_new_trip(driver_telegram_id: str, trip: dict):
+        """Send Telegram notification to driver about new trip assignment"""
+        try:
+            import asyncio
+            from app.config import settings
+            if not settings.TELEGRAM_BOT_TOKEN:
+                return
+            import aiohttp
+            msg = (
+                f"🚐 *New Trip Assigned*\n\n"
+                f"📍 {trip['origin']} → {trip['destination']}\n"
+                f"📅 {trip['departure_date']} ⏰ {trip['departure_time']}\n"
+                f"💺 {trip['total_seats']} seats\n"
+                f"💰 {trip['fare_price']} ETB per seat"
+            )
+            url = f"https://api.telegram.org/bot{settings.TELEGRAM_BOT_TOKEN}/sendMessage"
+            payload = {"chat_id": driver_telegram_id, "text": msg, "parse_mode": "Markdown"}
+
+            async def _send():
+                async with aiohttp.ClientSession() as session:
+                    await session.post(url, json=payload)
+            try:
+                loop = asyncio.get_event_loop()
+                if loop.is_running():
+                    asyncio.ensure_future(_send())
+                else:
+                    loop.run_until_complete(_send())
+            except RuntimeError:
+                asyncio.run(_send())
+        except Exception as e:
+            print(f"Driver notification failed: {e}")
+
+    @staticmethod
+    def _notify_driver_update(driver_telegram_id: str, trip: dict):
+        """Send Telegram notification to driver about trip changes"""
+        try:
+            import asyncio
+            from app.config import settings
+            if not settings.TELEGRAM_BOT_TOKEN:
+                return
+            import aiohttp
+            msg = (
+                f"⚠️ *Trip Schedule Updated*\n\n"
+                f"📍 {trip.get('origin', '?')} → {trip.get('destination', '?')}\n"
+                f"📅 {trip.get('departure_date', '?')} ⏰ {trip.get('departure_time', '?')}\n"
+                f"Please check your schedule for changes."
+            )
+            url = f"https://api.telegram.org/bot{settings.TELEGRAM_BOT_TOKEN}/sendMessage"
+            payload = {"chat_id": driver_telegram_id, "text": msg, "parse_mode": "Markdown"}
+
+            async def _send():
+                async with aiohttp.ClientSession() as session:
+                    await session.post(url, json=payload)
+            try:
+                loop = asyncio.get_event_loop()
+                if loop.is_running():
+                    asyncio.ensure_future(_send())
+                else:
+                    loop.run_until_complete(_send())
+            except RuntimeError:
+                asyncio.run(_send())
+        except Exception as e:
+            print(f"Driver update notification failed: {e}")

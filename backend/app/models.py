@@ -10,7 +10,11 @@ class User(BaseModel):
     phone_number: Optional[str] = ""
     created_at: datetime
     full_name: Optional[str] = ""
-    role: str = "user"  # "user", "admin_pending", "admin", "superadmin"
+    role: str = "user"  # "user", "admin_pending", "admin", "superadmin", "driver"
+    profile_picture_url: Optional[str] = ""
+    fayda_id_url: Optional[str] = ""
+    fayda_verified: bool = False
+    is_banned: bool = False
 
 class UserResponse(BaseModel):
     telegram_id: str
@@ -22,6 +26,16 @@ class UserResponse(BaseModel):
     rides_completed: int = 0
     rating: float = 0.0
     role: str = "user"
+    profile_picture_url: Optional[str] = ""
+    fayda_verified: bool = False
+    is_banned: bool = False
+    member_since: Optional[str] = ""
+
+class ProfileUpdate(BaseModel):
+    first_name: Optional[str] = None
+    last_name: Optional[str] = None
+    full_name: Optional[str] = None
+    profile_picture_url: Optional[str] = None
 
 class Trip(BaseModel):
     trip_id: str
@@ -36,6 +50,7 @@ class Trip(BaseModel):
     vehicle_info: Optional[str] = ""
     driver_name: str
     driver_phone: str
+    driver_telegram_id: Optional[str] = ""
     notes: Optional[str] = ""
     status: str
     created_at: str
@@ -52,8 +67,25 @@ class TripCreate(BaseModel):
     vehicle_info: Optional[str] = ""
     driver_name: str
     driver_phone: str
+    driver_telegram_id: Optional[str] = ""
     notes: Optional[str] = ""
     tags: List[str] = []
+
+class TripUpdate(BaseModel):
+    origin: Optional[str] = None
+    destination: Optional[str] = None
+    departure_date: Optional[str] = None
+    departure_time: Optional[str] = None
+    arrival_time: Optional[str] = None
+    fare_price: Optional[float] = None
+    total_seats: Optional[int] = None
+    vehicle_info: Optional[str] = None
+    driver_name: Optional[str] = None
+    driver_phone: Optional[str] = None
+    driver_telegram_id: Optional[str] = None
+    notes: Optional[str] = None
+    status: Optional[str] = None
+    tags: Optional[List[str]] = None
 
 class Booking(BaseModel):
     booking_id: str
@@ -126,3 +158,9 @@ class PaymentMethodCreate(BaseModel):
 
 class ReceiptSubmission(BaseModel):
     transaction_id: str
+
+class ActivityLog(BaseModel):
+    user_telegram_id: str
+    action: str  # "booking", "login", "profile_update", "payment", etc.
+    details: str = ""
+    timestamp: str = ""

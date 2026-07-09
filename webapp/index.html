@@ -254,6 +254,24 @@
     </button>
   </header>
 
+  <div id="appMenuOverlay" class="modal-overlay">
+    <div class="modal-sheet">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-bold text-base">Menu</h3>
+        <button class="modal-close p-1 rounded-full hover:bg-surface-container-low cursor-pointer bg-transparent border-none">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+      <div class="space-y-3">
+        <button class="btn-outline w-full text-left" onclick="navigateFromMenu('homePage')">Home</button>
+        <button class="btn-outline w-full text-left" onclick="navigateFromMenu('tripsPage')">My Trips</button>
+        <button class="btn-outline w-full text-left" onclick="navigateFromMenu('walletPage')">Wallet</button>
+        <button class="btn-outline w-full text-left" onclick="navigateFromMenu('profilePage')">Profile</button>
+        <button class="btn-outline w-full text-left" onclick="navigateFromMenu('notificationsPage')">Notifications</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ===== HOME PAGE ===== -->
   <div id="homePage" class="page active">
     <main class="pb-24 px-5 pt-5 space-y-6">
@@ -275,22 +293,22 @@
 
       <!-- Quick Shortcuts -->
       <div class="grid grid-cols-2 gap-3">
-        <div class="glass-card flex items-center space-x-3 p-4 cursor-pointer hover:border-primary transition-colors">
+        <div id="homeShortcut" class="glass-card flex items-center space-x-3 p-4 cursor-pointer hover:border-primary transition-colors">
           <div class="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
             <span class="material-symbols-outlined">home</span>
           </div>
           <div>
             <span class="font-bold text-sm text-on-surface">Home</span>
-            <span class="block text-xs text-on-surface-variant">25 mins</span>
+            <span id="homeShortcutLabel" class="block text-xs text-on-surface-variant">Use your saved home route</span>
           </div>
         </div>
-        <div class="glass-card flex items-center space-x-3 p-4 cursor-pointer hover:border-primary transition-colors">
+        <div id="workShortcut" class="glass-card flex items-center space-x-3 p-4 cursor-pointer hover:border-primary transition-colors">
           <div class="w-10 h-10 rounded-xl bg-secondary/10 flex items-center justify-center text-secondary">
             <span class="material-symbols-outlined">work</span>
           </div>
           <div>
             <span class="font-bold text-sm text-on-surface">Work</span>
-            <span class="block text-xs text-on-surface-variant">15 mins</span>
+            <span id="workShortcutLabel" class="block text-xs text-on-surface-variant">Use your saved work route</span>
           </div>
         </div>
       </div>
@@ -303,6 +321,30 @@
             <span class="material-symbols-outlined mb-2" style="font-size:32px">hourglass_empty</span>
             <p>Loading trips...</p>
           </div>
+        </div>
+      </div>
+
+      <!-- Popular Trips -->
+      <div>
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="font-bold text-base text-on-surface">Popular Routes</h2>
+          <span class="text-xs text-on-surface-variant">Based on active trips</span>
+        </div>
+        <div id="popularTripsList" class="grid grid-cols-2 gap-3">
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ===== NOTIFICATIONS PAGE ===== -->
+  <div id="notificationsPage" class="page">
+    <main class="pb-24 px-5 pt-5 space-y-4">
+      <h2 class="font-bold text-lg text-on-surface">Notifications</h2>
+      <div id="notificationsList" class="space-y-3">
+        <div class="text-center py-12 text-on-surface-variant text-sm">
+          <span class="material-symbols-outlined mb-2" style="font-size:40px">notifications</span>
+          <p>No notifications yet</p>
+          <p class="text-xs mt-1">Updates appear here when your booking status changes</p>
         </div>
       </div>
     </main>
@@ -379,6 +421,14 @@
         <div>
           <label class="text-xs font-bold text-on-surface-variant mb-1.5 block">Last Name</label>
           <input id="editLastName" type="text" class="input-field" placeholder="As on FAYDA ID">
+        </div>
+        <div>
+          <label class="text-xs font-bold text-on-surface-variant mb-1.5 block">Home Terminal</label>
+          <input id="editHomeLocation" type="text" class="input-field" placeholder="E.g. Megenagna">
+        </div>
+        <div>
+          <label class="text-xs font-bold text-on-surface-variant mb-1.5 block">Work Terminal</label>
+          <input id="editWorkLocation" type="text" class="input-field" placeholder="E.g. Piazza">
         </div>
         <div>
           <label class="text-xs font-bold text-on-surface-variant mb-1.5 block">Phone Number</label>
@@ -689,7 +739,7 @@ async function api(method, path, body = null) {
 }
 
 // ===== NAVIGATION =====
-const pages = ['homePage', 'tripsPage', 'walletPage', 'profilePage', 'adminPage', 'driverPage'];
+const pages = ['homePage', 'tripsPage', 'walletPage', 'profilePage', 'notificationsPage', 'adminPage', 'driverPage'];
 
 function navigateTo(pageId) {
   pages.forEach(p => document.getElementById(p)?.classList.remove('active'));
@@ -709,10 +759,25 @@ function navigateTo(pageId) {
 
   // Load data for the page
   if (pageId === 'homePage') loadTrips();
+  if (pageId === 'tripsPage') loadMyTrips();
   if (pageId === 'profilePage') loadProfile();
   if (pageId === 'walletPage') loadPaymentMethods();
   if (pageId === 'adminPage') loadAdminPanel();
   if (pageId === 'driverPage') loadDriverSchedule();
+  if (pageId === 'notificationsPage') loadNotifications();
+}
+
+function openAppMenu() {
+  document.getElementById('appMenuOverlay')?.classList.add('active');
+}
+
+function closeAppMenu() {
+  document.getElementById('appMenuOverlay')?.classList.remove('active');
+}
+
+function navigateFromMenu(pageId) {
+  closeAppMenu();
+  navigateTo(pageId);
 }
 
 document.querySelectorAll('.nav-btn').forEach(btn => {
@@ -720,6 +785,8 @@ document.querySelectorAll('.nav-btn').forEach(btn => {
 });
 
 document.getElementById('headerProfileBtn').addEventListener('click', () => navigateTo('profilePage'));
+
+document.getElementById('menuBtn').addEventListener('click', () => openAppMenu());
 
 // ===== MODAL HELPERS =====
 document.querySelectorAll('.modal-close').forEach(btn => {
@@ -744,16 +811,37 @@ document.querySelectorAll('.admin-tab').forEach(tab => {
   });
 });
 
-// ===== LOAD TRIPS =====
-async function loadTrips() {
+let allTrips = [];
+let lastSearchQuery = '';
+
+async function loadTrips(searchQuery = '') {
   try {
     const data = await api('GET', '/trips');
-    const container = document.getElementById('tripsList');
-    if (!data.trips || data.trips.length === 0) {
-      container.innerHTML = `<div class="text-center py-8 text-on-surface-variant text-sm"><span class="material-symbols-outlined mb-2" style="font-size:32px">route</span><p>No active trips available</p></div>`;
-      return;
-    }
-    container.innerHTML = data.trips.map(t => `
+    allTrips = data.trips || [];
+    renderTripsList(filterTrips(searchQuery));
+    loadPopularTrips(allTrips);
+  } catch (e) {
+    document.getElementById('tripsList').innerHTML = `<div class="text-center py-8 text-error text-sm">Failed to load trips</div>`;
+  }
+}
+
+function filterTrips(query) {
+  if (!query) return allTrips;
+  const normalized = query.trim().toLowerCase();
+  return allTrips.filter(t =>
+    `${t.origin} ${t.destination}`.toLowerCase().includes(normalized) ||
+    t.origin.toLowerCase().includes(normalized) ||
+    t.destination.toLowerCase().includes(normalized)
+  );
+}
+
+function renderTripsList(trips) {
+  const container = document.getElementById('tripsList');
+  if (!trips || trips.length === 0) {
+    container.innerHTML = `<div class="text-center py-8 text-on-surface-variant text-sm"><span class="material-symbols-outlined mb-2" style="font-size:32px">hourglass_empty</span><p>No matching trips found</p></div>`;
+    return;
+  }
+  container.innerHTML = trips.map(t => `
       <div class="glass-card p-4 cursor-pointer hover:border-primary transition-colors" onclick="openTrip('${t.trip_id}')">
         <div class="flex justify-between items-start mb-3">
           <div>
@@ -779,10 +867,77 @@ async function loadTrips() {
         </div>
       </div>
     `).join('');
-  } catch (e) {
-    document.getElementById('tripsList').innerHTML = `<div class="text-center py-8 text-error text-sm">Failed to load trips</div>`;
-  }
 }
+
+function loadPopularTrips(trips) {
+  const container = document.getElementById('popularTripsList');
+  const routeCounts = trips.reduce((acc, t) => {
+    const key = `${t.origin} → ${t.destination}`;
+    acc[key] = (acc[key] || 0) + 1;
+    return acc;
+  }, {});
+  const popular = Object.entries(routeCounts)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 4);
+  if (!popular.length) {
+    container.innerHTML = `<div class="text-center py-6 text-on-surface-variant text-sm col-span-2">No popular routes yet</div>`;
+    return;
+  }
+  container.innerHTML = popular.map(([route]) => {
+    const [origin, destination] = route.split(' → ');
+    return `
+      <button class="glass-card p-4 text-left hover:border-primary transition-colors text-left" onclick="searchFromShortcut('${origin}', '${destination}')">
+        <p class="font-bold text-sm text-on-surface">${origin} → ${destination}</p>
+        <p class="text-xs text-on-surface-variant mt-1">Tap to browse matching trips</p>
+      </button>
+    `;
+  }).join('');
+}
+
+function searchFromShortcut(origin, destination = '') {
+  const query = destination ? `${origin} ${destination}` : origin;
+  lastSearchQuery = query;
+  document.getElementById('searchInput').value = query;
+  renderTripsList(filterTrips(query));
+  showToast(`Showing results for ${origin}${destination ? ' → ' + destination : ''}`, 'success');
+}
+
+function handleSearchInput() {
+  const query = document.getElementById('searchInput').value.trim();
+  lastSearchQuery = query;
+  renderTripsList(filterTrips(query));
+}
+
+document.getElementById('searchInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    handleSearchInput();
+  }
+});
+
+document.getElementById('homeShortcut').addEventListener('click', () => {
+  if (!currentUser?.home_location) {
+    showToast('Save your home terminal first in Profile.', 'error');
+    return;
+  }
+  if (currentUser.work_location) {
+    searchFromShortcut(currentUser.home_location, currentUser.work_location);
+  } else {
+    searchFromShortcut(currentUser.home_location);
+  }
+});
+
+document.getElementById('workShortcut').addEventListener('click', () => {
+  if (!currentUser?.work_location) {
+    showToast('Save your work terminal first in Profile.', 'error');
+    return;
+  }
+  if (currentUser.home_location) {
+    searchFromShortcut(currentUser.work_location, currentUser.home_location);
+  } else {
+    searchFromShortcut(currentUser.work_location);
+  }
+});
 
 // ===== LOAD PROFILE =====
 async function loadProfile() {
@@ -796,9 +951,17 @@ async function loadProfile() {
     document.getElementById('profileRole').textContent = userRole.charAt(0).toUpperCase() + userRole.slice(1);
     document.getElementById('editFirstName').value = currentUser.first_name || '';
     document.getElementById('editLastName').value = currentUser.last_name || '';
+    document.getElementById('editHomeLocation').value = currentUser.home_location || '';
+    document.getElementById('editWorkLocation').value = currentUser.work_location || '';
     document.getElementById('editPhone').value = currentUser.phone_number || '';
 
-    // FAYDA badge
+    document.getElementById('homeShortcutLabel').textContent = currentUser.home_location
+      ? `Home: ${currentUser.home_location}`
+      : 'Save your home terminal in Profile';
+    document.getElementById('workShortcutLabel').textContent = currentUser.work_location
+      ? `Work: ${currentUser.work_location}`
+      : 'Save your work terminal in Profile';
+
     const faydaBadge = document.getElementById('faydaBadge');
     if (currentUser.fayda_verified) {
       faydaBadge.classList.remove('hidden');
@@ -806,7 +969,6 @@ async function loadProfile() {
       faydaBadge.classList.add('hidden');
     }
 
-    // FAYDA status
     const faydaStatus = document.getElementById('faydaStatus');
     if (currentUser.fayda_verified) {
       faydaStatus.innerHTML = '<span class="badge badge-success">Verified</span>';
@@ -816,7 +978,6 @@ async function loadProfile() {
       faydaStatus.textContent = 'Not submitted';
     }
 
-    // Show admin/driver nav if applicable
     updateNavForRole();
   } catch (e) {
     console.error('Profile load error:', e);
@@ -852,6 +1013,8 @@ document.getElementById('saveProfileBtn').addEventListener('click', async () => 
   const user = getTelegramUser();
   const firstName = document.getElementById('editFirstName').value.trim();
   const lastName = document.getElementById('editLastName').value.trim();
+  const homeLocation = document.getElementById('editHomeLocation').value.trim();
+  const workLocation = document.getElementById('editWorkLocation').value.trim();
   const phone = document.getElementById('editPhone').value.trim();
 
   if (!firstName) { showToast('First name is required', 'error'); return; }
@@ -861,6 +1024,8 @@ document.getElementById('saveProfileBtn').addEventListener('click', async () => 
       first_name: firstName,
       last_name: lastName,
       full_name: `${firstName} ${lastName}`.trim(),
+      home_location: homeLocation,
+      work_location: workLocation,
     });
     if (phone) {
       await api('PUT', `/users/${user.id}/phone?phone_number=${encodeURIComponent(phone)}`);
@@ -960,6 +1125,37 @@ async function loadPaymentMethods() {
     `).join('');
   } catch (e) {
     document.getElementById('paymentMethodsList').innerHTML = `<div class="text-center py-4 text-error text-sm">Failed to load</div>`;
+  }
+}
+
+async function loadMyTrips() {
+  const user = getTelegramUser();
+  const container = document.getElementById('myTripsList');
+  container.innerHTML = `<div class="text-center py-8 text-on-surface-variant text-sm">Loading your trips...</div>`;
+  try {
+    const data = await api('GET', `/users/${user.id}/bookings`);
+    const bookings = data.bookings || [];
+    if (!bookings.length) {
+      container.innerHTML = `<div class="text-center py-12 text-on-surface-variant text-sm"><span class="material-symbols-outlined mb-2" style="font-size:40px">confirmation_number</span><p>No trips booked yet</p><p class="text-xs mt-1">Browse available routes from the Home tab</p></div>`;
+      return;
+    }
+    container.innerHTML = bookings.map(b => `
+      <div class="glass-card p-4">
+        <div class="flex justify-between items-start mb-3">
+          <div>
+            <p class="font-bold text-sm">${b.origin || 'Trip'} → ${b.destination || ''}</p>
+            <p class="text-xs text-on-surface-variant mt-1">${b.departure_date || ''} ${b.departure_time || ''}</p>
+          </div>
+          <span class="badge ${b.payment_status === 'paid' ? 'badge-success' : b.booking_status === 'cancelled' ? 'badge-error' : 'badge-warning'}">${b.payment_status === 'paid' ? 'Paid' : b.booking_status === 'cancelled' ? 'Cancelled' : 'Pending'}</span>
+        </div>
+        <div class="flex items-center justify-between text-xs text-on-surface-variant">
+          <span>${b.seats_booked} seat${b.seats_booked !== 1 ? 's' : ''}</span>
+          <span>${b.total_amount ? b.total_amount + ' ETB' : ''}</span>
+        </div>
+      </div>
+    `).join('');
+  } catch (e) {
+    container.innerHTML = `<div class="text-center py-8 text-error text-sm">Failed to load trips</div>`;
   }
 }
 
@@ -1278,6 +1474,40 @@ document.getElementById('downloadReportBtn').addEventListener('click', async () 
     showToast('Failed to download report: ' + e.message, 'error');
   }
 });
+
+// ===== NOTIFICATIONS =====
+async function loadNotifications() {
+  const user = getTelegramUser();
+  const page = document.getElementById('notificationsPage');
+  const container = document.getElementById('notificationsList');
+  container.innerHTML = `<div class="text-center py-8 text-on-surface-variant text-sm">Loading notifications...</div>`;
+  try {
+    const data = await api('GET', `/users/${user.id}/bookings`);
+    const notifications = (data.bookings || []).map(b => {
+      const status = b.payment_status === 'paid' ? 'Paid' : b.booking_status === 'cancelled' ? 'Cancelled' : 'Pending';
+      return {
+        title: `${b.seats_booked} seat${b.seats_booked !== 1 ? 's' : ''} booked`,
+        time: b.created_at ? new Date(b.created_at).toLocaleString() : 'Just now',
+        message: `Trip ${b.trip_id} is ${status}.`,
+      };
+    });
+    if (!notifications.length) {
+      container.innerHTML = `<div class="text-center py-8 text-on-surface-variant text-sm">No notifications yet</div>`;
+      return;
+    }
+    container.innerHTML = notifications.map(n => `
+      <div class="glass-card p-4 mb-3">
+        <div class="flex items-center justify-between mb-2">
+          <p class="font-bold text-sm">${n.title}</p>
+          <span class="text-xs text-on-surface-variant">${n.time}</span>
+        </div>
+        <p class="text-xs text-on-surface-variant">${n.message}</p>
+      </div>
+    `).join('');
+  } catch (e) {
+    container.innerHTML = `<div class="text-center py-8 text-error text-sm">Unable to load notifications</div>`;
+  }
+}
 
 // ===== DRIVER SCHEDULE =====
 async function loadDriverSchedule() {

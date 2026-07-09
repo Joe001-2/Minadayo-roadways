@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from app.config import settings
 from app.routes import users, trips, bookings, tickets, payments
+from app.routes import admin as admin_routes
 import logging
 
 logging.basicConfig(level=logging.INFO)
@@ -27,6 +28,7 @@ app.include_router(trips.router, prefix=settings.API_PREFIX)
 app.include_router(bookings.router, prefix=settings.API_PREFIX)
 app.include_router(tickets.router, prefix=settings.API_PREFIX)
 app.include_router(payments.router, prefix=settings.API_PREFIX)
+app.include_router(admin_routes.router, prefix=settings.API_PREFIX)
 
 from fastapi.responses import FileResponse
 import os
