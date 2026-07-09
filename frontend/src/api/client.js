@@ -22,6 +22,23 @@ export const userAPI = {
   register: (userData) => api.post('/users/register', userData),
   getProfile: (telegramId) => api.get(`/users/${telegramId}/profile`),
   updatePhone: (telegramId, phoneNumber) => api.put(`/users/${telegramId}/phone?phone_number=${phoneNumber}`),
+  updateProfile: (telegramId, profileData) => api.put(`/users/${telegramId}/profile`, profileData),
+  submitFaydaId: (telegramId, faydaIdUrl) => api.post(`/users/${telegramId}/fayda_id`, { fayda_id_url: faydaIdUrl }),
+  requestAdmin: (telegramId) => api.post('/users/request_admin', { telegram_id: telegramId }),
+};
+
+export const adminAPI = {
+  getDashboard: () => api.get('/admin/dashboard'),
+  getPendingAdmins: () => api.get('/admin/pending_admins'),
+  getUsers: () => api.get('/users/all/list'),
+  approveAdmin: (telegramId) => api.post(`/users/approve_admin/${telegramId}`),
+  banUser: (telegramId) => api.post(`/users/${telegramId}/ban`),
+  unbanUser: (telegramId) => api.post(`/users/${telegramId}/unban`),
+  getPricing: () => api.get('/admin/config/pricing'),
+  updatePricing: (pricing) => api.put('/admin/config/pricing', pricing),
+  getPaymentMethods: () => api.get('/admin/payment_methods'),
+  updatePaymentMethods: (methods) => api.put('/admin/payment_methods', methods),
+  updateTrip: (tripId, updates) => api.put(`/trips/${tripId}`, updates),
 };
 
 export const rideAPI = {

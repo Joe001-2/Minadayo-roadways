@@ -1,0 +1,238 @@
+from fastapi import APIRouter, HTTPException, status, Depends, Body
+from fastapi.responses import StreamingResponse
+from app.auth import require_admin, require_superadmin
+from app.firebase_db import get_db
+from app.services.user_service import UserService
+import io
+import openpyxl
+from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
+from datetime import datetime
+
+router = APIRouter(prefix="/admin", tags=["Admin"])
+
+
+@router.get("/config/pricing")
+async def get_pricing(admin_id: str = Depends(require_admin)):
+    """Get configurable pricing values for admins."""
+    try:
+        pricing = get_db().child("config").child("pricing").get().val() or {}
+        return {"success": True, "pricing": pricing}
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
+
+@router.put("/config/pricing")
+async def update_pricing(pricing: dict = Body(...), admin_id: str = Depends(require_admin)):
+    """Update pricing settings used by the app."""
+    try:
+        get_db().child("config").child("pricing").set(pricing)
+        return {"success": True, "message": "Pricing updated", "pricing": pricing}
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
+
+@router.get("/payment_methods")
+async def get_payment_methods(admin_id: str = Depends(require_admin)):
+    """Return the enabled payment methods for the app."""
+    try:
+        methods = get_db().child("payment_methods").get().val() or []
+        if isinstance(methods, dict):
+            return {"success": True, "payment_methods": list(methods.values())}
+        return {"success": True, "payment_methods": methods}
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
+
+@router.put("/payment_methods")
+async def update_payment_methods(methods: list = Body(...), admin_id: str = Depends(require_admin)):
+    """Replace the available payment methods."""
+    try:
+        get_db().child("payment_methods").set(methods)
+        return {"success": True, "message": "Payment methods updated", "payment_methods": methods}
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
+
+@router.get("/reports/activity")
+async def export_activity_report(admin_id: str = Depends(require_admin)):
+    """Export user activity and trip history to an .xlsx file"""
+    try:
+        wb = openpyxl.Workbook()
+
+        # --- Sheet 1: User Activity Logs ---
+        ws_activity = wb.active
+        ws_activity.title = "Activity Logs"
+
+        header_font = Font(bold=True, color="FFFFFF", size=11)
+        header_fill = PatternFill(start_color="003637", end_color="003637", fill_type="solid")
+        thin_border = Border(
+            left=Side(style="thin"), right=Side(style="thin"),
+            top=Side(style="thin"), bottom=Side(style="thin"),
+        )
+
+        activity_headers = ["Timestamp", "User Telegram ID", "Action", "Details"]
+        for col, header in enumerate(activity_headers, 1):
+            cell = ws_activity.cell(row=1, column=col, value=header)
+            cell.font = header_font
+            cell.fill = header_fill
+            cell.alignment = Alignment(horizontal="center")
+            cell.border = thin_border
+
+        logs = get_db().child("activity_logs").get().val()
+        if logs:
+            sorted_logs = sorted(logs.values(), key=lambda x: x.get("timestamp", ""), reverse=True)
+            for row_idx, log in enumerate(sorted_logs, 2):
+                ws_activity.cell(row=row_idx, column=1, value=log.get("timestamp", "")).border = thin_border
+                ws_activity.cell(row=row_idx, column=2, value=log.get("user_telegram_id", "")).border = thin_border
+                ws_activity.cell(row=row_idx, column=3, value=log.get("action", "")).border = thin_border
+                ws_activity.cell(row=row_idx, column=4, value=log.get("details", "")).border = thin_border
+
+        for col in range(1, 5):
+            ws_activity.column_dimensions[openpyxl.utils.get_column_letter(col)].width = 30
+
+        # --- Sheet 2: Trip Booking History ---
+        ws_bookings = wb.create_sheet(title="Trip Bookings")
+
+        booking_headers = [
+            "Booking ID", "User Telegram ID", "Trip ID", "Origin", "Destination",
+            "Departure Date", "Departure Time", "Seats Booked", "Total Amount",
+            "Payment Method", "Payment Status", "Booking Status", "Booked At"
+        ]
+        for col, header in enumerate(booking_headers, 1):
+            cell = ws_bookings.cell(row=1, column=col, value=header)
+            cell.font = header_font
+            cell.fill = header_fill
+            cell.alignment = Alignment(horizontal="center")
+            cell.border = thin_border
+
+        bookings = get_db().child("bookings").get().val()
+        trips_data = get_db().child("trips").get().val() or {}
+
+        if bookings:
+            sorted_bookings = sorted(bookings.values(), key=lambda x: x.get("created_at", ""), reverse=True)
+            for row_idx, booking in enumerate(sorted_bookings, 2):
+                trip = trips_data.get(booking.get("trip_id", ""), {})
+                row_data = [
+                    booking.get("booking_id", ""),
+                    booking.get("user_telegram_id", ""),
+                    booking.get("trip_id", ""),
+                    trip.get("origin", ""),
+                    trip.get("destination", ""),
+                    trip.get("departure_date", ""),
+                    trip.get("departure_time", ""),
+                    booking.get("seats_booked", 0),
+                    booking.get("total_amount", 0),
+                    booking.get("payment_method", ""),
+                    booking.get("payment_status", ""),
+                    booking.get("booking_status", ""),
+                    booking.get("created_at", ""),
+                ]
+                for col_idx, value in enumerate(row_data, 1):
+                    ws_bookings.cell(row=row_idx, column=col_idx, value=value).border = thin_border
+
+        for col in range(1, len(booking_headers) + 1):
+            ws_bookings.column_dimensions[openpyxl.utils.get_column_letter(col)].width = 20
+
+        # --- Sheet 3: All Users ---
+        ws_users = wb.create_sheet(title="Users")
+
+        user_headers = [
+            "Telegram ID", "First Name", "Last Name", "Username", "Phone",
+            "Role", "Rides Completed", "Rating", "FAYDA Verified", "Banned",
+            "Member Since"
+        ]
+        for col, header in enumerate(user_headers, 1):
+            cell = ws_users.cell(row=1, column=col, value=header)
+            cell.font = header_font
+            cell.fill = header_fill
+            cell.alignment = Alignment(horizontal="center")
+            cell.border = thin_border
+
+        users = UserService.get_all_users()
+        for row_idx, user in enumerate(users, 2):
+            user_row = [
+                user.get("telegram_id", ""),
+                user.get("first_name", ""),
+                user.get("last_name", ""),
+                user.get("username", ""),
+                user.get("phone_number", ""),
+                user.get("role", "user"),
+                user.get("rides_completed", 0),
+                user.get("rating", 0),
+                str(user.get("fayda_verified", False)),
+                str(user.get("is_banned", False)),
+                user.get("created_at", ""),
+            ]
+            for col_idx, value in enumerate(user_row, 1):
+                ws_users.cell(row=row_idx, column=col_idx, value=value).border = thin_border
+
+        for col in range(1, len(user_headers) + 1):
+            ws_users.column_dimensions[openpyxl.utils.get_column_letter(col)].width = 20
+
+        # Save to buffer
+        buffer = io.BytesIO()
+        wb.save(buffer)
+        buffer.seek(0)
+
+        filename = f"minadayo_report_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx"
+        return StreamingResponse(
+            buffer,
+            media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            headers={"Content-Disposition": f"attachment; filename={filename}"},
+        )
+
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
+
+@router.get("/pending_admins")
+async def list_pending_admins(admin_id: str = Depends(require_admin)):
+    """List users who have requested admin access"""
+    try:
+        users = UserService.get_all_users()
+        pending = [u for u in users if u.get("role") == "admin_pending"]
+        return {"success": True, "pending": pending, "count": len(pending)}
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
+
+@router.get("/pending_fayda")
+async def list_pending_fayda(admin_id: str = Depends(require_admin)):
+    """List users who have submitted FAYDA ID but not yet verified"""
+    try:
+        users = UserService.get_all_users()
+        pending = [u for u in users if u.get("fayda_id_url") and not u.get("fayda_verified", False)]
+        return {"success": True, "pending": pending, "count": len(pending)}
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
+
+@router.get("/dashboard")
+async def admin_dashboard(admin_id: str = Depends(require_admin)):
+    """Get admin dashboard summary stats"""
+    try:
+        users = UserService.get_all_users()
+        trips = get_db().child("trips").get().val() or {}
+        bookings = get_db().child("bookings").get().val() or {}
+
+        active_trips = [t for t in trips.values() if t.get("status") == "active"]
+        total_revenue = sum(b.get("total_amount", 0) for b in bookings.values() if b.get("payment_status") == "confirmed")
+        banned_count = sum(1 for u in users if u.get("is_banned"))
+        pending_admins = sum(1 for u in users if u.get("role") == "admin_pending")
+        pending_fayda = sum(1 for u in users if u.get("fayda_id_url") and not u.get("fayda_verified", False))
+
+        return {
+            "success": True,
+            "stats": {
+                "total_users": len(users),
+                "total_trips": len(trips),
+                "active_trips": len(active_trips),
+                "total_bookings": len(bookings),
+                "total_revenue": total_revenue,
+                "banned_users": banned_count,
+                "pending_admins": pending_admins,
+                "pending_fayda": pending_fayda,
+            }
+        }
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))

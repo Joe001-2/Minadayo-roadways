@@ -5,6 +5,7 @@ import RideCreate from './RideCreate';
 import ReceiptSubmission from './ReceiptSubmission';
 import DigitalReceipt from './DigitalReceipt';
 import MyRides from './MyRides';
+import AdminPanel from './AdminPanel';
 
 function App() {
   const [currentView, setCurrentView] = useState('home');
@@ -55,6 +56,12 @@ function App() {
               >
                 📋 My Rides
               </button>
+              <button
+                className={`nav-btn ${currentView === 'admin' ? 'active' : ''}`}
+                onClick={() => setCurrentView('admin')}
+              >
+                🛠️ Admin
+              </button>
             </nav>
 
             <div className="features">
@@ -90,6 +97,9 @@ function App() {
 
       case 'myRides':
         return <MyRides userId={userId} />;
+
+      case 'admin':
+        return <AdminPanel />;
 
       case 'joinRide':
         return (
