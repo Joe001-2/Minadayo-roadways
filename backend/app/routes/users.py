@@ -43,7 +43,15 @@ async def get_user_profile(telegram_id: str):
     try:
         profile = UserService.get_user_profile(telegram_id)
         if not profile:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+            # Automatically create a minimal user record for first-time Telegram users.
+            profile = UserService.create_or_update_user(telegram_id, {
+                "first_name": "",
+                "last_name": "",
+                "username": "",
+                "phone_number": "",
+                "full_name": "",
+            })
+            UserService.log_activity(telegram_id, "auto_register", "Auto-created profile on first profile access")
         return {"success": True, "user": profile}
     except HTTPException:
         raise
