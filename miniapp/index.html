@@ -226,6 +226,11 @@
 
   <main class="flex-1 overflow-y-auto pb-24 no-scrollbar">
 
+    <section class="px-5 mt-5 animate-fade-in">
+      <h2 id="home-name" class="text-headline-lg-mobile font-bold text-on-background">Where are you headed today?</h2>
+      <p class="text-body-md text-on-surface-variant mt-2">Search for your next shared ride.</p>
+    </section>
+
     <!-- Promotions Carousel -->
     <section class="mt-4 px-5 animate-fade-in">
       <div class="flex overflow-x-auto gap-4 no-scrollbar pb-4 snap-x snap-mandatory">
@@ -256,7 +261,7 @@
 
     <!-- Search Bar -->
     <section class="px-5 mt-4 animate-fade-in stagger-1">
-      <button onclick="goTo('select-trip')"
+      <button onclick="clearTripSearch()"
         class="w-full bg-surface-container-lowest rounded-xl shadow-[0_4px_12px_rgba(0,54,55,0.06)] p-2 flex items-center border border-surface-variant hover:border-primary active:scale-[0.97] transition-all duration-200 group">
         <div class="p-3 text-primary">
           <span class="material-symbols-outlined fill">search</span>
@@ -268,22 +273,22 @@
 
     <!-- Quick Shortcuts -->
     <section class="px-5 mt-4 flex gap-3 animate-fade-in stagger-2">
-      <button onclick="goTo('select-trip')" class="flex-1 bg-surface-container-lowest border border-surface-variant rounded-xl p-4 flex items-center gap-3 shadow-sm hover:bg-surface-container-low hover:border-primary/30 active:scale-[0.97] transition-all duration-200">
+      <button onclick="selectSavedRoute('home')" class="flex-1 bg-surface-container-lowest border border-surface-variant rounded-xl p-4 flex items-center gap-3 shadow-sm hover:bg-surface-container-low hover:border-primary/30 active:scale-[0.97] transition-all duration-200">
         <div class="w-10 h-10 rounded-full bg-primary-container/20 flex items-center justify-center text-primary shrink-0">
           <span class="material-symbols-outlined fill" style="font-size:20px;">home</span>
         </div>
         <div class="text-left">
-          <span class="block text-headline-sm text-on-surface">Home</span>
-          <span class="block text-body-sm text-on-surface-variant">25 mins</span>
+          <span id="home-shortcut-route" class="block text-headline-sm text-on-surface">Home</span>
+          <span class="block text-body-sm text-on-surface-variant" id="home-shortcut-eta">25 mins</span>
         </div>
       </button>
-      <button onclick="goTo('select-trip')" class="flex-1 bg-surface-container-lowest border border-surface-variant rounded-xl p-4 flex items-center gap-3 shadow-sm hover:bg-surface-container-low hover:border-secondary/30 active:scale-[0.97] transition-all duration-200">
+      <button onclick="selectSavedRoute('work')" class="flex-1 bg-surface-container-lowest border border-surface-variant rounded-xl p-4 flex items-center gap-3 shadow-sm hover:bg-surface-container-low hover:border-secondary/30 active:scale-[0.97] transition-all duration-200">
         <div class="w-10 h-10 rounded-full bg-secondary-container/20 flex items-center justify-center text-secondary shrink-0">
           <span class="material-symbols-outlined fill" style="font-size:20px;">work</span>
         </div>
         <div class="text-left">
-          <span class="block text-headline-sm text-on-surface">Work</span>
-          <span class="block text-body-sm text-on-surface-variant">45 mins</span>
+          <span id="work-shortcut-route" class="block text-headline-sm text-on-surface">Work</span>
+          <span class="block text-body-sm text-on-surface-variant" id="work-shortcut-eta">45 mins</span>
         </div>
       </button>
     </section>
@@ -329,10 +334,10 @@
     <section class="px-5 mt-6 pb-2 animate-fade-in stagger-4">
       <h2 class="text-headline-sm text-on-background mb-3">Popular Routes</h2>
       <div class="flex gap-3 overflow-x-auto no-scrollbar pb-2">
-        <button onclick="goTo('select-trip')" class="shrink-0 bg-primary text-on-primary text-label-md px-4 py-2 rounded-full shadow-sm">Bole → Piazza</button>
-        <button onclick="goTo('select-trip')" class="shrink-0 bg-surface-container text-on-surface-variant text-label-md px-4 py-2 rounded-full border border-outline-variant/30">Mexico → Ayat</button>
-        <button onclick="goTo('select-trip')" class="shrink-0 bg-surface-container text-on-surface-variant text-label-md px-4 py-2 rounded-full border border-outline-variant/30">CMC → Merkato</button>
-        <button onclick="goTo('select-trip')" class="shrink-0 bg-surface-container text-on-surface-variant text-label-md px-4 py-2 rounded-full border border-outline-variant/30">Megenagna → 4 Kilo</button>
+        <button onclick="openRoute('Bole Terminal', 'Piazza Hub')" class="shrink-0 bg-primary text-on-primary text-label-md px-4 py-2 rounded-full shadow-sm">Bole → Piazza</button>
+        <button onclick="openRoute('Mexico Terminal', 'Ayat')" class="shrink-0 bg-surface-container text-on-surface-variant text-label-md px-4 py-2 rounded-full border border-outline-variant/30">Mexico → Ayat</button>
+        <button onclick="openRoute('CMC', 'Merkato')" class="shrink-0 bg-surface-container text-on-surface-variant text-label-md px-4 py-2 rounded-full border border-outline-variant/30">CMC → Merkato</button>
+        <button onclick="openRoute('Megenagna', '4 Kilo')" class="shrink-0 bg-surface-container text-on-surface-variant text-label-md px-4 py-2 rounded-full border border-outline-variant/30">Megenagna → 4 Kilo</button>
       </div>
     </section>
 
@@ -344,11 +349,11 @@
       <span class="material-symbols-outlined fill" style="font-size:22px;">home</span>
       <span class="text-label-md mt-0.5">Home</span>
     </button>
-    <button class="flex flex-col items-center justify-center text-on-surface-variant bottom-nav-btn active:scale-95 hover:text-primary transition-colors duration-200">
+    <button onclick="goTo('select-trip')" class="flex flex-col items-center justify-center text-on-surface-variant bottom-nav-btn active:scale-95 hover:text-primary transition-colors duration-200">
       <span class="material-symbols-outlined" style="font-size:22px;">directions_bus</span>
       <span class="text-label-md mt-0.5">My Trips</span>
     </button>
-    <button class="flex flex-col items-center justify-center text-on-surface-variant bottom-nav-btn active:scale-95 hover:text-primary transition-colors duration-200">
+    <button onclick="alert('Wallet is coming soon')" class="flex flex-col items-center justify-center text-on-surface-variant bottom-nav-btn active:scale-95 hover:text-primary transition-colors duration-200">
       <span class="material-symbols-outlined" style="font-size:22px;">account_balance_wallet</span>
       <span class="text-label-md mt-0.5">Wallet</span>
     </button>
@@ -387,20 +392,26 @@
       <h1 class="text-headline-lg-mobile text-on-background animate-fade-in">Select Trip</h1>
     </div>
     <div class="flex items-center gap-2 text-on-surface-variant text-body-md ml-9 animate-fade-in stagger-1">
-      <span>Bole</span>
+      <span id="selected-route-summary">Bole → Piazza</span>
       <span class="material-symbols-outlined text-outline" style="font-size:16px;">arrow_forward</span>
-      <span>Piazza</span>
+      <span id="selected-route-destination">Piazza</span>
       <span class="text-outline-variant mx-1">•</span>
       <span class="text-label-md text-primary font-semibold">Today</span>
     </div>
   </section>
 
+  <section class="px-5 mt-2">
+    <input id="trip-search-input" type="search" placeholder="Search by route or terminal"
+      oninput="searchTrips(this.value)"
+      class="w-full bg-surface-container-lowest border border-surface-variant rounded-xl py-3 px-4 text-body-md text-on-background placeholder:text-on-surface-variant focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200" />
+  </section>
+
   <!-- Filter Chips -->
   <nav class="px-5 flex gap-2 overflow-x-auto no-scrollbar pb-4 animate-fade-in stagger-1">
-    <button class="bg-primary text-on-primary text-label-md px-4 py-2 rounded-full whitespace-nowrap active:scale-95 shadow-sm ring-2 ring-primary ring-offset-2 ring-offset-background transition-all duration-200">All Options</button>
-    <button class="bg-surface-container text-on-surface-variant text-label-md px-4 py-2 rounded-full whitespace-nowrap border border-outline-variant/30 hover:bg-surface-container-high active:scale-95 transition-all duration-200">Express</button>
-    <button class="bg-surface-container text-on-surface-variant text-label-md px-4 py-2 rounded-full whitespace-nowrap border border-outline-variant/30 hover:bg-surface-container-high active:scale-95 transition-all duration-200">Earliest</button>
-    <button class="bg-surface-container text-on-surface-variant text-label-md px-4 py-2 rounded-full whitespace-nowrap border border-outline-variant/30 hover:bg-surface-container-high active:scale-95 transition-all duration-200">Cheapest</button>
+    <button data-trip-filter="all" onclick="setSelectedFilter('all')" class="bg-primary text-on-primary text-label-md px-4 py-2 rounded-full whitespace-nowrap active:scale-95 shadow-sm ring-2 ring-primary ring-offset-2 ring-offset-background transition-all duration-200">All Options</button>
+    <button data-trip-filter="express" onclick="setSelectedFilter('express')" class="bg-surface-container text-on-surface-variant text-label-md px-4 py-2 rounded-full whitespace-nowrap border border-outline-variant/30 hover:bg-surface-container-high active:scale-95 transition-all duration-200">Express</button>
+    <button data-trip-filter="earliest" onclick="setSelectedFilter('earliest')" class="bg-surface-container text-on-surface-variant text-label-md px-4 py-2 rounded-full whitespace-nowrap border border-outline-variant/30 hover:bg-surface-container-high active:scale-95 transition-all duration-200">Earliest</button>
+    <button data-trip-filter="cheapest" onclick="setSelectedFilter('cheapest')" class="bg-surface-container text-on-surface-variant text-label-md px-4 py-2 rounded-full whitespace-nowrap border border-outline-variant/30 hover:bg-surface-container-high active:scale-95 transition-all duration-200">Cheapest</button>
   </nav>
 
   <!-- Trip Feed -->
@@ -544,8 +555,8 @@
   <section class="px-5 pt-5 pb-3">
     <div class="flex justify-between items-end border-b border-surface-variant pb-4 animate-fade-in">
       <div>
-        <p class="text-label-md text-on-surface-variant uppercase tracking-wider mb-1">Express Route</p>
-        <p class="text-body-md text-on-surface font-medium">14-Seater Minibus</p>
+        <p id="seat-route-label" class="text-label-md text-on-surface-variant uppercase tracking-wider mb-1">Express Route</p>
+        <p id="seat-vehicle-label" class="text-body-md text-on-surface font-medium">14-Seater Minibus</p>
       </div>
       <div class="text-right">
         <span class="text-label-md text-primary bg-primary-fixed-dim/20 px-3 py-1 rounded-full inline-block">Boarding Soon</span>
@@ -664,7 +675,7 @@
               <span class="text-label-md uppercase tracking-widest text-inverse-primary">To</span>
             </div>
             <div class="flex justify-between items-center">
-              <h3 class="text-headline-md font-bold">Bole</h3>
+              <h3 id="ticket-origin" class="text-headline-md font-bold">Bole</h3>
               <div class="flex-grow flex items-center justify-center px-4 relative h-6">
                 <div class="absolute w-full h-[2px] bg-inverse-primary/30 rounded-full"></div>
                 <div class="absolute w-1/2 h-[2px] bg-inverse-primary/80 rounded-full left-0"></div>
@@ -672,7 +683,7 @@
                   <span class="material-symbols-outlined fill text-inverse-primary" style="font-size:16px;">directions_bus</span>
                 </div>
               </div>
-              <h3 class="text-headline-md font-bold">Piazza</h3>
+              <h3 id="ticket-destination" class="text-headline-md font-bold">Piazza</h3>
             </div>
           </div>
         </div>
@@ -692,7 +703,7 @@
           </div>
           <div class="flex flex-col">
             <p class="text-label-md text-on-surface-variant uppercase tracking-wide mb-1">Time</p>
-            <p class="text-headline-sm text-on-background">08:30 AM</p>
+            <p id="ticket-time" class="text-headline-sm text-on-background">08:30 AM</p>
           </div>
           <div class="flex flex-col">
             <p class="text-label-md text-on-surface-variant uppercase tracking-wide mb-1">Passenger</p>
@@ -882,11 +893,11 @@
       <span class="material-symbols-outlined" style="font-size:22px;">home</span>
       <span class="text-label-md mt-0.5">Home</span>
     </button>
-    <button class="flex flex-col items-center justify-center text-on-surface-variant bottom-nav-btn active:scale-95 hover:text-primary transition-colors duration-200">
+    <button onclick="goTo('select-trip')" class="flex flex-col items-center justify-center text-on-surface-variant bottom-nav-btn active:scale-95 hover:text-primary transition-colors duration-200">
       <span class="material-symbols-outlined" style="font-size:22px;">directions_bus</span>
       <span class="text-label-md mt-0.5">My Trips</span>
     </button>
-    <button class="flex flex-col items-center justify-center text-on-surface-variant bottom-nav-btn active:scale-95 hover:text-primary transition-colors duration-200">
+    <button onclick="alert('Wallet is coming soon')" class="flex flex-col items-center justify-center text-on-surface-variant bottom-nav-btn active:scale-95 hover:text-primary transition-colors duration-200">
       <span class="material-symbols-outlined" style="font-size:22px;">account_balance_wallet</span>
       <span class="text-label-md mt-0.5">Wallet</span>
     </button>
@@ -895,6 +906,34 @@
       <span class="text-label-md mt-0.5">Profile</span>
     </button>
   </nav>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SCREEN 6: NOTIFICATIONS
+══════════════════════════════════════════════════════════════ -->
+<div id="screen-notifications" class="screen bg-background">
+  <header class="flex items-center px-5 py-4 bg-surface sticky top-0 z-10 shadow-sm">
+    <button onclick="goTo('profile')" class="p-2 -ml-2 rounded-full hover:bg-surface-container-low transition-colors duration-200 active:scale-95">
+      <span class="material-symbols-outlined text-on-surface">arrow_back</span>
+    </button>
+    <h1 class="text-headline-md text-on-surface ml-2">Notifications</h1>
+  </header>
+  <main class="flex-1 overflow-y-auto no-scrollbar px-5 py-8 pb-28">
+    <section class="bg-surface-container-lowest rounded-xl shadow-sm p-6">
+      <h2 class="text-headline-sm text-on-background font-bold mb-3">Recent Alerts</h2>
+      <p class="text-body-md text-on-surface-variant">You&apos;ll see ride updates, booking confirmations, and payment alerts here.</p>
+    </section>
+    <section class="mt-6 space-y-4">
+      <div class="bg-surface-container-lowest rounded-xl p-4 shadow-sm border border-surface-variant">
+        <p class="text-label-md text-on-surface-variant mb-2">Today</p>
+        <p class="text-body-md text-on-surface">Your next ride is confirmed for 08:30 AM.</p>
+      </div>
+      <div class="bg-surface-container-lowest rounded-xl p-4 shadow-sm border border-surface-variant">
+        <p class="text-label-md text-on-surface-variant mb-2">Notice</p>
+        <p class="text-body-md text-on-surface">Driver will arrive 10 minutes earlier than scheduled.</p>
+      </div>
+    </section>
+  </main>
 </div>
 
 <!-- ═══════════════════════════════════════════════════════════
@@ -936,7 +975,138 @@
   let activeTrips = [];
   let selectedTrip = null;
   let selectedSeatNum = '07';
+  let selectedFilter = 'all';
+  let searchQuery = '';
   let userId = '123456789';
+  const savedLocations = {
+    home: { origin: 'Bole Terminal', destination: 'Piazza Hub', eta: '25 mins' },
+    work: { origin: 'Bole Terminal', destination: 'CMC', eta: '45 mins' }
+  };
+
+  function applyTripFilters(trips) {
+    let results = Array.isArray(trips) ? [...trips] : [];
+    if (searchQuery.trim()) {
+      const query = searchQuery.toLowerCase();
+      results = results.filter(trip => {
+        const text = `${trip.origin} ${trip.destination} ${trip.notes || ''}`.toLowerCase();
+        return text.includes(query) || `${trip.origin} → ${trip.destination}`.toLowerCase().includes(query);
+      });
+    }
+
+    if (selectedFilter === 'express') {
+      results = results.filter(trip => /express|fast/i.test(trip.notes || ''));
+    }
+
+    if (selectedFilter === 'earliest') {
+      results.sort((a, b) => parseTripTime(a.departure_time) - parseTripTime(b.departure_time));
+    }
+
+    if (selectedFilter === 'cheapest') {
+      results.sort((a, b) => Number(a.fare_price || 0) - Number(b.fare_price || 0));
+    }
+
+    return results;
+  }
+
+  function parseTripTime(timeText) {
+    if (!timeText) return 0;
+    const pm = timeText.toLowerCase().includes('pm');
+    const [timePart] = timeText.split(' ');
+    const [hours, minutes] = timePart.split(':').map(Number);
+    let hour = hours % 12;
+    if (pm) hour += 12;
+    return hour * 60 + (minutes || 0);
+  }
+
+  function updateFilterButtons() {
+    const filters = document.querySelectorAll('[data-trip-filter]');
+    filters.forEach(btn => {
+      if (btn.dataset.tripFilter === selectedFilter) {
+        btn.classList.add('bg-primary', 'text-on-primary', 'ring-2', 'ring-primary', 'ring-offset-2', 'ring-offset-background');
+        btn.classList.remove('bg-surface-container', 'text-on-surface-variant', 'border-outline-variant/30');
+      } else {
+        btn.classList.remove('bg-primary', 'text-on-primary', 'ring-2', 'ring-primary', 'ring-offset-2', 'ring-offset-background');
+        btn.classList.add('bg-surface-container', 'text-on-surface-variant', 'border-outline-variant/30');
+      }
+    });
+  }
+
+  function setSelectedFilter(filter) {
+    selectedFilter = filter;
+    updateFilterButtons();
+    const filtered = applyTripFilters(activeTrips);
+    renderTrips(filtered);
+  }
+
+  function searchTrips(value) {
+    searchQuery = value || '';
+    if (searchQuery.trim()) {
+      selectedFilter = 'all';
+      updateFilterButtons();
+    }
+    const filtered = applyTripFilters(activeTrips);
+    renderTrips(filtered);
+    const routeSummary = document.getElementById('selected-route-summary');
+    if (routeSummary) {
+      routeSummary.textContent = searchQuery.trim() || 'Bole → Piazza';
+    }
+    const routeDestination = document.getElementById('selected-route-destination');
+    if (routeDestination) routeDestination.textContent = '';
+  }
+
+  function openRoute(origin, destination) {
+    searchQuery = `${origin} ${destination}`;
+    selectedFilter = 'all';
+    const searchInput = document.getElementById('trip-search-input');
+    if (searchInput) {
+      searchInput.value = `${origin} → ${destination}`;
+    }
+    const routeSummary = document.getElementById('selected-route-summary');
+    if (routeSummary) {
+      routeSummary.textContent = `${origin} → ${destination}`;
+    }
+    const routeDestination = document.getElementById('selected-route-destination');
+    if (routeDestination) {
+      routeDestination.textContent = destination;
+    }
+    goTo('select-trip');
+  }
+
+  function clearTripSearch() {
+    searchQuery = '';
+    selectedFilter = 'all';
+    updateFilterButtons();
+    const searchInput = document.getElementById('trip-search-input');
+    if (searchInput) searchInput.value = '';
+    const routeSummary = document.getElementById('selected-route-summary');
+    if (routeSummary) routeSummary.textContent = 'All Routes';
+    const routeDestination = document.getElementById('selected-route-destination');
+    if (routeDestination) routeDestination.textContent = '';
+    goTo('select-trip');
+  }
+
+  function selectSavedRoute(key) {
+    const saved = savedLocations[key];
+    if (saved) {
+      openRoute(saved.origin, saved.destination);
+    } else {
+      goTo('select-trip');
+    }
+  }
+
+  function updateSelectSeatDetails() {
+    const totalPriceEl = document.querySelector('#select-seat .text-secondary') || document.querySelector('#selected-seat-label');
+    const selectedSeatLabel = document.getElementById('selected-seat-label');
+    if (selectedSeatLabel) selectedSeatLabel.textContent = selectedSeatNum;
+    if (selectedTrip) {
+      const bottomPrice = document.querySelector('#select-seat .text-secondary');
+      if (bottomPrice) bottomPrice.textContent = `${selectedTrip.fare_price || 0} ETB`;
+    }
+  }
+
+  function openNotifications() {
+    goTo('notifications');
+  }
 
   // ── Telegram SDK init ──────────────────────────────────────
   const tg = window.Telegram?.WebApp;
@@ -984,6 +1154,34 @@
             const adminBtn = document.getElementById('admin-dashboard-btn');
             if (adminBtn) adminBtn.style.display = 'flex';
           }
+
+          if (data?.home_terminal) {
+            if (typeof data.home_terminal === 'string') {
+              savedLocations.home.destination = data.home_terminal;
+            } else {
+              savedLocations.home.origin = data.home_terminal.origin || savedLocations.home.origin;
+              savedLocations.home.destination = data.home_terminal.destination || savedLocations.home.destination;
+              savedLocations.home.eta = data.home_terminal.eta || savedLocations.home.eta;
+            }
+          }
+          if (data?.work_terminal) {
+            if (typeof data.work_terminal === 'string') {
+              savedLocations.work.destination = data.work_terminal;
+            } else {
+              savedLocations.work.origin = data.work_terminal.origin || savedLocations.work.origin;
+              savedLocations.work.destination = data.work_terminal.destination || savedLocations.work.destination;
+              savedLocations.work.eta = data.work_terminal.eta || savedLocations.work.eta;
+            }
+          }
+
+          const homeEta = document.getElementById('home-shortcut-eta');
+          if (homeEta) homeEta.textContent = savedLocations.home.eta;
+          const workEta = document.getElementById('work-shortcut-eta');
+          if (workEta) workEta.textContent = savedLocations.work.eta;
+          const homeRoute = document.getElementById('home-shortcut-route');
+          if (homeRoute) homeRoute.textContent = `${savedLocations.home.origin} → ${savedLocations.home.destination}`;
+          const workRoute = document.getElementById('work-shortcut-route');
+          if (workRoute) workRoute.textContent = `${savedLocations.work.origin} → ${savedLocations.work.destination}`;
         })
         .catch(err => console.warn('Could not fetch user role', err));
     }
@@ -1017,6 +1215,8 @@
     'select-seat':  'screen-select-seat',
     'confirmation': 'screen-confirmation',
     'profile':      'screen-profile',
+    'admin':        'screen-admin',
+    'notifications':'screen-notifications'
   };
 
   let currentScreen = 'splash';
@@ -1042,6 +1242,8 @@
             'select-seat': 'select-trip',
             'confirmation': 'home',
             'profile': 'home',
+            'admin': 'profile',
+            'notifications': 'profile'
           };
           goTo(backMap[currentScreen] || 'home');
         });
@@ -1050,6 +1252,7 @@
 
     if (name === 'select-trip') {
       loadTrips();
+      updateFilterButtons();
     }
   }
 
@@ -1063,7 +1266,8 @@
       .then(data => {
         if (data.success && data.trips && data.trips.length > 0) {
           activeTrips = data.trips;
-          renderTrips(activeTrips);
+          const filtered = applyTripFilters(activeTrips);
+          renderTrips(filtered);
         } else {
           showMockTrips();
         }
@@ -1077,6 +1281,13 @@
   function renderTrips(trips) {
     const tripListEl = document.getElementById('trip-list');
     tripListEl.innerHTML = '';
+
+    if (!trips || trips.length === 0) {
+      tripListEl.innerHTML = `<div class="rounded-3xl bg-surface-container-lowest border border-surface-variant p-6 text-center text-on-surface-variant">
+        No matching trips found. Try a different route or filter.
+      </div>`;
+      return;
+    }
 
     trips.forEach((trip, index) => {
       const isExpress = trip.notes?.toLowerCase().includes('express') || index === 0;
@@ -1167,14 +1378,25 @@
         notes: "2 Stops"
       }
     ];
-    renderTrips(activeTrips);
+    renderTrips(applyTripFilters(activeTrips));
   }
 
   // ── Select Trip ────────────────────────────────────────────
   function selectTrip(trip) {
     selectedTrip = trip;
+    selectedSeatNum = '07';
+    updateSeatContext();
+    updateSelectSeatDetails();
     // Go to seat selection
     goTo('select-seat');
+  }
+
+  function updateSeatContext() {
+    if (!selectedTrip) return;
+    const routeLabel = document.getElementById('seat-route-label');
+    const vehicleLabel = document.getElementById('seat-vehicle-label');
+    if (routeLabel) routeLabel.textContent = selectedTrip.notes || `${selectedTrip.origin} → ${selectedTrip.destination}`;
+    if (vehicleLabel) vehicleLabel.textContent = `${selectedTrip.origin} → ${selectedTrip.destination}`;
   }
 
   // ── Confirm Booking ────────────────────────────────────────
@@ -1237,6 +1459,14 @@
 
   function showConfirmation(booking) {
     // Fill confirmed details
+    if (selectedTrip) {
+      const originEl = document.getElementById('ticket-origin');
+      const destinationEl = document.getElementById('ticket-destination');
+      const timeEl = document.getElementById('ticket-time');
+      if (originEl) originEl.textContent = selectedTrip.origin;
+      if (destinationEl) destinationEl.textContent = selectedTrip.destination;
+      if (timeEl) timeEl.textContent = selectedTrip.departure_time || 'TBD';
+    }
     document.getElementById('ticket-seat').textContent = selectedSeatNum;
     document.getElementById('ticket-id').textContent = `Ticket ID: ${booking.ticket_code}`;
     
