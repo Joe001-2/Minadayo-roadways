@@ -36,6 +36,9 @@ class ProfileUpdate(BaseModel):
     last_name: Optional[str] = None
     full_name: Optional[str] = None
     profile_picture_url: Optional[str] = None
+    home_location: Optional[str] = None
+    work_location: Optional[str] = None
+    phone_number: Optional[str] = None
 
 class Trip(BaseModel):
     trip_id: str

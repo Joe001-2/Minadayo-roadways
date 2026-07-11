@@ -207,6 +207,27 @@ async def list_pending_fayda(admin_id: str = Depends(require_admin)):
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
 
 
+@router.get("/bookings")
+async def list_all_bookings(admin_id: str = Depends(require_admin)):
+    """List all bookings across all trips for admin review"""
+    try:
+        bookings = get_db().child("bookings").get().val() or {}
+        trips_data = get_db().child("trips").get().val() or {}
+        result = []
+        for b in bookings.values():
+            trip = trips_data.get(b.get("trip_id", ""), {})
+            enriched = dict(b)
+            enriched["origin"] = trip.get("origin", "")
+            enriched["destination"] = trip.get("destination", "")
+            enriched["departure_date"] = trip.get("departure_date", "")
+            enriched["departure_time"] = trip.get("departure_time", "")
+            result.append(enriched)
+        result.sort(key=lambda x: x.get("created_at", ""), reverse=True)
+        return {"success": True, "bookings": result, "count": len(result)}
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
+
 @router.get("/dashboard")
 async def admin_dashboard(admin_id: str = Depends(require_admin)):
     """Get admin dashboard summary stats"""

@@ -214,11 +214,11 @@
   <!-- TopAppBar -->
   <header class="bg-surface sticky top-0 z-40 shadow-sm transition-colors duration-200">
     <div class="flex justify-between items-center px-5 py-4">
-      <button class="text-primary hover:bg-surface-container-low active:scale-[0.97] p-2 rounded-full transition-all duration-200">
+      <button onclick="goTo('profile')" class="text-primary hover:bg-surface-container-low active:scale-[0.97] p-2 rounded-full transition-all duration-200">
         <span class="material-symbols-outlined">menu</span>
       </button>
       <h1 class="text-headline-md font-bold text-primary">Minadayo</h1>
-      <div id="home-avatar" class="w-9 h-9 rounded-full bg-primary-container flex items-center justify-center border-2 border-primary overflow-hidden">
+      <div onclick="goTo('profile')" class="w-9 h-9 rounded-full bg-primary-container flex items-center justify-center border-2 border-primary overflow-hidden cursor-pointer active:scale-95 transition-transform">
         <span class="material-symbols-outlined fill text-on-primary-container" style="font-size:20px;">person</span>
       </div>
     </div>
@@ -235,7 +235,7 @@
     <section class="mt-4 px-5 animate-fade-in">
       <div class="flex overflow-x-auto gap-4 no-scrollbar pb-4 snap-x snap-mandatory">
         <!-- Promo Card 1 -->
-        <div class="snap-center shrink-0 w-72 h-40 rounded-xl relative overflow-hidden shadow-sm animate-slide-right hover:brightness-105 active:scale-[0.97] transition-all duration-200 cursor-pointer" style="animation-delay: 0ms;">
+        <div onclick="goTo('select-trip')" class="snap-center shrink-0 w-72 h-40 rounded-xl relative overflow-hidden shadow-sm animate-slide-right hover:brightness-105 active:scale-[0.97] transition-all duration-200 cursor-pointer" style="animation-delay: 0ms;">
           <div class="absolute inset-0 bg-gradient-to-br from-primary to-primary-container"></div>
           <div class="absolute -top-6 -right-6 w-36 h-36 bg-white/5 rounded-full"></div>
           <div class="absolute -bottom-8 -left-4 w-28 h-28 bg-secondary/20 rounded-full blur-xl"></div>
@@ -246,7 +246,7 @@
           </div>
         </div>
         <!-- Promo Card 2 -->
-        <div class="snap-center shrink-0 w-72 h-40 rounded-xl relative overflow-hidden shadow-sm animate-slide-right hover:brightness-105 active:scale-[0.97] transition-all duration-200 cursor-pointer" style="animation-delay: 150ms;">
+        <div onclick="goTo('select-trip')" class="snap-center shrink-0 w-72 h-40 rounded-xl relative overflow-hidden shadow-sm animate-slide-right hover:brightness-105 active:scale-[0.97] transition-all duration-200 cursor-pointer" style="animation-delay: 150ms;">
           <div class="absolute inset-0 bg-primary-container flex items-center justify-center overflow-hidden">
             <div class="absolute w-40 h-40 bg-primary rounded-full -top-10 -right-10 opacity-50 blur-xl"></div>
             <div class="absolute w-32 h-32 bg-secondary rounded-full -bottom-8 -left-8 opacity-40 blur-xl"></div>
@@ -297,7 +297,7 @@
     <section class="px-5 mt-6 animate-fade-in stagger-3">
       <div class="flex justify-between items-center mb-3">
         <h2 class="text-headline-md text-on-background font-bold">Recent Trips</h2>
-        <button class="text-label-md text-secondary uppercase tracking-wider">See all</button>
+        <button onclick="goTo('select-trip')" class="text-label-md text-secondary uppercase tracking-wider">See all</button>
       </div>
       <div class="flex flex-col gap-4">
 
@@ -353,7 +353,7 @@
       <span class="material-symbols-outlined" style="font-size:22px;">directions_bus</span>
       <span class="text-label-md mt-0.5">My Trips</span>
     </button>
-    <button onclick="alert('Wallet is coming soon')" class="flex flex-col items-center justify-center text-on-surface-variant bottom-nav-btn active:scale-95 hover:text-primary transition-colors duration-200">
+    <button onclick="goTo('wallet'); loadWalletScreen();" class="flex flex-col items-center justify-center text-on-surface-variant bottom-nav-btn active:scale-95 hover:text-primary transition-colors duration-200">
       <span class="material-symbols-outlined" style="font-size:22px;">account_balance_wallet</span>
       <span class="text-label-md mt-0.5">Wallet</span>
     </button>
@@ -734,7 +734,7 @@
 
     <!-- Actions -->
     <section class="mt-5 flex flex-col gap-3">
-      <button class="w-full bg-primary text-on-primary py-4 rounded-full text-label-md uppercase tracking-wider shadow-[0_4px_12px_rgba(0,54,55,0.16)] hover:bg-primary-container hover:text-on-primary-container hover:shadow-[0_6px_16px_rgba(0,54,55,0.24)] transition-all duration-200 active:scale-[0.96] flex justify-center items-center gap-2">
+      <button onclick="downloadTicket()" class="w-full bg-primary text-on-primary py-4 rounded-full text-label-md uppercase tracking-wider shadow-[0_4px_12px_rgba(0,54,55,0.16)] hover:bg-primary-container hover:text-on-primary-container hover:shadow-[0_6px_16px_rgba(0,54,55,0.24)] transition-all duration-200 active:scale-[0.96] flex justify-center items-center gap-2">
         <span class="material-symbols-outlined" style="font-size:20px;">download</span>
         Download Ticket
       </button>
@@ -790,7 +790,7 @@
     <!-- Menu Options -->
     <section class="flex flex-col gap-4">
       <!-- Personal Info -->
-      <a href="#" class="profile-card bg-surface-container-lowest rounded-xl shadow-sm shadow-primary/10 p-4 flex items-center gap-4 group">
+      <a href="#" onclick="goTo('personal-info'); loadPersonalInfo(); return false;" class="profile-card bg-surface-container-lowest rounded-xl shadow-sm shadow-primary/10 p-4 flex items-center gap-4 group">
         <div class="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-on-primary transition-colors">
           <span class="material-symbols-outlined">person</span>
         </div>
@@ -802,7 +802,7 @@
       </a>
 
       <!-- Payment Methods -->
-      <a href="#" class="profile-card bg-surface-container-lowest rounded-xl shadow-sm shadow-primary/10 p-4 flex items-center gap-4 group">
+      <a href="#" onclick="goTo('payment-methods'); loadPaymentMethodsScreen(); return false;" class="profile-card bg-surface-container-lowest rounded-xl shadow-sm shadow-primary/10 p-4 flex items-center gap-4 group">
         <div class="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-on-primary transition-colors">
           <span class="material-symbols-outlined">credit_card</span>
         </div>
@@ -814,7 +814,7 @@
       </a>
 
       <!-- Ride History -->
-      <a href="#" class="profile-card bg-surface-container-lowest rounded-xl shadow-sm shadow-primary/10 p-4 flex items-center gap-4 group">
+      <a href="#" onclick="goTo('ride-history'); loadRideHistory(); return false;" class="profile-card bg-surface-container-lowest rounded-xl shadow-sm shadow-primary/10 p-4 flex items-center gap-4 group">
         <div class="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-on-primary transition-colors">
           <span class="material-symbols-outlined">route</span>
         </div>
@@ -826,7 +826,7 @@
       </a>
 
       <!-- Notifications -->
-      <a href="#" class="profile-card bg-surface-container-lowest rounded-xl shadow-sm shadow-primary/10 p-4 flex items-center gap-4 group">
+      <a href="#" onclick="openNotifications(); return false;" class="profile-card bg-surface-container-lowest rounded-xl shadow-sm shadow-primary/10 p-4 flex items-center gap-4 group">
         <div class="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-on-primary transition-colors relative">
           <span class="material-symbols-outlined">notifications</span>
           <span class="absolute top-2 right-2 w-2.5 h-2.5 bg-secondary rounded-full border-2 border-surface-container-lowest"></span>
@@ -839,7 +839,7 @@
       </a>
 
       <!-- Help & Support -->
-      <a href="#" class="profile-card bg-surface-container-lowest rounded-xl shadow-sm shadow-primary/10 p-4 flex items-center gap-4 group">
+      <a href="#" onclick="goTo('help-support'); return false;" class="profile-card bg-surface-container-lowest rounded-xl shadow-sm shadow-primary/10 p-4 flex items-center gap-4 group">
         <div class="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-on-primary transition-colors">
           <span class="material-symbols-outlined">support_agent</span>
         </div>
@@ -878,7 +878,7 @@
 
     <!-- Log Out -->
     <div class="mt-8">
-      <button class="w-full bg-error-container/20 text-error text-label-md py-4 rounded-xl flex items-center justify-center gap-2 hover:bg-error-container/40 active:scale-[0.98] transition-all border border-error/20">
+      <button onclick="logOut()" class="w-full bg-error-container/20 text-error text-label-md py-4 rounded-xl flex items-center justify-center gap-2 hover:bg-error-container/40 active:scale-[0.98] transition-all border border-error/20">
         <span class="material-symbols-outlined">logout</span>
         Log Out
       </button>
@@ -897,7 +897,7 @@
       <span class="material-symbols-outlined" style="font-size:22px;">directions_bus</span>
       <span class="text-label-md mt-0.5">My Trips</span>
     </button>
-    <button onclick="alert('Wallet is coming soon')" class="flex flex-col items-center justify-center text-on-surface-variant bottom-nav-btn active:scale-95 hover:text-primary transition-colors duration-200">
+    <button onclick="goTo('wallet'); loadWalletScreen();" class="flex flex-col items-center justify-center text-on-surface-variant bottom-nav-btn active:scale-95 hover:text-primary transition-colors duration-200">
       <span class="material-symbols-outlined" style="font-size:22px;">account_balance_wallet</span>
       <span class="text-label-md mt-0.5">Wallet</span>
     </button>
@@ -951,11 +951,11 @@
     <p class="text-body-md text-on-surface-variant mb-6">Welcome, Scheduler! This area is for managing trips and verifying payments.</p>
     
     <div class="grid grid-cols-2 gap-4">
-      <button class="bg-primary text-on-primary rounded-xl p-4 flex flex-col items-center justify-center gap-2 shadow-sm active:scale-95 transition-transform">
+      <button onclick="goTo('admin-create-trip')" class="bg-primary text-on-primary rounded-xl p-4 flex flex-col items-center justify-center gap-2 shadow-sm active:scale-95 transition-transform">
         <span class="material-symbols-outlined" style="font-size:32px;">add_road</span>
         <span class="text-label-md">Create Trip</span>
       </button>
-      <button class="bg-surface-container text-on-surface rounded-xl p-4 flex flex-col items-center justify-center gap-2 shadow-sm border border-surface-variant active:scale-95 transition-transform">
+      <button onclick="goTo('admin-verify-receipts'); loadAdminBookings();" class="bg-surface-container text-on-surface rounded-xl p-4 flex flex-col items-center justify-center gap-2 shadow-sm border border-surface-variant active:scale-95 transition-transform">
         <span class="material-symbols-outlined" style="font-size:32px;">fact_check</span>
         <span class="text-label-md">Verify Receipts</span>
       </button>
@@ -964,8 +964,283 @@
 </div>
 
 <!-- ═══════════════════════════════════════════════════════════
+     SCREEN: WALLET
+═══════════════════════════════════════════════════════════════ -->
+<div id="screen-wallet" class="screen bg-background">
+  <header class="flex items-center px-5 py-4 bg-surface sticky top-0 z-10 shadow-sm">
+    <button onclick="goTo('home')" class="p-2 -ml-2 rounded-full hover:bg-surface-container-low transition-colors duration-200 active:scale-95">
+      <span class="material-symbols-outlined text-on-surface">arrow_back</span>
+    </button>
+    <h1 class="text-headline-md text-on-surface ml-2">Wallet</h1>
+  </header>
+  <main class="flex-1 overflow-y-auto no-scrollbar px-5 py-6 pb-28">
+    <section class="bg-surface-container-lowest rounded-2xl shadow-sm p-6 mb-6 text-center">
+      <p class="text-label-md text-on-surface-variant uppercase tracking-wider mb-1">Available Balance</p>
+      <p class="text-headline-lg text-primary font-bold">0.00 <span class="text-headline-sm font-semibold">ETB</span></p>
+      <p class="text-body-sm text-outline mt-3">Wallet payments coming soon. Book rides and pay via TeleBirr or cash for now.</p>
+    </section>
+    <h2 class="text-headline-sm text-on-background font-bold mb-3">Payment Methods</h2>
+    <div id="wallet-payment-methods" class="flex flex-col gap-3">
+      <div class="text-center py-8 text-on-surface-variant text-body-sm">Loading...</div>
+    </div>
+  </main>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SCREEN: PERSONAL INFORMATION
+═══════════════════════════════════════════════════════════════ -->
+<div id="screen-personal-info" class="screen bg-background">
+  <header class="flex items-center px-5 py-4 bg-surface sticky top-0 z-10 shadow-sm">
+    <button onclick="goTo('profile')" class="p-2 -ml-2 rounded-full hover:bg-surface-container-low transition-colors duration-200 active:scale-95">
+      <span class="material-symbols-outlined text-on-surface">arrow_back</span>
+    </button>
+    <h1 class="text-headline-md text-on-surface ml-2">Personal Information</h1>
+  </header>
+  <main class="flex-1 overflow-y-auto no-scrollbar px-5 py-6 pb-28">
+    <div class="bg-surface-container-lowest rounded-xl shadow-sm p-5 mb-4">
+      <p class="text-body-sm text-on-surface-variant mb-4">Ensure your name matches your FAYDA ID for verification.</p>
+      <div class="flex flex-col gap-4">
+        <div>
+          <label class="text-label-md text-on-surface-variant uppercase tracking-wider mb-1 block">First Name</label>
+          <input id="pi-first-name" type="text" class="w-full bg-surface-container-low border border-surface-variant rounded-xl py-3 px-4 text-body-md text-on-background focus:outline-none focus:ring-2 focus:ring-primary transition-all" placeholder="First name">
+        </div>
+        <div>
+          <label class="text-label-md text-on-surface-variant uppercase tracking-wider mb-1 block">Last Name</label>
+          <input id="pi-last-name" type="text" class="w-full bg-surface-container-low border border-surface-variant rounded-xl py-3 px-4 text-body-md text-on-background focus:outline-none focus:ring-2 focus:ring-primary transition-all" placeholder="Last name">
+        </div>
+        <div>
+          <label class="text-label-md text-on-surface-variant uppercase tracking-wider mb-1 block">Phone Number</label>
+          <input id="pi-phone" type="tel" class="w-full bg-surface-container-low border border-surface-variant rounded-xl py-3 px-4 text-body-md text-on-background focus:outline-none focus:ring-2 focus:ring-primary transition-all" placeholder="+251...">
+        </div>
+        <div>
+          <label class="text-label-md text-on-surface-variant uppercase tracking-wider mb-1 block">Home Terminal</label>
+          <input id="pi-home" type="text" class="w-full bg-surface-container-low border border-surface-variant rounded-xl py-3 px-4 text-body-md text-on-background focus:outline-none focus:ring-2 focus:ring-primary transition-all" placeholder="e.g. Megenagna">
+        </div>
+        <div>
+          <label class="text-label-md text-on-surface-variant uppercase tracking-wider mb-1 block">Work Terminal</label>
+          <input id="pi-work" type="text" class="w-full bg-surface-container-low border border-surface-variant rounded-xl py-3 px-4 text-body-md text-on-background focus:outline-none focus:ring-2 focus:ring-primary transition-all" placeholder="e.g. Piazza">
+        </div>
+      </div>
+    </div>
+    <button onclick="savePersonalInfo()" class="w-full bg-primary text-on-primary py-4 rounded-full text-label-md uppercase tracking-wider shadow-[0_4px_12px_rgba(0,54,55,0.16)] hover:bg-primary-container active:scale-[0.98] transition-all duration-200">
+      Save Changes
+    </button>
+  </main>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SCREEN: PAYMENT METHODS (user view)
+═══════════════════════════════════════════════════════════════ -->
+<div id="screen-payment-methods" class="screen bg-background">
+  <header class="flex items-center px-5 py-4 bg-surface sticky top-0 z-10 shadow-sm">
+    <button onclick="goTo('profile')" class="p-2 -ml-2 rounded-full hover:bg-surface-container-low transition-colors duration-200 active:scale-95">
+      <span class="material-symbols-outlined text-on-surface">arrow_back</span>
+    </button>
+    <h1 class="text-headline-md text-on-surface ml-2">Payment Methods</h1>
+  </header>
+  <main class="flex-1 overflow-y-auto no-scrollbar px-5 py-6 pb-28">
+    <div id="pm-user-list" class="flex flex-col gap-3 mb-6">
+      <div class="text-center py-8 text-on-surface-variant text-body-sm">Loading...</div>
+    </div>
+    <div class="bg-surface-container rounded-xl p-4 text-center">
+      <p class="text-body-sm text-on-surface-variant">Contact your administrator to add or update payment methods.</p>
+    </div>
+  </main>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SCREEN: RIDE HISTORY
+═══════════════════════════════════════════════════════════════ -->
+<div id="screen-ride-history" class="screen bg-background">
+  <header class="flex items-center px-5 py-4 bg-surface sticky top-0 z-10 shadow-sm">
+    <button onclick="goTo('profile')" class="p-2 -ml-2 rounded-full hover:bg-surface-container-low transition-colors duration-200 active:scale-95">
+      <span class="material-symbols-outlined text-on-surface">arrow_back</span>
+    </button>
+    <h1 class="text-headline-md text-on-surface ml-2">Ride History</h1>
+  </header>
+  <main class="flex-1 overflow-y-auto no-scrollbar px-5 py-6 pb-28">
+    <div id="ride-history-list" class="flex flex-col gap-4">
+      <div class="text-center py-12 text-on-surface-variant text-body-sm">Loading...</div>
+    </div>
+  </main>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SCREEN: HELP & SUPPORT
+═══════════════════════════════════════════════════════════════ -->
+<div id="screen-help-support" class="screen bg-background">
+  <header class="flex items-center px-5 py-4 bg-surface sticky top-0 z-10 shadow-sm">
+    <button onclick="goTo('profile')" class="p-2 -ml-2 rounded-full hover:bg-surface-container-low transition-colors duration-200 active:scale-95">
+      <span class="material-symbols-outlined text-on-surface">arrow_back</span>
+    </button>
+    <h1 class="text-headline-md text-on-surface ml-2">Help & Support</h1>
+  </header>
+  <main class="flex-1 overflow-y-auto no-scrollbar px-5 py-6 pb-28">
+    <section class="bg-surface-container-lowest rounded-xl shadow-sm p-5 mb-4">
+      <h2 class="text-headline-sm text-on-background font-bold mb-3">Frequently Asked Questions</h2>
+      <div class="flex flex-col gap-3">
+        <details class="group">
+          <summary class="text-body-md text-on-surface font-semibold cursor-pointer list-none flex justify-between items-center">
+            How do I book a ride?
+            <span class="material-symbols-outlined text-on-surface-variant transition-transform group-open:rotate-180" style="font-size:20px;">expand_more</span>
+          </summary>
+          <p class="text-body-sm text-on-surface-variant mt-2 leading-relaxed">Go to Home, tap "Where to?" or a saved route, select a trip from the list, pick your seat, and confirm. You'll receive a boarding pass with a QR code.</p>
+        </details>
+        <div class="h-px bg-surface-variant"></div>
+        <details class="group">
+          <summary class="text-body-md text-on-surface font-semibold cursor-pointer list-none flex justify-between items-center">
+            How do I pay?
+            <span class="material-symbols-outlined text-on-surface-variant transition-transform group-open:rotate-180" style="font-size:20px;">expand_more</span>
+          </summary>
+          <p class="text-body-sm text-on-surface-variant mt-2 leading-relaxed">Payment is handled via TeleBirr mobile money. After booking, you'll be prompted to pay. You can also pay cash directly to the driver.</p>
+        </details>
+        <div class="h-px bg-surface-variant"></div>
+        <details class="group">
+          <summary class="text-body-md text-on-surface font-semibold cursor-pointer list-none flex justify-between items-center">
+            What is FAYDA ID verification?
+            <span class="material-symbols-outlined text-on-surface-variant transition-transform group-open:rotate-180" style="font-size:20px;">expand_more</span>
+          </summary>
+          <p class="text-body-sm text-on-surface-variant mt-2 leading-relaxed">FAYDA is Ethiopia's national ID system. Verifying your FAYDA ID helps us keep the platform safe. Upload a clear photo of your ID from the Profile screen.</p>
+        </details>
+        <div class="h-px bg-surface-variant"></div>
+        <details class="group">
+          <summary class="text-body-md text-on-surface font-semibold cursor-pointer list-none flex justify-between items-center">
+            Can I cancel my booking?
+            <span class="material-symbols-outlined text-on-surface-variant transition-transform group-open:rotate-180" style="font-size:20px;">expand_more</span>
+          </summary>
+          <p class="text-body-sm text-on-surface-variant mt-2 leading-relaxed">Yes, you can cancel a booking before departure from the Ride History screen. Refunds are processed to your original payment method.</p>
+        </details>
+      </div>
+    </section>
+    <section class="bg-surface-container-lowest rounded-xl shadow-sm p-5 mb-4">
+      <h2 class="text-headline-sm text-on-background font-bold mb-3">Contact Us</h2>
+      <div class="flex flex-col gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary">
+            <span class="material-symbols-outlined" style="font-size:20px;">support_agent</span>
+          </div>
+          <div>
+            <p class="text-body-md text-on-surface font-semibold">Telegram Support</p>
+            <p class="text-body-sm text-on-surface-variant">@MinadayoSupport</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary">
+            <span class="material-symbols-outlined" style="font-size:20px;">mail</span>
+          </div>
+          <div>
+            <p class="text-body-md text-on-surface font-semibold">Email</p>
+            <p class="text-body-sm text-on-surface-variant">support@minadayoroadways.com</p>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="bg-surface-container-lowest rounded-xl shadow-sm p-5 text-center">
+      <p class="text-body-sm text-outline">Minadayo Roadways v1.0.0</p>
+    </section>
+  </main>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SCREEN: ADMIN — CREATE TRIP
+═══════════════════════════════════════════════════════════════ -->
+<div id="screen-admin-create-trip" class="screen bg-background">
+  <header class="flex items-center px-5 py-4 bg-surface sticky top-0 z-10 shadow-sm">
+    <button onclick="goTo('admin')" class="p-2 -ml-2 rounded-full hover:bg-surface-container-low transition-colors duration-200 active:scale-95">
+      <span class="material-symbols-outlined text-on-surface">arrow_back</span>
+    </button>
+    <h1 class="text-headline-md text-on-surface ml-2">Create Trip</h1>
+  </header>
+  <main class="flex-1 overflow-y-auto no-scrollbar px-5 py-6 pb-28">
+    <div class="bg-surface-container-lowest rounded-xl shadow-sm p-5 mb-4">
+      <div class="flex flex-col gap-4">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-label-md text-on-surface-variant uppercase tracking-wider mb-1 block">Origin</label>
+            <input id="ct-origin" type="text" class="w-full bg-surface-container-low border border-surface-variant rounded-xl py-3 px-4 text-body-md text-on-background focus:outline-none focus:ring-2 focus:ring-primary transition-all" placeholder="e.g. Bole Terminal">
+          </div>
+          <div>
+            <label class="text-label-md text-on-surface-variant uppercase tracking-wider mb-1 block">Destination</label>
+            <input id="ct-destination" type="text" class="w-full bg-surface-container-low border border-surface-variant rounded-xl py-3 px-4 text-body-md text-on-background focus:outline-none focus:ring-2 focus:ring-primary transition-all" placeholder="e.g. Piazza Hub">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-label-md text-on-surface-variant uppercase tracking-wider mb-1 block">Departure Date</label>
+            <input id="ct-date" type="date" class="w-full bg-surface-container-low border border-surface-variant rounded-xl py-3 px-4 text-body-md text-on-background focus:outline-none focus:ring-2 focus:ring-primary transition-all">
+          </div>
+          <div>
+            <label class="text-label-md text-on-surface-variant uppercase tracking-wider mb-1 block">Departure Time</label>
+            <input id="ct-time" type="time" class="w-full bg-surface-container-low border border-surface-variant rounded-xl py-3 px-4 text-body-md text-on-background focus:outline-none focus:ring-2 focus:ring-primary transition-all">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-label-md text-on-surface-variant uppercase tracking-wider mb-1 block">Arrival Time</label>
+            <input id="ct-arrival" type="time" class="w-full bg-surface-container-low border border-surface-variant rounded-xl py-3 px-4 text-body-md text-on-background focus:outline-none focus:ring-2 focus:ring-primary transition-all">
+          </div>
+          <div>
+            <label class="text-label-md text-on-surface-variant uppercase tracking-wider mb-1 block">Fare (ETB)</label>
+            <input id="ct-fare" type="number" class="w-full bg-surface-container-low border border-surface-variant rounded-xl py-3 px-4 text-body-md text-on-background focus:outline-none focus:ring-2 focus:ring-primary transition-all" placeholder="0">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-label-md text-on-surface-variant uppercase tracking-wider mb-1 block">Total Seats</label>
+            <input id="ct-seats" type="number" class="w-full bg-surface-container-low border border-surface-variant rounded-xl py-3 px-4 text-body-md text-on-background focus:outline-none focus:ring-2 focus:ring-primary transition-all" placeholder="14" value="14">
+          </div>
+          <div>
+            <label class="text-label-md text-on-surface-variant uppercase tracking-wider mb-1 block">Vehicle Info</label>
+            <input id="ct-vehicle" type="text" class="w-full bg-surface-container-low border border-surface-variant rounded-xl py-3 px-4 text-body-md text-on-background focus:outline-none focus:ring-2 focus:ring-primary transition-all" placeholder="e.g. Toyota Hiace">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-label-md text-on-surface-variant uppercase tracking-wider mb-1 block">Driver Name</label>
+            <input id="ct-driver-name" type="text" class="w-full bg-surface-container-low border border-surface-variant rounded-xl py-3 px-4 text-body-md text-on-background focus:outline-none focus:ring-2 focus:ring-primary transition-all" placeholder="Driver name">
+          </div>
+          <div>
+            <label class="text-label-md text-on-surface-variant uppercase tracking-wider mb-1 block">Driver Phone</label>
+            <input id="ct-driver-phone" type="tel" class="w-full bg-surface-container-low border border-surface-variant rounded-xl py-3 px-4 text-body-md text-on-background focus:outline-none focus:ring-2 focus:ring-primary transition-all" placeholder="+251...">
+          </div>
+        </div>
+        <div>
+          <label class="text-label-md text-on-surface-variant uppercase tracking-wider mb-1 block">Notes</label>
+          <textarea id="ct-notes" rows="2" class="w-full bg-surface-container-low border border-surface-variant rounded-xl py-3 px-4 text-body-md text-on-background focus:outline-none focus:ring-2 focus:ring-primary transition-all resize-none" placeholder="e.g. Express Route, Non-stop"></textarea>
+        </div>
+      </div>
+    </div>
+    <button onclick="adminCreateTrip()" class="w-full bg-primary text-on-primary py-4 rounded-full text-label-md uppercase tracking-wider shadow-[0_4px_12px_rgba(0,54,55,0.16)] hover:bg-primary-container active:scale-[0.98] transition-all duration-200">
+      Create Trip
+    </button>
+  </main>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SCREEN: ADMIN — VERIFY RECEIPTS
+═══════════════════════════════════════════════════════════════ -->
+<div id="screen-admin-verify-receipts" class="screen bg-background">
+  <header class="flex items-center px-5 py-4 bg-surface sticky top-0 z-10 shadow-sm">
+    <button onclick="goTo('admin')" class="p-2 -ml-2 rounded-full hover:bg-surface-container-low transition-colors duration-200 active:scale-95">
+      <span class="material-symbols-outlined text-on-surface">arrow_back</span>
+    </button>
+    <h1 class="text-headline-md text-on-surface ml-2">Verify Bookings</h1>
+  </header>
+  <main class="flex-1 overflow-y-auto no-scrollbar px-5 py-6 pb-28">
+    <nav class="flex gap-2 mb-4 overflow-x-auto no-scrollbar">
+      <button onclick="filterAdminBookings('all')" data-ab-filter="all" class="bg-primary text-on-primary text-label-md px-4 py-2 rounded-full whitespace-nowrap active:scale-95 shadow-sm transition-all duration-200">All</button>
+      <button onclick="filterAdminBookings('pending')" data-ab-filter="pending" class="bg-surface-container text-on-surface-variant text-label-md px-4 py-2 rounded-full whitespace-nowrap border border-outline-variant/30 transition-all duration-200">Pending</button>
+      <button onclick="filterAdminBookings('confirmed')" data-ab-filter="confirmed" class="bg-surface-container text-on-surface-variant text-label-md px-4 py-2 rounded-full whitespace-nowrap border border-outline-variant/30 transition-all duration-200">Confirmed</button>
+    </nav>
+    <div id="admin-bookings-list" class="flex flex-col gap-3">
+      <div class="text-center py-8 text-on-surface-variant text-body-sm">Loading...</div>
+    </div>
+  </main>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
      JAVASCRIPT
-══════════════════════════════════════════════════════════════ -->
+═══════════════════════════════════════════════════════════════ -->
 <script>
   // ── API Configuration ──────────────────────────────────────
   const API_BASE = window.location.origin.includes('localhost') || window.location.origin.includes('127.0.0.1')
@@ -1149,28 +1424,29 @@
       // Check User Role
       fetch(`${API_BASE}/users/${userId}/profile`)
         .then(res => res.json())
-        .then(data => {
+        .then(resp => {
+          const data = resp.user || resp;
           if (data && (data.role === 'admin' || data.role === 'superadmin')) {
             const adminBtn = document.getElementById('admin-dashboard-btn');
             if (adminBtn) adminBtn.style.display = 'flex';
           }
 
-          if (data?.home_terminal) {
-            if (typeof data.home_terminal === 'string') {
-              savedLocations.home.destination = data.home_terminal;
+          if (data?.home_location) {
+            if (typeof data.home_location === 'string') {
+              savedLocations.home.destination = data.home_location;
             } else {
-              savedLocations.home.origin = data.home_terminal.origin || savedLocations.home.origin;
-              savedLocations.home.destination = data.home_terminal.destination || savedLocations.home.destination;
-              savedLocations.home.eta = data.home_terminal.eta || savedLocations.home.eta;
+              savedLocations.home.origin = data.home_location.origin || savedLocations.home.origin;
+              savedLocations.home.destination = data.home_location.destination || savedLocations.home.destination;
+              savedLocations.home.eta = data.home_location.eta || savedLocations.home.eta;
             }
           }
-          if (data?.work_terminal) {
-            if (typeof data.work_terminal === 'string') {
-              savedLocations.work.destination = data.work_terminal;
+          if (data?.work_location) {
+            if (typeof data.work_location === 'string') {
+              savedLocations.work.destination = data.work_location;
             } else {
-              savedLocations.work.origin = data.work_terminal.origin || savedLocations.work.origin;
-              savedLocations.work.destination = data.work_terminal.destination || savedLocations.work.destination;
-              savedLocations.work.eta = data.work_terminal.eta || savedLocations.work.eta;
+              savedLocations.work.origin = data.work_location.origin || savedLocations.work.origin;
+              savedLocations.work.destination = data.work_location.destination || savedLocations.work.destination;
+              savedLocations.work.eta = data.work_location.eta || savedLocations.work.eta;
             }
           }
 
@@ -1216,7 +1492,14 @@
     'confirmation': 'screen-confirmation',
     'profile':      'screen-profile',
     'admin':        'screen-admin',
-    'notifications':'screen-notifications'
+    'notifications':'screen-notifications',
+    'wallet':                  'screen-wallet',
+    'personal-info':           'screen-personal-info',
+    'payment-methods':         'screen-payment-methods',
+    'ride-history':            'screen-ride-history',
+    'help-support':            'screen-help-support',
+    'admin-create-trip':       'screen-admin-create-trip',
+    'admin-verify-receipts':   'screen-admin-verify-receipts',
   };
 
   let currentScreen = 'splash';
@@ -1243,7 +1526,14 @@
             'confirmation': 'home',
             'profile': 'home',
             'admin': 'profile',
-            'notifications': 'profile'
+            'notifications': 'profile',
+            'wallet': 'home',
+            'personal-info': 'profile',
+            'payment-methods': 'profile',
+            'ride-history': 'profile',
+            'help-support': 'profile',
+            'admin-create-trip': 'admin',
+            'admin-verify-receipts': 'admin',
           };
           goTo(backMap[currentScreen] || 'home');
         });
@@ -1504,6 +1794,421 @@
       dateEl.textContent = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
     }
   });
+
+  // ══════════════════════════════════════════════════════════════
+  //  WALLET SCREEN
+  // ══════════════════════════════════════════════════════════════
+  function loadWalletScreen() {
+    const container = document.getElementById('wallet-payment-methods');
+    container.innerHTML = '<div class="text-center py-8 text-on-surface-variant text-body-sm">Loading...</div>';
+    fetch(`${API_BASE}/payments/methods`)
+      .then(res => res.json())
+      .then(data => {
+        if (!data.methods || data.methods.length === 0) {
+          container.innerHTML = '<div class="text-center py-8 text-on-surface-variant text-body-sm">No payment methods configured yet.</div>';
+          return;
+        }
+        container.innerHTML = data.methods.map(m => `
+          <div class="bg-surface-container-lowest rounded-xl p-4 shadow-sm border border-surface-variant flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary">
+              <span class="material-symbols-outlined" style="font-size:20px;">${m.provider === 'telebirr' ? 'phone_android' : m.provider === 'cash' ? 'payments' : 'account_balance'}</span>
+            </div>
+            <div class="flex-1">
+              <p class="text-headline-sm text-on-surface">${m.name}</p>
+              <p class="text-body-sm text-on-surface-variant">${m.provider.toUpperCase()}${m.account_number ? ' · ' + m.account_number : ''}</p>
+            </div>
+          </div>
+        `).join('');
+      })
+      .catch(() => {
+        container.innerHTML = '<div class="text-center py-8 text-error text-body-sm">Failed to load payment methods.</div>';
+      });
+  }
+
+  // ══════════════════════════════════════════════════════════════
+  //  PERSONAL INFORMATION SCREEN
+  // ══════════════════════════════════════════════════════════════
+  function loadPersonalInfo() {
+    fetch(`${API_BASE}/users/${userId}/profile`)
+      .then(res => res.json())
+      .then(resp => {
+        const u = resp.user || resp;
+        document.getElementById('pi-first-name').value = u.first_name || '';
+        document.getElementById('pi-last-name').value = u.last_name || '';
+        document.getElementById('pi-phone').value = u.phone_number || '';
+        document.getElementById('pi-home').value = u.home_location || '';
+        document.getElementById('pi-work').value = u.work_location || '';
+      })
+      .catch(err => console.warn('Could not load profile', err));
+  }
+
+  function savePersonalInfo() {
+    const firstName = document.getElementById('pi-first-name').value.trim();
+    const lastName = document.getElementById('pi-last-name').value.trim();
+    const phone = document.getElementById('pi-phone').value.trim();
+    const home = document.getElementById('pi-home').value.trim();
+    const work = document.getElementById('pi-work').value.trim();
+
+    if (!firstName) {
+      if (tg && tg.showAlert) tg.showAlert('First name is required.');
+      else alert('First name is required.');
+      return;
+    }
+
+    const body = {
+      first_name: firstName,
+      last_name: lastName,
+      full_name: `${firstName} ${lastName}`.trim(),
+      home_location: home || undefined,
+      work_location: work || undefined,
+    };
+
+    fetch(`${API_BASE}/users/${userId}/profile`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    })
+    .then(res => res.json())
+    .then(() => {
+      if (phone) {
+        return fetch(`${API_BASE}/users/${userId}/phone?phone_number=${encodeURIComponent(phone)}`, { method: 'PUT' });
+      }
+    })
+    .then(() => {
+      if (tg && tg.showAlert) tg.showAlert('Profile updated successfully!');
+      else alert('Profile updated!');
+      goTo('profile');
+    })
+    .catch(err => {
+      if (tg && tg.showAlert) tg.showAlert('Failed to update profile.');
+      else alert('Failed to update profile.');
+      console.error(err);
+    });
+  }
+
+  // ══════════════════════════════════════════════════════════════
+  //  PAYMENT METHODS SCREEN (user view)
+  // ══════════════════════════════════════════════════════════════
+  function loadPaymentMethodsScreen() {
+    const container = document.getElementById('pm-user-list');
+    container.innerHTML = '<div class="text-center py-8 text-on-surface-variant text-body-sm">Loading...</div>';
+    fetch(`${API_BASE}/payments/methods`)
+      .then(res => res.json())
+      .then(data => {
+        if (!data.methods || data.methods.length === 0) {
+          container.innerHTML = '<div class="text-center py-8 text-on-surface-variant text-body-sm">No payment methods available yet.</div>';
+          return;
+        }
+        container.innerHTML = data.methods.map(m => `
+          <div class="bg-surface-container-lowest rounded-xl p-4 shadow-sm border border-surface-variant flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary shrink-0">
+              <span class="material-symbols-outlined" style="font-size:20px;">${m.provider === 'telebirr' ? 'phone_android' : m.provider === 'cash' ? 'payments' : 'account_balance'}</span>
+            </div>
+            <div class="flex-1 min-w-0">
+              <p class="text-headline-sm text-on-surface truncate">${m.name}</p>
+              <p class="text-body-sm text-on-surface-variant truncate">${m.provider.toUpperCase()}${m.account_number ? ' · ' + m.account_number : ''}</p>
+              ${m.instructions ? `<p class="text-body-sm text-outline mt-1">${m.instructions}</p>` : ''}
+            </div>
+          </div>
+        `).join('');
+      })
+      .catch(() => {
+        container.innerHTML = '<div class="text-center py-8 text-error text-body-sm">Failed to load payment methods.</div>';
+      });
+  }
+
+  // ══════════════════════════════════════════════════════════════
+  //  RIDE HISTORY SCREEN
+  // ══════════════════════════════════════════════════════════════
+  function loadRideHistory() {
+    const container = document.getElementById('ride-history-list');
+    container.innerHTML = '<div class="text-center py-12 text-on-surface-variant text-body-sm">Loading...</div>';
+    fetch(`${API_BASE}/users/${userId}/bookings`)
+      .then(res => res.json())
+      .then(data => {
+        const bookings = data.bookings || [];
+        if (!bookings.length) {
+          container.innerHTML = `
+            <div class="text-center py-12 text-on-surface-variant">
+              <span class="material-symbols-outlined mb-3" style="font-size:48px;">route</span>
+              <p class="text-body-md">No trips booked yet</p>
+              <p class="text-body-sm text-outline mt-1">Browse available routes from the Home tab</p>
+            </div>`;
+          return;
+        }
+        container.innerHTML = bookings.map(b => {
+          const isPaid = b.payment_status === 'paid' || b.payment_status === 'confirmed';
+          const isCancelled = b.booking_status === 'cancelled';
+          const statusClass = isCancelled ? 'bg-error-container text-on-error-container' : isPaid ? 'bg-primary-fixed-dim/30 text-primary' : 'bg-secondary-container/50 text-on-secondary-container';
+          const statusText = isCancelled ? 'Cancelled' : isPaid ? 'Paid' : 'Pending';
+          return `
+            <div class="bg-surface-container-lowest rounded-xl p-4 shadow-sm border border-surface-variant">
+              <div class="flex justify-between items-start mb-3">
+                <div>
+                  <p class="text-headline-sm text-on-surface">${b.origin || 'Trip'} → ${b.destination || ''}</p>
+                  <p class="text-body-sm text-on-surface-variant mt-1">${b.departure_date || ''} ${b.departure_time || ''}</p>
+                </div>
+                <span class="text-label-md px-3 py-1 rounded-full ${statusClass}">${statusText}</span>
+              </div>
+              <div class="h-px bg-surface-variant my-3"></div>
+              <div class="flex justify-between items-center text-body-sm text-on-surface-variant">
+                <span>${b.seats_booked} seat${b.seats_booked !== 1 ? 's' : ''}</span>
+                <span class="text-headline-sm text-primary">${b.total_amount || 0} ETB</span>
+              </div>
+              ${b.ticket_code ? `<p class="text-label-sm text-outline mt-2">Ticket: ${b.ticket_code}</p>` : ''}
+            </div>`;
+        }).join('');
+      })
+      .catch(() => {
+        container.innerHTML = '<div class="text-center py-12 text-error text-body-sm">Failed to load ride history.</div>';
+      });
+  }
+
+  // ══════════════════════════════════════════════════════════════
+  //  ADMIN — CREATE TRIP
+  // ══════════════════════════════════════════════════════════════
+  function adminCreateTrip() {
+    const origin = document.getElementById('ct-origin').value.trim();
+    const destination = document.getElementById('ct-destination').value.trim();
+    const date = document.getElementById('ct-date').value;
+    const time = document.getElementById('ct-time').value;
+    const arrival = document.getElementById('ct-arrival').value;
+    const fare = parseFloat(document.getElementById('ct-fare').value);
+    const seats = parseInt(document.getElementById('ct-seats').value) || 14;
+    const vehicle = document.getElementById('ct-vehicle').value.trim();
+    const driverName = document.getElementById('ct-driver-name').value.trim();
+    const driverPhone = document.getElementById('ct-driver-phone').value.trim();
+    const notes = document.getElementById('ct-notes').value.trim();
+
+    if (!origin || !destination || !date || !time || !fare) {
+      if (tg && tg.showAlert) tg.showAlert('Please fill in origin, destination, date, time, and fare.');
+      else alert('Please fill in origin, destination, date, time, and fare.');
+      return;
+    }
+
+    fetch(`${API_BASE}/trips`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        origin, destination,
+        departure_date: date,
+        departure_time: time,
+        arrival_time: arrival || '',
+        fare_price: fare,
+        total_seats: seats,
+        available_seats: seats,
+        vehicle_info: vehicle,
+        driver_name: driverName,
+        driver_phone: driverPhone,
+        notes, tags: [],
+        status: 'active',
+        created_at: new Date().toISOString(),
+      })
+    })
+    .then(res => res.json())
+    .then(data => {
+      if (data.success) {
+        if (tg && tg.showAlert) tg.showAlert('Trip created successfully!');
+        else alert('Trip created!');
+        goTo('admin');
+      } else {
+        if (tg && tg.showAlert) tg.showAlert('Failed: ' + (data.detail || 'Error'));
+        else alert('Failed: ' + (data.detail || 'Error'));
+      }
+    })
+    .catch(err => {
+      if (tg && tg.showAlert) tg.showAlert('Failed to create trip.');
+      else alert('Failed to create trip.');
+      console.error(err);
+    });
+  }
+
+  // ══════════════════════════════════════════════════════════════
+  //  ADMIN — VERIFY RECEIPTS / BOOKINGS
+  // ══════════════════════════════════════════════════════════════
+  let adminBookings = [];
+  let adminBookingsFilter = 'all';
+
+  function loadAdminBookings() {
+    const container = document.getElementById('admin-bookings-list');
+    container.innerHTML = '<div class="text-center py-8 text-on-surface-variant text-body-sm">Loading bookings...</div>';
+    fetch(`${API_BASE}/admin/bookings`)
+      .then(res => res.json())
+      .then(data => {
+        adminBookings = data.bookings || [];
+        renderAdminBookings();
+      })
+      .catch(() => {
+        container.innerHTML = '<div class="text-center py-8 text-error text-body-sm">Failed to load bookings. Are you an admin?</div>';
+      });
+  }
+
+  function filterAdminBookings(filter) {
+    adminBookingsFilter = filter;
+    document.querySelectorAll('[data-ab-filter]').forEach(btn => {
+      if (btn.dataset.abFilter === filter) {
+        btn.classList.add('bg-primary', 'text-on-primary', 'shadow-sm');
+        btn.classList.remove('bg-surface-container', 'text-on-surface-variant');
+      } else {
+        btn.classList.remove('bg-primary', 'text-on-primary', 'shadow-sm');
+        btn.classList.add('bg-surface-container', 'text-on-surface-variant');
+      }
+    });
+    renderAdminBookings();
+  }
+
+  function renderAdminBookings() {
+    const container = document.getElementById('admin-bookings-list');
+    let filtered = adminBookings;
+    if (adminBookingsFilter === 'pending') {
+      filtered = adminBookings.filter(b => b.payment_status !== 'paid' && b.payment_status !== 'confirmed' && b.booking_status !== 'cancelled');
+    } else if (adminBookingsFilter === 'confirmed') {
+      filtered = adminBookings.filter(b => b.payment_status === 'paid' || b.payment_status === 'confirmed');
+    }
+    if (!filtered.length) {
+      container.innerHTML = '<div class="text-center py-8 text-on-surface-variant text-body-sm">No bookings found.</div>';
+      return;
+    }
+    container.innerHTML = filtered.map(b => {
+      const isPaid = b.payment_status === 'paid' || b.payment_status === 'confirmed';
+      const isCancelled = b.booking_status === 'cancelled';
+      const badgeClass = isCancelled ? 'bg-error-container text-on-error-container' : isPaid ? 'bg-primary-fixed-dim/30 text-primary' : 'bg-secondary-container/50 text-on-secondary-container';
+      const badgeText = isCancelled ? 'Cancelled' : isPaid ? 'Paid' : 'Pending';
+      return `
+        <div class="bg-surface-container-lowest rounded-xl p-4 shadow-sm border border-surface-variant">
+          <div class="flex justify-between items-start mb-2">
+            <div>
+              <p class="text-headline-sm text-on-surface">${b.origin || 'Trip'} → ${b.destination || ''}</p>
+              <p class="text-body-sm text-on-surface-variant mt-1">User: ${b.user_telegram_id}</p>
+            </div>
+            <span class="text-label-md px-3 py-1 rounded-full ${badgeClass}">${badgeText}</span>
+          </div>
+          <div class="flex justify-between items-center text-body-sm text-on-surface-variant mt-2">
+            <span>${b.seats_booked || 1} seat${(b.seats_booked || 1) !== 1 ? 's' : ''} · ${b.departure_date || ''} ${b.departure_time || ''}</span>
+            <span class="text-headline-sm text-primary">${b.total_amount || 0} ETB</span>
+          </div>
+          ${!isPaid && !isCancelled ? `
+          <div class="mt-3 pt-3 border-t border-surface-variant flex gap-2">
+            <button onclick="adminVerifyBooking('${b.booking_id}')" class="flex-1 bg-primary text-on-primary py-2 rounded-xl text-label-md active:scale-[0.98] transition-all">Verify Payment</button>
+          </div>` : ''}
+        </div>`;
+    }).join('');
+  }
+
+  function adminVerifyBooking(bookingId) {
+    fetch(`${API_BASE}/payments/bookings/${bookingId}/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ admin_note: 'Verified by admin' })
+    })
+    .then(res => res.json())
+    .then(data => {
+      if (data.success) {
+        if (tg && tg.showAlert) tg.showAlert('Booking verified!');
+        else alert('Booking verified!');
+        loadAdminBookings();
+      } else {
+        if (tg && tg.showAlert) tg.showAlert('Failed: ' + (data.detail || 'Error'));
+        else alert('Failed: ' + (data.detail || 'Error'));
+      }
+    })
+    .catch(err => {
+      if (tg && tg.showAlert) tg.showAlert('Failed to verify booking.');
+      else alert('Failed to verify booking.');
+      console.error(err);
+    });
+  }
+
+  // ══════════════════════════════════════════════════════════════
+  //  NOTIFICATIONS (dynamic)
+  // ══════════════════════════════════════════════════════════════
+  function loadNotificationsData() {
+    const container = document.getElementById('screen-notifications').querySelector('main');
+    fetch(`${API_BASE}/users/${userId}/bookings`)
+      .then(res => res.json())
+      .then(data => {
+        const bookings = data.bookings || [];
+        const notifSection = container.querySelector('.space-y-4');
+        if (!notifSection) return;
+        if (!bookings.length) {
+          notifSection.innerHTML = '<div class="text-center py-8 text-on-surface-variant text-body-sm">No notifications yet.</div>';
+          return;
+        }
+        notifSection.innerHTML = bookings.slice(0, 10).map(b => {
+          const isPaid = b.payment_status === 'paid' || b.payment_status === 'confirmed';
+          const isCancelled = b.booking_status === 'cancelled';
+          let msg = '';
+          let label = '';
+          if (isCancelled) { label = 'Cancelled'; msg = `Booking for ${b.origin || 'Trip'} → ${b.destination || ''} was cancelled.`; }
+          else if (isPaid) { label = 'Confirmed'; msg = `Your ride ${b.origin || ''} → ${b.destination || ''} is confirmed. Seat ${b.seats_booked || 1}.`; }
+          else { label = 'Pending'; msg = `Booking for ${b.origin || 'Trip'} → ${b.destination || ''} is awaiting payment.`; }
+          const timeAgo = b.created_at ? timeSince(new Date(b.created_at)) : 'Just now';
+          return `
+            <div class="bg-surface-container-lowest rounded-xl p-4 shadow-sm border border-surface-variant">
+              <div class="flex items-center justify-between mb-2">
+                <p class="text-headline-sm text-on-surface">${label}</p>
+                <span class="text-body-sm text-outline">${timeAgo}</span>
+              </div>
+              <p class="text-body-md text-on-surface-variant">${msg}</p>
+            </div>`;
+        }).join('');
+      })
+      .catch(() => {});
+  }
+
+  function timeSince(date) {
+    const seconds = Math.floor((new Date() - date) / 1000);
+    if (seconds < 60) return 'Just now';
+    const minutes = Math.floor(seconds / 60);
+    if (minutes < 60) return minutes + 'm ago';
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return hours + 'h ago';
+    const days = Math.floor(hours / 24);
+    return days + 'd ago';
+  }
+
+  // ══════════════════════════════════════════════════════════════
+  //  DOWNLOAD TICKET
+  // ══════════════════════════════════════════════════════════════
+  function downloadTicket() {
+    const ticketCode = document.getElementById('ticket-id')?.textContent || '';
+    const origin = document.getElementById('ticket-origin')?.textContent || '';
+    const dest = document.getElementById('ticket-destination')?.textContent || '';
+    const date = document.getElementById('ticket-date')?.textContent || '';
+    const time = document.getElementById('ticket-time')?.textContent || '';
+    const seat = document.getElementById('ticket-seat')?.textContent || '';
+    const name = document.getElementById('ticket-name')?.textContent || '';
+
+    const text = `MINADAYO ROADWAYS BOARDING PASS\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━\nFrom: ${origin}\nTo: ${dest}\nDate: ${date}\nTime: ${time}\nSeat: ${seat}\nPassenger: ${name}\nTicket: ${ticketCode}\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━\nShow this to the driver.`;
+
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(text).then(() => {
+        if (tg && tg.showAlert) tg.showAlert('Boarding pass copied to clipboard! Paste it somewhere to save.');
+        else alert('Boarding pass copied to clipboard!');
+      });
+    } else {
+      if (tg && tg.showAlert) tg.showAlert('Take a screenshot to save your boarding pass.');
+      else alert('Take a screenshot to save your boarding pass.');
+    }
+  }
+
+  // ══════════════════════════════════════════════════════════════
+  //  LOG OUT
+  // ══════════════════════════════════════════════════════════════
+  function logOut() {
+    const doLogout = () => {
+      userId = '123456789';
+      goTo('splash');
+      setTimeout(() => goTo('home'), 2500);
+    };
+    if (tg && tg.showConfirm) {
+      tg.showConfirm('Are you sure you want to log out?', (confirmed) => {
+        if (confirmed) doLogout();
+      });
+    } else {
+      if (confirm('Are you sure you want to log out?')) doLogout();
+    }
+  }
 </script>
 </body>
 </html>

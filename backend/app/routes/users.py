@@ -16,6 +16,9 @@ except Exception:
         last_name: str | None = None
         full_name: str | None = None
         profile_picture_url: str | None = None
+        home_location: str | None = None
+        work_location: str | None = None
+        phone_number: str | None = None
 from typing import Optional
 
 router = APIRouter(prefix="/users", tags=["Users"])
