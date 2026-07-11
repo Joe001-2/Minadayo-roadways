@@ -299,34 +299,10 @@
         <h2 class="text-headline-md text-on-background font-bold">Recent Trips</h2>
         <button onclick="goTo('select-trip')" class="text-label-md text-secondary uppercase tracking-wider">See all</button>
       </div>
-      <div class="flex flex-col gap-4">
-
-        <button onclick="goTo('select-trip')" class="w-full bg-surface-container-lowest rounded-xl p-4 shadow-[0_2px_8px_rgba(0,54,55,0.04)] border border-surface-variant flex items-center justify-between hover:bg-surface-container-low active:scale-[0.97] transition-all duration-200 trip-card">
-          <div class="flex items-center gap-4">
-            <div class="w-12 h-12 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant shrink-0">
-              <span class="material-symbols-outlined">directions_bus</span>
-            </div>
-            <div class="text-left">
-              <p class="text-headline-sm text-on-surface">Bole → Piazza</p>
-              <p class="text-body-sm text-outline">Yesterday, 5:30 PM · 35 ETB</p>
-            </div>
-          </div>
-          <span class="material-symbols-outlined text-secondary">chevron_right</span>
+      <div id="home-recent-trips" class="flex flex-col gap-4">
+        <button onclick="goTo('select-trip')" class="w-full bg-surface-container-lowest rounded-xl p-4 shadow-[0_2px_8px_rgba(0,54,55,0.04)] border border-surface-variant flex items-center justify-center hover:bg-surface-container-low active:scale-[0.97] transition-all duration-200 trip-card">
+          <span class="text-body-md text-on-surface-variant">Loading trips...</span>
         </button>
-
-        <button onclick="goTo('select-trip')" class="w-full bg-surface-container-lowest rounded-xl p-4 shadow-[0_2px_8px_rgba(0,54,55,0.04)] border border-surface-variant flex items-center justify-between hover:bg-surface-container-low active:scale-[0.97] transition-all duration-200 trip-card">
-          <div class="flex items-center gap-4">
-            <div class="w-12 h-12 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant shrink-0">
-              <span class="material-symbols-outlined">airport_shuttle</span>
-            </div>
-            <div class="text-left">
-              <p class="text-headline-sm text-on-surface">Mexico → Megenagna</p>
-              <p class="text-body-sm text-outline">Oct 12, 8:15 AM · 20 ETB</p>
-            </div>
-          </div>
-          <span class="material-symbols-outlined text-secondary">chevron_right</span>
-        </button>
-
       </div>
     </section>
 
@@ -335,9 +311,9 @@
       <h2 class="text-headline-sm text-on-background mb-3">Popular Routes</h2>
       <div class="flex gap-3 overflow-x-auto no-scrollbar pb-2">
         <button onclick="openRoute('Bole Terminal', 'Piazza Hub')" class="shrink-0 bg-primary text-on-primary text-label-md px-4 py-2 rounded-full shadow-sm">Bole → Piazza</button>
-        <button onclick="openRoute('Mexico Terminal', 'Ayat')" class="shrink-0 bg-surface-container text-on-surface-variant text-label-md px-4 py-2 rounded-full border border-outline-variant/30">Mexico → Ayat</button>
-        <button onclick="openRoute('CMC', 'Merkato')" class="shrink-0 bg-surface-container text-on-surface-variant text-label-md px-4 py-2 rounded-full border border-outline-variant/30">CMC → Merkato</button>
-        <button onclick="openRoute('Megenagna', '4 Kilo')" class="shrink-0 bg-surface-container text-on-surface-variant text-label-md px-4 py-2 rounded-full border border-outline-variant/30">Megenagna → 4 Kilo</button>
+        <button onclick="openRoute('Mexico Station', 'Megenagna')" class="shrink-0 bg-surface-container text-on-surface-variant text-label-md px-4 py-2 rounded-full border border-outline-variant/30">Mexico → Megenagna</button>
+        <button onclick="openRoute('Bole Terminal', 'CMC')" class="shrink-0 bg-surface-container text-on-surface-variant text-label-md px-4 py-2 rounded-full border border-outline-variant/30">Bole → CMC</button>
+        <button onclick="openRoute('Mexico Station', 'MerKato')" class="shrink-0 bg-surface-container text-on-surface-variant text-label-md px-4 py-2 rounded-full border border-outline-variant/30">Mexico → Merkato</button>
       </div>
     </section>
 
@@ -392,9 +368,9 @@
       <h1 class="text-headline-lg-mobile text-on-background animate-fade-in">Select Trip</h1>
     </div>
     <div class="flex items-center gap-2 text-on-surface-variant text-body-md ml-9 animate-fade-in stagger-1">
-      <span id="selected-route-summary">Bole → Piazza</span>
+      <span id="selected-route-summary">All Routes</span>
       <span class="material-symbols-outlined text-outline" style="font-size:16px;">arrow_forward</span>
-      <span id="selected-route-destination">Piazza</span>
+      <span id="selected-route-destination"></span>
       <span class="text-outline-variant mx-1">•</span>
       <span class="text-label-md text-primary font-semibold">Today</span>
     </div>
@@ -416,126 +392,7 @@
 
   <!-- Trip Feed -->
   <main id="trip-list" class="flex-1 overflow-y-auto no-scrollbar px-5 flex flex-col gap-4 pb-10">
-
-    <!-- Express Card -->
-    <article onclick="goTo('select-seat')" class="bg-surface-container-lowest rounded-xl p-4 shadow-[0_8px_24px_rgba(140,79,16,0.12)] border-[1.5px] border-secondary relative overflow-hidden transition-all duration-200 ease-out active:scale-[0.97] cursor-pointer animate-fade-in stagger-1">
-      <div class="absolute -top-10 -right-10 w-32 h-32 bg-secondary-container/20 rounded-full blur-xl pointer-events-none"></div>
-      <div class="flex justify-between items-start mb-4 relative z-10">
-        <div class="flex items-center gap-1.5 bg-secondary-container text-on-secondary-container px-2.5 py-1 rounded-lg">
-          <span class="material-symbols-outlined fill" style="font-size:14px;">bolt</span>
-          <span class="text-label-md">Express</span>
-        </div>
-        <span class="text-label-sm text-secondary bg-secondary/10 px-2 py-1 rounded-full border border-secondary/20">Fastest Route</span>
-      </div>
-      <div class="flex justify-between items-center relative z-10">
-        <div class="flex flex-col">
-          <span class="text-headline-md text-on-background">08:30 AM</span>
-          <span class="text-body-sm text-on-surface-variant mt-1">Bole Terminal</span>
-        </div>
-        <div class="flex flex-col items-center flex-1 px-4">
-          <span class="text-label-sm text-outline mb-1">35 min</span>
-          <div class="w-full flex items-center">
-            <div class="w-2 h-2 rounded-full bg-secondary"></div>
-            <div class="flex-1 border-t-2 border-dashed border-secondary/40 mx-1"></div>
-            <div class="w-2 h-2 rounded-full bg-secondary"></div>
-          </div>
-          <span class="text-label-sm text-outline mt-1">Direct</span>
-        </div>
-        <div class="flex flex-col text-right">
-          <span class="text-headline-md text-on-background">09:05 AM</span>
-          <span class="text-body-sm text-on-surface-variant mt-1">Piazza Hub</span>
-        </div>
-      </div>
-      <div class="h-px w-full bg-outline-variant/30 my-4 relative z-10"></div>
-      <div class="flex justify-between items-end relative z-10">
-        <div class="flex items-center gap-2">
-          <div class="w-8 h-8 rounded-full bg-tertiary-container/10 flex items-center justify-center">
-            <span class="material-symbols-outlined text-tertiary-container" style="font-size:18px;">airline_seat_recline_normal</span>
-          </div>
-          <div class="flex flex-col">
-            <p class="text-label-md text-on-background">2 seats left</p>
-            <p class="text-label-sm text-on-surface-variant">Filling fast</p>
-          </div>
-        </div>
-        <div class="flex flex-col items-end">
-          <p class="text-label-sm text-on-surface-variant mb-0.5">Total price</p>
-          <p class="text-headline-sm text-secondary">35 ETB</p>
-        </div>
-      </div>
-    </article>
-
-    <!-- Standard Card 1 -->
-    <article onclick="goTo('select-seat')" class="bg-surface-container-lowest rounded-xl p-4 shadow-[0_4px_16px_rgba(0,54,55,0.06)] border border-outline-variant/20 transition-all duration-200 ease-out active:scale-[0.97] cursor-pointer animate-fade-in stagger-2">
-      <div class="flex justify-between items-center">
-        <div class="flex flex-col">
-          <span class="text-headline-md text-on-background">08:45 AM</span>
-          <span class="text-body-sm text-on-surface-variant mt-1">Bole Terminal</span>
-        </div>
-        <div class="flex flex-col items-center flex-1 px-4">
-          <span class="text-label-sm text-outline mb-1">45 min</span>
-          <div class="w-full flex items-center">
-            <div class="w-2 h-2 rounded-full bg-outline-variant"></div>
-            <div class="flex-1 border-t-2 border-surface-container-highest mx-1"></div>
-            <div class="w-2 h-2 rounded-full bg-primary border-2 border-surface-container-lowest box-content"></div>
-          </div>
-          <span class="text-label-sm text-outline mt-1">2 Stops</span>
-        </div>
-        <div class="flex flex-col text-right">
-          <span class="text-headline-md text-on-background">09:30 AM</span>
-          <span class="text-body-sm text-on-surface-variant mt-1">Piazza Hub</span>
-        </div>
-      </div>
-      <div class="h-px w-full bg-surface-container-highest my-4"></div>
-      <div class="flex justify-between items-end">
-        <div class="flex items-center gap-2">
-          <div class="w-8 h-8 rounded-full bg-surface-container flex items-center justify-center">
-            <span class="material-symbols-outlined text-on-surface-variant" style="font-size:18px;">airline_seat_recline_normal</span>
-          </div>
-          <span class="text-label-md text-on-surface-variant">8 seats left</span>
-        </div>
-        <div class="flex flex-col items-end">
-          <p class="text-label-sm text-on-surface-variant mb-0.5">Total price</p>
-          <p class="text-headline-sm text-primary">25 ETB</p>
-        </div>
-      </div>
-    </article>
-
-    <!-- Standard Card 2 -->
-    <article onclick="goTo('select-seat')" class="bg-surface-container-lowest rounded-xl p-4 shadow-[0_4px_16px_rgba(0,54,55,0.06)] border border-outline-variant/20 transition-all duration-200 ease-out active:scale-[0.97] cursor-pointer opacity-70 animate-fade-in stagger-3">
-      <div class="flex justify-between items-center">
-        <div class="flex flex-col">
-          <span class="text-headline-md text-on-background">09:15 AM</span>
-          <span class="text-body-sm text-on-surface-variant mt-1">Bole Terminal</span>
-        </div>
-        <div class="flex flex-col items-center flex-1 px-4">
-          <span class="text-label-sm text-outline mb-1">50 min</span>
-          <div class="w-full flex items-center">
-            <div class="w-2 h-2 rounded-full bg-outline-variant"></div>
-            <div class="flex-1 border-t-2 border-surface-container-highest mx-1"></div>
-            <div class="w-2 h-2 rounded-full bg-outline border-2 border-surface-container-lowest box-content"></div>
-          </div>
-          <span class="text-label-sm text-outline mt-1">3 Stops</span>
-        </div>
-        <div class="flex flex-col text-right">
-          <span class="text-headline-md text-on-background">10:05 AM</span>
-          <span class="text-body-sm text-on-surface-variant mt-1">Piazza Hub</span>
-        </div>
-      </div>
-      <div class="h-px w-full bg-surface-container-highest my-4"></div>
-      <div class="flex justify-between items-end">
-        <div class="flex items-center gap-2">
-          <div class="w-8 h-8 rounded-full bg-surface-container flex items-center justify-center">
-            <span class="material-symbols-outlined text-on-surface-variant" style="font-size:18px;">group</span>
-          </div>
-          <span class="text-label-md text-on-surface-variant">Plenty of seats</span>
-        </div>
-        <div class="flex flex-col items-end">
-          <p class="text-label-sm text-on-surface-variant mb-0.5">Total price</p>
-          <p class="text-headline-sm text-primary">20 ETB</p>
-        </div>
-      </div>
-    </article>
-
+    <div class="text-center py-8 text-on-surface-variant text-body-sm">Loading trips...</div>
   </main>
 </div>
 
@@ -948,9 +805,29 @@
   </header>
   
   <main class="flex-1 px-5 pt-6 pb-8">
-    <p class="text-body-md text-on-surface-variant mb-6">Welcome, Scheduler! This area is for managing trips and verifying payments.</p>
+    <p class="text-body-md text-on-surface-variant mb-4">Welcome, Scheduler! This area is for managing trips and verifying payments.</p>
     
-    <div class="grid grid-cols-2 gap-4">
+    <!-- Stats -->
+    <div id="admin-stats" class="grid grid-cols-2 gap-3 mb-6">
+      <div class="bg-surface-container-lowest rounded-xl p-4 shadow-sm border border-surface-variant text-center">
+        <p class="text-headline-sm text-primary font-bold" id="stat-users">-</p>
+        <p class="text-label-sm text-on-surface-variant mt-1">Users</p>
+      </div>
+      <div class="bg-surface-container-lowest rounded-xl p-4 shadow-sm border border-surface-variant text-center">
+        <p class="text-headline-sm text-primary font-bold" id="stat-trips">-</p>
+        <p class="text-label-sm text-on-surface-variant mt-1">Active Trips</p>
+      </div>
+      <div class="bg-surface-container-lowest rounded-xl p-4 shadow-sm border border-surface-variant text-center">
+        <p class="text-headline-sm text-primary font-bold" id="stat-bookings">-</p>
+        <p class="text-label-sm text-on-surface-variant mt-1">Bookings</p>
+      </div>
+      <div class="bg-surface-container-lowest rounded-xl p-4 shadow-sm border border-surface-variant text-center">
+        <p class="text-headline-sm text-primary font-bold" id="stat-revenue">-</p>
+        <p class="text-label-sm text-on-surface-variant mt-1">Revenue (ETB)</p>
+      </div>
+    </div>
+    
+    <div class="grid grid-cols-2 gap-4 mb-4">
       <button onclick="goTo('admin-create-trip')" class="bg-primary text-on-primary rounded-xl p-4 flex flex-col items-center justify-center gap-2 shadow-sm active:scale-95 transition-transform">
         <span class="material-symbols-outlined" style="font-size:32px;">add_road</span>
         <span class="text-label-md">Create Trip</span>
@@ -959,6 +836,33 @@
         <span class="material-symbols-outlined" style="font-size:32px;">fact_check</span>
         <span class="text-label-md">Verify Receipts</span>
       </button>
+    </div>
+
+    <!-- Superadmin Only: Admin Requests -->
+    <button id="superadmin-approval-btn" onclick="goTo('admin-requests'); loadAdminRequests();" class="w-full bg-secondary-container/30 text-on-surface rounded-xl p-4 flex items-center gap-3 shadow-sm border border-secondary/30 active:scale-95 transition-transform mb-4" style="display:none;">
+      <span class="material-symbols-outlined" style="font-size:28px;">shield_person</span>
+      <div class="flex-1 text-left">
+        <p class="text-label-md font-semibold">Admin Requests</p>
+        <p class="text-body-sm text-on-surface-variant" id="admin-requests-badge">Review pending requests</p>
+      </div>
+      <span class="material-symbols-outlined text-secondary">chevron_right</span>
+    </button>
+  </main>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SCREEN: ADMIN REQUESTS (Superadmin approval)
+═══════════════════════════════════════════════════════════════ -->
+<div id="screen-admin-requests" class="screen bg-background">
+  <header class="flex items-center px-5 py-4 bg-surface sticky top-0 z-10 shadow-sm">
+    <button onclick="goTo('admin')" class="p-2 -ml-2 rounded-full hover:bg-surface-container-low transition-colors duration-200 active:scale-95">
+      <span class="material-symbols-outlined text-on-surface">arrow_back</span>
+    </button>
+    <h1 class="text-headline-md text-on-surface ml-2">Admin Requests</h1>
+  </header>
+  <main class="flex-1 overflow-y-auto no-scrollbar px-5 py-6 pb-28">
+    <div id="admin-requests-list" class="flex flex-col gap-4">
+      <div class="text-center py-8 text-on-surface-variant text-body-sm">Loading...</div>
     </div>
   </main>
 </div>
@@ -1323,7 +1227,7 @@
     renderTrips(filtered);
     const routeSummary = document.getElementById('selected-route-summary');
     if (routeSummary) {
-      routeSummary.textContent = searchQuery.trim() || 'Bole → Piazza';
+      routeSummary.textContent = searchQuery.trim() || 'All Routes';
     }
     const routeDestination = document.getElementById('selected-route-destination');
     if (routeDestination) routeDestination.textContent = '';
@@ -1426,9 +1330,12 @@
         .then(res => res.json())
         .then(resp => {
           const data = resp.user || resp;
+          userRole = data.role || 'user';
           if (data && (data.role === 'admin' || data.role === 'superadmin')) {
             const adminBtn = document.getElementById('admin-dashboard-btn');
             if (adminBtn) adminBtn.style.display = 'flex';
+            const superBtn = document.getElementById('superadmin-approval-btn');
+            if (superBtn) superBtn.style.display = (data.role === 'superadmin') ? 'flex' : 'none';
           }
 
           if (data?.home_location) {
@@ -1483,6 +1390,22 @@
       });
   }
 
+  let userRole = 'user';
+
+  function checkSuperadminAccess() {
+    fetch(`${API_BASE}/users/${userId}/profile`)
+      .then(res => res.json())
+      .then(resp => {
+        const u = resp.user || resp;
+        userRole = u.role || 'user';
+        const btn = document.getElementById('superadmin-approval-btn');
+        if (btn) {
+          btn.style.display = (userRole === 'admin' || userRole === 'superadmin') ? 'flex' : 'none';
+        }
+      })
+      .catch(() => {});
+  }
+
   // ── Screen navigation ──────────────────────────────────────
   const screens = {
     'splash':       'screen-splash',
@@ -1500,6 +1423,7 @@
     'help-support':            'screen-help-support',
     'admin-create-trip':       'screen-admin-create-trip',
     'admin-verify-receipts':   'screen-admin-verify-receipts',
+    'admin-requests':          'screen-admin-requests',
   };
 
   let currentScreen = 'splash';
@@ -1534,6 +1458,7 @@
             'help-support': 'profile',
             'admin-create-trip': 'admin',
             'admin-verify-receipts': 'admin',
+            'admin-requests': 'admin',
           };
           goTo(backMap[currentScreen] || 'home');
         });
@@ -1543,6 +1468,13 @@
     if (name === 'select-trip') {
       loadTrips();
       updateFilterButtons();
+    }
+    if (name === 'home') {
+      loadHomeRecentTrips();
+    }
+    if (name === 'admin') {
+      loadAdminDashboard();
+      checkSuperadminAccess();
     }
   }
 
@@ -1666,6 +1598,26 @@
         available_seats: 8,
         fare_price: 25,
         notes: "2 Stops"
+      },
+      {
+        trip_id: "mock-3",
+        origin: "Mexico Station",
+        destination: "Megenagna Hub",
+        departure_time: "09:00 AM",
+        arrival_time: "09:45 AM",
+        available_seats: 12,
+        fare_price: 20,
+        notes: "3 Stops"
+      },
+      {
+        trip_id: "mock-4",
+        origin: "Bole Terminal",
+        destination: "CMC",
+        departure_time: "09:15 AM",
+        arrival_time: "09:50 AM",
+        available_seats: 6,
+        fare_price: 18,
+        notes: "Direct"
       }
     ];
     renderTrips(applyTripFilters(activeTrips));
@@ -2190,6 +2142,176 @@
       if (tg && tg.showAlert) tg.showAlert('Take a screenshot to save your boarding pass.');
       else alert('Take a screenshot to save your boarding pass.');
     }
+  }
+
+  // ══════════════════════════════════════════════════════════════
+  //  HOME — Load Recent Trips from API
+  // ══════════════════════════════════════════════════════════════
+  function loadHomeRecentTrips() {
+    const container = document.getElementById('home-recent-trips');
+    if (!container) return;
+    fetch(`${API_BASE}/users/${userId}/bookings`)
+      .then(res => res.json())
+      .then(data => {
+        const bookings = data.bookings || [];
+        const recent = bookings.slice(0, 3);
+        if (!recent.length) {
+          container.innerHTML = `
+            <button onclick="goTo('select-trip')" class="w-full bg-surface-container-lowest rounded-xl p-4 shadow-[0_2px_8px_rgba(0,54,55,0.04)] border border-surface-variant flex items-center justify-center hover:bg-surface-container-low active:scale-[0.97] transition-all duration-200 trip-card">
+              <div class="flex items-center gap-3">
+                <span class="material-symbols-outlined text-primary">add_circle</span>
+                <span class="text-body-md text-on-surface">Book your first trip</span>
+              </div>
+            </button>`;
+          return;
+        }
+        container.innerHTML = recent.map(b => {
+          const isPaid = b.payment_status === 'paid' || b.payment_status === 'confirmed';
+          const isCancelled = b.booking_status === 'cancelled';
+          const statusIcon = isCancelled ? 'cancel' : isPaid ? 'check_circle' : 'schedule';
+          const statusColor = isCancelled ? 'text-error' : isPaid ? 'text-primary' : 'text-secondary';
+          return `
+            <button onclick="goTo('select-trip')" class="w-full bg-surface-container-lowest rounded-xl p-4 shadow-[0_2px_8px_rgba(0,54,55,0.04)] border border-surface-variant flex items-center justify-between hover:bg-surface-container-low active:scale-[0.97] transition-all duration-200 trip-card">
+              <div class="flex items-center gap-4">
+                <div class="w-12 h-12 rounded-full bg-surface-container flex items-center justify-center shrink-0">
+                  <span class="material-symbols-outlined ${statusColor}">${statusIcon}</span>
+                </div>
+                <div class="text-left">
+                  <p class="text-headline-sm text-on-surface">${b.origin || 'Trip'} → ${b.destination || ''}</p>
+                  <p class="text-body-sm text-outline">${b.departure_date || ''} ${b.departure_time || ''} · ${b.total_amount || 0} ETB</p>
+                </div>
+              </div>
+              <span class="material-symbols-outlined text-secondary">chevron_right</span>
+            </button>`;
+        }).join('');
+      })
+      .catch(() => {
+        container.innerHTML = `
+          <button onclick="goTo('select-trip')" class="w-full bg-surface-container-lowest rounded-xl p-4 shadow-[0_2px_8px_rgba(0,54,55,0.04)] border border-surface-variant flex items-center justify-center hover:bg-surface-container-low active:scale-[0.97] transition-all duration-200 trip-card">
+            <div class="flex items-center gap-3">
+              <span class="material-symbols-outlined text-primary">add_circle</span>
+              <span class="text-body-md text-on-surface">Browse available trips</span>
+            </div>
+          </button>`;
+      });
+  }
+
+  // ══════════════════════════════════════════════════════════════
+  //  ADMIN DASHBOARD — Load Stats
+  // ══════════════════════════════════════════════════════════════
+  function loadAdminDashboard() {
+    fetch(`${API_BASE}/admin/dashboard`)
+      .then(res => res.json())
+      .then(data => {
+        if (!data.success || !data.stats) return;
+        const s = data.stats;
+        document.getElementById('stat-users').textContent = s.total_users || 0;
+        document.getElementById('stat-trips').textContent = s.active_trips || 0;
+        document.getElementById('stat-bookings').textContent = s.total_bookings || 0;
+        document.getElementById('stat-revenue').textContent = (s.total_revenue || 0).toLocaleString();
+
+        // Show superadmin badge count
+        const badge = document.getElementById('admin-requests-badge');
+        if (badge && s.pending_admins > 0) {
+          badge.textContent = `${s.pending_admins} pending request${s.pending_admins > 1 ? 's' : ''}`;
+        } else if (badge) {
+          badge.textContent = 'No pending requests';
+        }
+      })
+      .catch(err => console.warn('Could not load admin dashboard', err));
+  }
+
+  // ══════════════════════════════════════════════════════════════
+  //  ADMIN REQUESTS — Load Pending (superadmin only)
+  // ══════════════════════════════════════════════════════════════
+  function loadAdminRequests() {
+    const container = document.getElementById('admin-requests-list');
+    if (!container) return;
+    container.innerHTML = '<div class="text-center py-8 text-on-surface-variant text-body-sm">Loading...</div>';
+    fetch(`${API_BASE}/admin/pending_admins`)
+      .then(res => res.json())
+      .then(data => {
+        const pending = data.pending || [];
+        if (!pending.length) {
+          container.innerHTML = `
+            <div class="text-center py-12 text-on-surface-variant">
+              <span class="material-symbols-outlined mb-3" style="font-size:48px;">check_circle</span>
+              <p class="text-body-md">No pending admin requests</p>
+              <p class="text-body-sm text-outline mt-1">All caught up!</p>
+            </div>`;
+          return;
+        }
+        container.innerHTML = pending.map(u => `
+          <div class="bg-surface-container-lowest rounded-xl p-4 shadow-sm border border-surface-variant">
+            <div class="flex items-center gap-3 mb-3">
+              <div class="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary">
+                <span class="material-symbols-outlined" style="font-size:20px;">person</span>
+              </div>
+              <div class="flex-1">
+                <p class="text-headline-sm text-on-surface">${u.first_name || ''} ${u.last_name || ''}</p>
+                <p class="text-body-sm text-on-surface-variant">@${u.username || u.telegram_id}</p>
+              </div>
+              <span class="text-label-sm text-secondary bg-secondary/10 px-2 py-1 rounded-full">Pending</span>
+            </div>
+            <div class="h-px bg-surface-variant mb-3"></div>
+            <div class="flex gap-2">
+              <button onclick="approveAdminRequest('${u.telegram_id}')" class="flex-1 bg-primary text-on-primary py-2.5 rounded-xl text-label-md active:scale-[0.98] transition-all">Approve</button>
+              <button onclick="rejectAdminRequest('${u.telegram_id}')" class="flex-1 bg-error-container/30 text-error py-2.5 rounded-xl text-label-md active:scale-[0.98] transition-all">Reject</button>
+            </div>
+          </div>
+        `).join('');
+      })
+      .catch(() => {
+        container.innerHTML = '<div class="text-center py-8 text-error text-body-sm">Failed to load requests. Make sure you have admin access.</div>';
+      });
+  }
+
+  function approveAdminRequest(telegramId) {
+    fetch(`${API_BASE}/users/approve_admin/${telegramId}`, { method: 'POST' })
+      .then(res => res.json())
+      .then(data => {
+        if (data.success) {
+          if (tg && tg.showAlert) tg.showAlert('Admin approved!');
+          else alert('Admin approved!');
+          loadAdminRequests();
+        } else {
+          if (tg && tg.showAlert) tg.showAlert('Failed: ' + (data.detail || 'Error'));
+          else alert('Failed: ' + (data.detail || 'Error'));
+        }
+      })
+      .catch(err => {
+        if (tg && tg.showAlert) tg.showAlert('Failed to approve.');
+        else alert('Failed to approve.');
+        console.error(err);
+      });
+  }
+
+  function rejectAdminRequest(telegramId) {
+    if (tg && tg.showConfirm) {
+      tg.showConfirm('Reject this admin request?', (confirmed) => {
+        if (confirmed) doRejectAdmin(telegramId);
+      });
+    } else {
+      if (confirm('Reject this admin request?')) doRejectAdmin(telegramId);
+    }
+  }
+
+  function doRejectAdmin(telegramId) {
+    fetch(`${API_BASE}/users/${telegramId}/profile`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: 'user' })
+    })
+    .then(res => res.json())
+    .then(() => {
+      if (tg && tg.showAlert) tg.showAlert('Request rejected.');
+      else alert('Request rejected.');
+      loadAdminRequests();
+    })
+    .catch(err => {
+      if (tg && tg.showAlert) tg.showAlert('Failed to reject.');
+      else alert('Failed to reject.');
+    });
   }
 
   // ══════════════════════════════════════════════════════════════

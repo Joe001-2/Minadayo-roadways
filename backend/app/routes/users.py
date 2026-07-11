@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException, status, Depends, Body, Query
 from app.services.user_service import UserService
 from app.models import User, UserResponse
-from app.auth import require_admin, require_superadmin
+from app.auth import require_admin, require_superadmin, get_current_user_role
 
 # `ProfileUpdate` was previously imported directly. In some deployments
 # it may be missing due to sync/branch mismatches; attempt a safe import
@@ -55,6 +55,12 @@ async def get_user_profile(telegram_id: str):
                 "full_name": "",
             })
             UserService.log_activity(telegram_id, "auto_register", "Auto-created profile on first profile access")
+        # Inject effective role from auth system (superadmin is env-derived, not in DB)
+        try:
+            effective_role = await get_current_user_role(telegram_id=telegram_id)
+            profile["role"] = effective_role
+        except Exception:
+            pass
         return {"success": True, "user": profile}
     except HTTPException:
         raise

@@ -34,8 +34,6 @@ async def get_current_user_role(
 
     if not user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
-    if not user:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
 
     if user.get("is_banned", False):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account is banned")
