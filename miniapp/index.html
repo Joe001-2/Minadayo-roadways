@@ -976,6 +976,14 @@
         <span class="material-symbols-outlined" style="font-size:32px;">fact_check</span>
         <span class="text-label-md">Verify Receipts</span>
       </button>
+      <button onclick="goTo('admin-trips'); loadAdminTrips();" class="bg-surface-container text-on-surface rounded-xl p-4 flex flex-col items-center justify-center gap-2 shadow-sm border border-surface-variant active:scale-95 transition-transform">
+        <span class="material-symbols-outlined" style="font-size:32px;">route</span>
+        <span class="text-label-md">Manage Trips</span>
+      </button>
+      <button onclick="goTo('admin-reports')" class="bg-surface-container text-on-surface rounded-xl p-4 flex flex-col items-center justify-center gap-2 shadow-sm border border-surface-variant active:scale-95 transition-transform">
+        <span class="material-symbols-outlined" style="font-size:32px;">download</span>
+        <span class="text-label-md">Reports</span>
+      </button>
     </div>
 
     <!-- Superadmin Only: Admin Requests -->
@@ -1285,6 +1293,71 @@
 <!-- ═══════════════════════════════════════════════════════════
      JAVASCRIPT
 ═══════════════════════════════════════════════════════════════ -->
+<!-- ═══════════════════════════════════════════════════════════
+     SCREEN: ADMIN — MANAGE TRIPS
+═══════════════════════════════════════════════════════════════ -->
+<div id="screen-admin-trips" class="screen bg-background">
+  <header class="flex items-center px-5 py-4 bg-surface sticky top-0 z-10 shadow-sm">
+    <button onclick="goTo('admin')" class="p-2 -ml-2 rounded-full hover:bg-surface-container-low transition-colors duration-200 active:scale-95">
+      <span class="material-symbols-outlined text-on-surface">arrow_back</span>
+    </button>
+    <h1 class="text-headline-md text-on-surface ml-2">Manage Trips</h1>
+  </header>
+  <main class="flex-1 overflow-y-auto no-scrollbar px-5 py-6 pb-28">
+    <div id="admin-trips-list" class="flex flex-col gap-3">
+      <div class="text-center py-8 text-on-surface-variant text-body-sm">Loading trips...</div>
+    </div>
+  </main>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SCREEN: ADMIN — REPORTS & EXPORT
+═══════════════════════════════════════════════════════════════ -->
+<div id="screen-admin-reports" class="screen bg-background">
+  <header class="flex items-center px-5 py-4 bg-surface sticky top-0 z-10 shadow-sm">
+    <button onclick="goTo('admin')" class="p-2 -ml-2 rounded-full hover:bg-surface-container-low transition-colors duration-200 active:scale-95">
+      <span class="material-symbols-outlined text-on-surface">arrow_back</span>
+    </button>
+    <h1 class="text-headline-md text-on-surface ml-2">Reports & Export</h1>
+  </header>
+  <main class="flex-1 overflow-y-auto no-scrollbar px-5 py-6 pb-28">
+    <p class="text-body-md text-on-surface-variant mb-5">Download reports or view activity logs.</p>
+    <div class="flex flex-col gap-3 mb-6">
+      <button onclick="downloadFullReport()" class="bg-primary text-on-primary py-4 rounded-xl text-label-md flex items-center justify-center gap-2 shadow-sm active:scale-[0.98] transition-all">
+        <span class="material-symbols-outlined" style="font-size:20px;">download</span>
+        Download Full XLSX Report
+      </button>
+      <button onclick="loadAdminActivity()" class="bg-surface-container text-on-surface py-4 rounded-xl text-label-md flex items-center justify-center gap-2 shadow-sm border border-surface-variant active:scale-[0.98] transition-all">
+        <span class="material-symbols-outlined" style="font-size:20px;">history</span>
+        View Activity Logs
+      </button>
+    </div>
+    <div id="admin-activity-list" class="flex flex-col gap-2"></div>
+  </main>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SCREEN: ADMIN — USER ACTIVITY LOG
+═══════════════════════════════════════════════════════════════ -->
+<div id="screen-admin-user-activity" class="screen bg-background">
+  <header class="flex items-center px-5 py-4 bg-surface sticky top-0 z-10 shadow-sm">
+    <button onclick="goTo('admin-reports')" class="p-2 -ml-2 rounded-full hover:bg-surface-container-low transition-colors duration-200 active:scale-95">
+      <span class="material-symbols-outlined text-on-surface">arrow_back</span>
+    </button>
+    <h1 class="text-headline-md text-on-surface ml-2">User Activity</h1>
+  </header>
+  <main class="flex-1 overflow-y-auto no-scrollbar px-5 py-6 pb-28">
+    <div id="user-activity-header" class="mb-4"></div>
+    <button id="export-user-btn" class="w-full bg-primary text-on-primary py-3 rounded-xl text-label-md flex items-center justify-center gap-2 shadow-sm active:scale-[0.98] transition-all mb-4">
+      <span class="material-symbols-outlined" style="font-size:18px;">download</span>
+      Export User XLSX
+    </button>
+    <div id="user-activity-log" class="flex flex-col gap-2">
+      <div class="text-center py-8 text-on-surface-variant text-body-sm">Loading...</div>
+    </div>
+  </main>
+</div>
+
 <!-- ═══════════════════════════════════════════════════════════
      DEV: Switch User ID Modal
 ═══════════════════════════════════════════════════════════════ -->
@@ -1653,7 +1726,6 @@
     if (!input || !input.value.trim()) return;
     const enteredId = input.value.trim();
 
-    // Validate with backend that this ID is the superadmin
     fetch(`${API_BASE}/users/dev/validate?telegram_id=${encodeURIComponent(enteredId)}`)
       .then(res => res.json())
       .then(data => {
@@ -1661,7 +1733,6 @@
           userId = enteredId;
           localStorage.setItem('md_dev_userId', userId);
           closeDevIdModal();
-          // Re-check role and reload data
           fetch(`${API_BASE}/users/${userId}/profile`, { headers: authHeaders() })
             .then(res => res.json())
             .then(resp => {
@@ -1683,8 +1754,22 @@
         }
       })
       .catch(() => {
-        if (tg && tg.showAlert) tg.showAlert('Could not validate identity. Try again.');
-        else alert('Could not validate identity. Try again.');
+        // Backend unreachable — allow entry with warning
+        if (tg && tg.showAlert) {
+          tg.showAlert('Could not reach backend. Switching anyway (offline mode).', () => {
+            userId = enteredId;
+            localStorage.setItem('md_dev_userId', userId);
+            closeDevIdModal();
+            applyRoleUI('superadmin');
+          });
+        } else {
+          if (confirm('Could not reach backend. Switch anyway (offline mode)?')) {
+            userId = enteredId;
+            localStorage.setItem('md_dev_userId', userId);
+            closeDevIdModal();
+            applyRoleUI('superadmin');
+          }
+        }
       });
   }
 
@@ -1698,6 +1783,9 @@
     'confirmation': 'screen-confirmation',
     'profile':      'screen-profile',
     'admin':        'screen-admin',
+    'admin-trips':  'screen-admin-trips',
+    'admin-reports':'screen-admin-reports',
+    'admin-user-activity': 'screen-admin-user-activity',
     'notifications':'screen-notifications',
     'wallet':                  'screen-wallet',
     'personal-info':           'screen-personal-info',
@@ -1743,6 +1831,9 @@
             'admin-create-trip': 'admin',
             'admin-verify-receipts': 'admin',
             'admin-requests': 'admin',
+            'admin-trips': 'admin',
+            'admin-reports': 'admin',
+            'admin-user-activity': 'admin-reports',
           };
           goTo(backMap[currentScreen] || 'home');
         });
@@ -2760,6 +2851,173 @@
       if (tg && tg.showAlert) tg.showAlert('Failed to reject.');
       else alert('Failed to reject.');
     });
+  }
+
+  // ══════════════════════════════════════════════════════════════
+  //  ADMIN — Manage Trips
+  // ══════════════════════════════════════════════════════════════
+  function loadAdminTrips() {
+    const container = document.getElementById('admin-trips-list');
+    if (!container) return;
+    container.innerHTML = '<div class="text-center py-8 text-on-surface-variant text-body-sm">Loading trips...</div>';
+    fetch(`${API_BASE}/admin/trips`, { headers: authHeaders() })
+      .then(res => res.json())
+      .then(data => {
+        const trips = data.trips || [];
+        if (!trips.length) {
+          container.innerHTML = '<div class="text-center py-12 text-on-surface-variant"><span class="material-symbols-outlined mb-3" style="font-size:48px;">route</span><p class="text-body-md">No trips found</p></div>';
+          return;
+        }
+        container.innerHTML = trips.map(t => {
+          const statusColor = t.status === 'active' ? 'text-primary bg-primary/10' : t.status === 'expired' ? 'text-outline bg-surface-container' : 'text-error bg-error-container/20';
+          const canCancel = t.status === 'active';
+          return `
+          <div class="bg-surface-container-lowest rounded-xl p-4 shadow-sm border border-surface-variant">
+            <div class="flex items-center justify-between mb-2">
+              <p class="text-headline-sm text-on-surface">${t.origin || '?'} → ${t.destination || '?'}</p>
+              <span class="text-label-sm px-2 py-1 rounded-full ${statusColor}">${t.status || 'unknown'}</span>
+            </div>
+            <p class="text-body-sm text-on-surface-variant mb-1">${t.departure_date || ''} at ${t.departure_time || ''} · ${t.seats_total || 0} seats · ${t.fare_price ? t.fare_price + ' ETB' : 'N/A'}</p>
+            <p class="text-body-sm text-outline mb-3">${t.vehicle_info || ''} ${t.driver_name ? '· ' + t.driver_name : ''}</p>
+            ${canCancel ? `<button onclick="adminCancelTrip('${t.trip_id}')" class="w-full bg-error-container/20 text-error py-2 rounded-xl text-label-md active:scale-[0.98] transition-all">Cancel Trip</button>` : ''}
+          </div>`;
+        }).join('');
+      })
+      .catch(() => {
+        container.innerHTML = '<div class="text-center py-8 text-error text-body-sm">Failed to load trips.</div>';
+      });
+  }
+
+  function adminCancelTrip(tripId) {
+    const doCancel = () => {
+      fetch(`${API_BASE}/admin/trips/${tripId}/cancel`, { method: 'POST', headers: authHeaders() })
+        .then(res => res.json())
+        .then(data => {
+          if (data.success) {
+            if (tg && tg.showAlert) tg.showAlert('Trip cancelled.');
+            else alert('Trip cancelled.');
+            loadAdminTrips();
+          } else {
+            if (tg && tg.showAlert) tg.showAlert('Failed: ' + (data.detail || 'Error'));
+            else alert('Failed: ' + (data.detail || 'Error'));
+          }
+        })
+        .catch(() => {
+          if (tg && tg.showAlert) tg.showAlert('Failed to cancel trip.');
+          else alert('Failed to cancel trip.');
+        });
+    };
+    if (tg && tg.showConfirm) {
+      tg.showConfirm('Cancel this trip? This cannot be undone.', ok => { if (ok) doCancel(); });
+    } else {
+      if (confirm('Cancel this trip? This cannot be undone.')) doCancel();
+    }
+  }
+
+  // ══════════════════════════════════════════════════════════════
+  //  ADMIN — Reports & Export
+  // ══════════════════════════════════════════════════════════════
+  function downloadFullReport() {
+    fetch(`${API_BASE}/admin/reports/activity`, { headers: authHeaders() })
+      .then(res => {
+        if (!res.ok) throw new Error('Failed');
+        return res.blob();
+      })
+      .then(blob => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `minadayo_report.xlsx`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      })
+      .catch(() => {
+        if (tg && tg.showAlert) tg.showAlert('Failed to download report.');
+        else alert('Failed to download report.');
+      });
+  }
+
+  function loadAdminActivity() {
+    const container = document.getElementById('admin-activity-list');
+    if (!container) return;
+    container.innerHTML = '<div class="text-center py-8 text-on-surface-variant text-body-sm">Loading activity...</div>';
+    fetch(`${API_BASE}/admin/activity`, { headers: authHeaders() })
+      .then(res => res.json())
+      .then(data => {
+        const logs = data.logs || [];
+        if (!logs.length) {
+          container.innerHTML = '<div class="text-center py-12 text-on-surface-variant"><p class="text-body-md">No activity yet</p></div>';
+          return;
+        }
+        container.innerHTML = logs.slice(0, 100).map(l => `
+          <div class="bg-surface-container-lowest rounded-xl p-3 shadow-sm border border-surface-variant">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-label-sm text-primary font-semibold">${l.action || 'unknown'}</span>
+              <span class="text-body-sm text-outline">${l.timestamp ? new Date(l.timestamp).toLocaleString() : ''}</span>
+            </div>
+            <p class="text-body-sm text-on-surface-variant">${l.details || ''}</p>
+            <button onclick="openUserActivity('${l.user_telegram_id || ''}')" class="text-body-sm text-primary mt-1 underline">View user: ${l.user_telegram_id || '?'}</button>
+          </div>
+        `).join('');
+      })
+      .catch(() => {
+        container.innerHTML = '<div class="text-center py-8 text-error text-body-sm">Failed to load activity.</div>';
+      });
+  }
+
+  function openUserActivity(telegramId) {
+    goTo('admin-user-activity');
+    const header = document.getElementById('user-activity-header');
+    const logContainer = document.getElementById('user-activity-log');
+    if (header) header.innerHTML = `<p class="text-headline-sm text-on-surface mb-1">Activity for <span class="text-primary">${telegramId}</span></p>`;
+    if (logContainer) logContainer.innerHTML = '<div class="text-center py-8 text-on-surface-variant text-body-sm">Loading...</div>';
+
+    const exportBtn = document.getElementById('export-user-btn');
+    if (exportBtn) exportBtn.onclick = () => {
+      fetch(`${API_BASE}/admin/users/${telegramId}/export`, { headers: authHeaders() })
+        .then(res => {
+          if (!res.ok) throw new Error('Failed');
+          return res.blob();
+        })
+        .then(blob => {
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `user_${telegramId}.xlsx`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        })
+        .catch(() => {
+          if (tg && tg.showAlert) tg.showAlert('Failed to export user data.');
+          else alert('Failed to export user data.');
+        });
+    };
+
+    fetch(`${API_BASE}/admin/users/${telegramId}/activity`, { headers: authHeaders() })
+      .then(res => res.json())
+      .then(data => {
+        const logs = data.logs || [];
+        if (!logs.length) {
+          if (logContainer) logContainer.innerHTML = '<div class="text-center py-8 text-on-surface-variant text-body-sm">No activity found for this user.</div>';
+          return;
+        }
+        if (logContainer) logContainer.innerHTML = logs.map(l => `
+          <div class="bg-surface-container-lowest rounded-xl p-3 shadow-sm border border-surface-variant">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-label-sm text-primary font-semibold">${l.action || ''}</span>
+              <span class="text-body-sm text-outline">${l.timestamp ? new Date(l.timestamp).toLocaleString() : ''}</span>
+            </div>
+            <p class="text-body-sm text-on-surface-variant">${l.details || ''}</p>
+          </div>
+        `).join('');
+      })
+      .catch(() => {
+        if (logContainer) logContainer.innerHTML = '<div class="text-center py-8 text-error text-body-sm">Failed to load activity.</div>';
+      });
   }
 
   // ══════════════════════════════════════════════════════════════

@@ -3,6 +3,7 @@ from fastapi.responses import StreamingResponse
 from app.auth import require_admin, require_superadmin
 from app.firebase_db import get_db
 from app.services.user_service import UserService
+from app.services.booking_service import BookingService
 import io
 import openpyxl
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
@@ -232,11 +233,16 @@ async def list_all_bookings(admin_id: str = Depends(require_admin)):
 async def admin_dashboard(admin_id: str = Depends(require_admin)):
     """Get admin dashboard summary stats"""
     try:
+        from app.services.trip_service import expire_past_trips
+        expire_past_trips()
+
         users = UserService.get_all_users()
         trips = get_db().child("trips").get().val() or {}
         bookings = get_db().child("bookings").get().val() or {}
 
         active_trips = [t for t in trips.values() if t.get("status") == "active"]
+        expired_trips = [t for t in trips.values() if t.get("status") == "expired"]
+        cancelled_trips = [t for t in trips.values() if t.get("status") == "cancelled"]
         total_revenue = sum(b.get("total_amount", 0) for b in bookings.values() if b.get("payment_status") == "confirmed")
         banned_count = sum(1 for u in users if u.get("is_banned"))
         pending_admins = sum(1 for u in users if u.get("role") == "admin_pending")
@@ -248,6 +254,8 @@ async def admin_dashboard(admin_id: str = Depends(require_admin)):
                 "total_users": len(users),
                 "total_trips": len(trips),
                 "active_trips": len(active_trips),
+                "expired_trips": len(expired_trips),
+                "cancelled_trips": len(cancelled_trips),
                 "total_bookings": len(bookings),
                 "total_revenue": total_revenue,
                 "banned_users": banned_count,
@@ -255,5 +263,163 @@ async def admin_dashboard(admin_id: str = Depends(require_admin)):
                 "pending_fayda": pending_fayda,
             }
         }
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
+
+@router.get("/trips")
+async def list_all_trips(admin_id: str = Depends(require_admin)):
+    """List all trips for admin management"""
+    try:
+        from app.services.trip_service import expire_past_trips
+        expire_past_trips()
+        trips = get_db().child("trips").get().val() or {}
+        result = list(trips.values())
+        result.sort(key=lambda x: x.get("created_at", ""), reverse=True)
+        return {"success": True, "trips": result, "count": len(result)}
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
+
+@router.post("/trips/{trip_id}/cancel")
+async def admin_cancel_trip(trip_id: str, admin_id: str = Depends(require_admin)):
+    """Admin cancels a trip and logs the action"""
+    try:
+        trip = get_db().child("trips").child(trip_id).get().val()
+        if not trip:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Trip not found")
+        get_db().child("trips").child(trip_id).update({"status": "cancelled", "cancelled_at": datetime.now().isoformat(), "cancelled_by": admin_id})
+        UserService.log_activity(admin_id, "trip_cancelled", f"Cancelled trip {trip_id}: {trip.get('origin', '')} → {trip.get('destination', '')}")
+        return {"success": True, "message": "Trip cancelled"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
+
+@router.get("/users/{telegram_id}/activity")
+async def get_user_activity(telegram_id: str, admin_id: str = Depends(require_admin)):
+    """Get activity logs for a specific user"""
+    try:
+        logs = get_db().child("activity_logs").get().val() or {}
+        user_logs = [l for l in logs.values() if l.get("user_telegram_id") == telegram_id]
+        user_logs.sort(key=lambda x: x.get("timestamp", ""), reverse=True)
+        return {"success": True, "logs": user_logs, "count": len(user_logs)}
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
+
+@router.get("/activity")
+async def list_all_activity(admin_id: str = Depends(require_admin)):
+    """Get all activity logs"""
+    try:
+        logs = get_db().child("activity_logs").get().val() or {}
+        all_logs = list(logs.values())
+        all_logs.sort(key=lambda x: x.get("timestamp", ""), reverse=True)
+        return {"success": True, "logs": all_logs, "count": len(all_logs)}
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
+
+@router.get("/users/{telegram_id}/export")
+async def export_user_data(telegram_id: str, admin_id: str = Depends(require_admin)):
+    """Export a single user's data + activity logs as XLSX"""
+    try:
+        user = UserService.get_user_profile(telegram_id)
+        if not user:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+
+        wb = openpyxl.Workbook()
+        header_font = Font(bold=True, color="FFFFFF", size=11)
+        header_fill = PatternFill(start_color="003637", end_color="003637", fill_type="solid")
+        thin_border = Border(
+            left=Side(style="thin"), right=Side(style="thin"),
+            top=Side(style="thin"), bottom=Side(style="thin"),
+        )
+
+        # Sheet 1: User Profile
+        ws_profile = wb.active
+        ws_profile.title = "Profile"
+        profile_fields = [
+            "Telegram ID", "First Name", "Last Name", "Username", "Phone",
+            "Full Name", "Role", "Rides Completed", "Rating",
+            "FAYDA Verified", "Banned", "Member Since"
+        ]
+        profile_values = [
+            user.get("telegram_id", ""), user.get("first_name", ""),
+            user.get("last_name", ""), user.get("username", ""),
+            user.get("phone_number", ""), user.get("full_name", ""),
+            user.get("role", "user"), user.get("rides_completed", 0),
+            user.get("rating", 0), str(user.get("fayda_verified", False)),
+            str(user.get("is_banned", False)), user.get("created_at", ""),
+        ]
+        for col, h in enumerate(profile_fields, 1):
+            cell = ws_profile.cell(row=1, column=col, value=h)
+            cell.font = header_font
+            cell.fill = header_fill
+            cell.border = thin_border
+        for col, v in enumerate(profile_values, 1):
+            cell = ws_profile.cell(row=2, column=col, value=v)
+            cell.border = thin_border
+        for col in range(1, len(profile_fields) + 1):
+            ws_profile.column_dimensions[openpyxl.utils.get_column_letter(col)].width = 20
+
+        # Sheet 2: Bookings
+        ws_bookings = wb.create_sheet(title="Bookings")
+        booking_headers = ["Booking ID", "Trip ID", "Origin", "Destination", "Date", "Time", "Seats", "Amount", "Payment", "Status", "Booked At"]
+        for col, h in enumerate(booking_headers, 1):
+            cell = ws_bookings.cell(row=1, column=col, value=h)
+            cell.font = header_font
+            cell.fill = header_fill
+            cell.border = thin_border
+
+        bookings = BookingService.get_user_bookings(telegram_id)
+        trips_data = get_db().child("trips").get().val() or {}
+        for row_idx, b in enumerate(bookings, 2):
+            trip = trips_data.get(b.get("trip_id", ""), {})
+            row = [
+                b.get("booking_id", ""), b.get("trip_id", ""),
+                trip.get("origin", ""), trip.get("destination", ""),
+                trip.get("departure_date", ""), trip.get("departure_time", ""),
+                b.get("seats_booked", 0), b.get("total_amount", 0),
+                b.get("payment_method", ""), b.get("payment_status", ""),
+                b.get("created_at", ""),
+            ]
+            for col_idx, v in enumerate(row, 1):
+                ws_bookings.cell(row=row_idx, column=col_idx, value=v).border = thin_border
+        for col in range(1, len(booking_headers) + 1):
+            ws_bookings.column_dimensions[openpyxl.utils.get_column_letter(col)].width = 20
+
+        # Sheet 3: Activity Logs
+        ws_activity = wb.create_sheet(title="Activity")
+        activity_headers = ["Timestamp", "Action", "Details"]
+        for col, h in enumerate(activity_headers, 1):
+            cell = ws_activity.cell(row=1, column=col, value=h)
+            cell.font = header_font
+            cell.fill = header_fill
+            cell.border = thin_border
+
+        logs = get_db().child("activity_logs").get().val() or {}
+        user_logs = [l for l in logs.values() if l.get("user_telegram_id") == telegram_id]
+        user_logs.sort(key=lambda x: x.get("timestamp", ""), reverse=True)
+        for row_idx, log in enumerate(user_logs, 2):
+            ws_activity.cell(row=row_idx, column=1, value=log.get("timestamp", "")).border = thin_border
+            ws_activity.cell(row=row_idx, column=2, value=log.get("action", "")).border = thin_border
+            ws_activity.cell(row=row_idx, column=3, value=log.get("details", "")).border = thin_border
+        for col in range(1, 4):
+            ws_activity.column_dimensions[openpyxl.utils.get_column_letter(col)].width = 40
+
+        buffer = io.BytesIO()
+        wb.save(buffer)
+        buffer.seek(0)
+
+        filename = f"user_{telegram_id}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx"
+        return StreamingResponse(
+            buffer,
+            media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            headers={"Content-Disposition": f"attachment; filename={filename}"},
+        )
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))

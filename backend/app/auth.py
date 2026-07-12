@@ -1,11 +1,9 @@
 from fastapi import HTTPException, Header, status
 from app.firebase_db import get_user
-import os
+from app.config import settings
 from typing import Optional
 
-# For bootstrapping, you can set an environment variable for the initial superadmin
-# This can be either a numeric Telegram ID or a Telegram username such as @truth_0314.
-SUPERADMIN_TELEGRAM_ID = os.getenv("SUPERADMIN_TELEGRAM_ID", "123456789").strip()
+SUPERADMIN_TELEGRAM_ID = settings.SUPERADMIN_TELEGRAM_ID.strip()
 
 
 def _is_superadmin_identity(telegram_id: str, user: dict | None):

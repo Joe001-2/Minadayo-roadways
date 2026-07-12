@@ -108,6 +108,14 @@ async def telebirr_callback(data: dict):
 async def startup_event():
     logger.info(f"Starting {settings.APP_NAME} v{settings.APP_VERSION}...")
     logger.info(f"Prefix: {settings.API_PREFIX}")
+    # Auto-expire past trips on startup
+    try:
+        from app.services.trip_service import expire_past_trips
+        count = expire_past_trips()
+        if count:
+            logger.info(f"Auto-expired {count} past trip(s).")
+    except Exception as e:
+        logger.warning(f"Trip expiration check failed: {e}")
 
 @app.on_event("shutdown")
 async def shutdown_event():

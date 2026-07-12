@@ -7,6 +7,41 @@ from app.firebase_db import (
 from app.models import TripCreate
 
 
+def _parse_departure_datetime(departure_date: str, departure_time: str) -> datetime | None:
+    """Try to parse departure_date + departure_time into a datetime."""
+    if not departure_date or not departure_time:
+        return None
+    for fmt in ("%Y-%m-%d %I:%M %p", "%Y-%m-%d %H:%M", "%Y-%m-%d"):
+        try:
+            combined = f"{departure_date} {departure_time}"
+            return datetime.strptime(combined, fmt)
+        except ValueError:
+            continue
+    try:
+        return datetime.strptime(departure_date, "%Y-%m-%d")
+    except ValueError:
+        return None
+
+
+def expire_past_trips():
+    """Mark all active trips whose departure time has passed as 'expired'."""
+    all_trips = get_db().child("trips").get().val()
+    if not all_trips:
+        return 0
+    now = datetime.now()
+    expired_count = 0
+    for trip_id, trip in all_trips.items():
+        if trip.get("status") != "active":
+            continue
+        dep_dt = _parse_departure_datetime(
+            trip.get("departure_date", ""), trip.get("departure_time", "")
+        )
+        if dep_dt and now > dep_dt:
+            update_trip(trip_id, {"status": "expired", "expired_at": now.isoformat()})
+            expired_count += 1
+    return expired_count
+
+
 class TripService:
 
     @staticmethod
@@ -47,6 +82,7 @@ class TripService:
 
     @staticmethod
     def get_all_active_trips() -> list:
+        expire_past_trips()
         return query_active_trips()
 
     @staticmethod

@@ -1,6 +1,7 @@
 from fastapi import APIRouter, HTTPException, status
 from app.services.booking_service import BookingService
 from app.services.telebirr_payment import TelebirrPaymentService
+from app.services.user_service import UserService
 from app.models import BookingCreate, TeleBirrPayRequest
 
 router = APIRouter(prefix="/bookings", tags=["Bookings"])
@@ -17,6 +18,7 @@ async def create_booking(user_telegram_id: str, booking_data: BookingCreate):
         result = BookingService.create_booking(user_telegram_id, data)
         if not result["success"]:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=result.get("error", "Booking failed"))
+        UserService.log_activity(user_telegram_id, "booking_created", f"Booked trip {booking_data.trip_id}, {booking_data.seats_booked} seat(s)")
         return {"success": True, "booking": result["booking"]}
     except HTTPException:
         raise
@@ -73,7 +75,25 @@ async def cancel_booking(booking_id: str, user_telegram_id: str):
         result = BookingService.cancel_booking(booking_id, user_telegram_id)
         if not result["success"]:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=result.get("error"))
+        UserService.log_activity(user_telegram_id, "booking_cancelled", f"Cancelled booking {booking_id}")
         return {"success": True, "message": result["message"]}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
+
+@router.post("/{booking_id}/verify")
+async def verify_booking_payment(booking_id: str, admin_id: str):
+    try:
+        from app.auth import require_admin
+        booking = BookingService.get_booking(booking_id)
+        if not booking:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Booking not found")
+        from app.firebase_db import get_db
+        get_db().child("bookings").child(booking_id).update({"payment_status": "confirmed", "verified_by": admin_id})
+        UserService.log_activity(admin_id, "booking_verified", f"Verified booking {booking_id} for user {booking.get('user_telegram_id', 'unknown')}")
+        return {"success": True, "message": "Booking verified"}
     except HTTPException:
         raise
     except Exception as e:

@@ -139,6 +139,7 @@ async def verify_fayda_id(telegram_id: str, admin_id: str = Depends(require_admi
         success = UserService.verify_fayda(telegram_id)
         if not success:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+        UserService.log_activity(admin_id, "fayda_verified", f"Verified FAYDA ID for user {telegram_id}")
         return {"success": True, "message": "FAYDA ID verified"}
     except HTTPException:
         raise
