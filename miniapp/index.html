@@ -397,8 +397,141 @@
 </div>
 
 <!-- ═══════════════════════════════════════════════════════════
+     SCREEN: TRIP DETAIL
+═══════════════════════════════════════════════════════════════ -->
+<div id="screen-trip-detail" class="screen bg-background">
+  <header class="bg-surface sticky top-0 z-40 shadow-sm transition-colors duration-200">
+    <div class="flex items-center px-5 py-4">
+      <button onclick="goTo('select-trip')" class="p-2 -ml-2 rounded-full hover:bg-surface-container-low transition-colors duration-200 active:scale-95">
+        <span class="material-symbols-outlined text-on-surface">arrow_back</span>
+      </button>
+      <h1 class="text-headline-md text-on-surface ml-2">Trip Details</h1>
+    </div>
+  </header>
+
+  <main class="flex-1 overflow-y-auto no-scrollbar pb-28 px-5 pt-6">
+
+    <!-- Route Hero -->
+    <section class="bg-primary rounded-2xl p-6 mb-6 relative overflow-hidden shadow-[0_8px_24px_rgba(0,54,55,0.15)] animate-fade-in">
+      <div class="absolute inset-0 opacity-10" style="background-image: radial-gradient(circle at 2px 2px, white 1px, transparent 0); background-size: 20px 20px;"></div>
+      <div class="absolute -top-10 -right-10 w-40 h-40 bg-white/5 rounded-full blur-xl"></div>
+      <div class="relative z-10">
+        <div class="flex justify-between items-center mb-3">
+          <span class="text-label-md uppercase tracking-widest text-inverse-primary">From</span>
+          <span class="text-label-md uppercase tracking-widest text-inverse-primary">To</span>
+        </div>
+        <div class="flex justify-between items-center">
+          <h2 id="td-origin" class="text-headline-md font-bold text-on-primary">Bole Terminal</h2>
+          <div class="flex-grow flex items-center justify-center px-4 relative h-6">
+            <div class="absolute w-full h-[2px] bg-inverse-primary/30 rounded-full"></div>
+            <div class="absolute w-1/2 h-[2px] bg-inverse-primary/80 rounded-full left-0"></div>
+            <div class="bg-primary p-1.5 rounded-full border-2 border-inverse-primary relative z-10">
+              <span class="material-symbols-outlined fill text-inverse-primary" style="font-size:16px;">directions_bus</span>
+            </div>
+          </div>
+          <h2 id="td-destination" class="text-headline-md font-bold text-on-primary">Piazza Hub</h2>
+        </div>
+        <div id="td-notes-badge" class="mt-4 inline-flex items-center gap-1 bg-white/15 text-on-primary px-3 py-1 rounded-full text-label-md">
+          <span class="material-symbols-outlined" style="font-size:14px;">bolt</span>
+          <span id="td-notes-badge-text">Express Route</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Trip Info Cards -->
+    <section class="grid grid-cols-2 gap-3 mb-6 animate-fade-in stagger-1">
+      <div class="bg-surface-container-lowest rounded-xl p-4 shadow-sm border border-surface-variant text-center">
+        <span class="material-symbols-outlined text-primary mb-1" style="font-size:28px;">schedule</span>
+        <p id="td-departure" class="text-headline-sm text-on-surface font-bold">08:30 AM</p>
+        <p class="text-label-sm text-on-surface-variant">Departure</p>
+      </div>
+      <div class="bg-surface-container-lowest rounded-xl p-4 shadow-sm border border-surface-variant text-center">
+        <span class="material-symbols-outlined text-secondary mb-1" style="font-size:28px;">flag</span>
+        <p id="td-arrival" class="text-headline-sm text-on-surface font-bold">09:05 AM</p>
+        <p class="text-label-sm text-on-surface-variant">Arrival</p>
+      </div>
+      <div class="bg-surface-container-lowest rounded-xl p-4 shadow-sm border border-surface-variant text-center">
+        <span class="material-symbols-outlined text-primary mb-1" style="font-size:28px;">calendar_today</span>
+        <p id="td-date" class="text-headline-sm text-on-surface font-bold">Jul 6, 2026</p>
+        <p class="text-label-sm text-on-surface-variant">Date</p>
+      </div>
+      <div class="bg-surface-container-lowest rounded-xl p-4 shadow-sm border border-surface-variant text-center">
+        <span class="material-symbols-outlined text-secondary mb-1" style="font-size:28px;">airline_seat_recline_normal</span>
+        <p id="td-seats" class="text-headline-sm text-on-surface font-bold">2 left</p>
+        <p class="text-label-sm text-on-surface-variant">Available Seats</p>
+      </div>
+    </section>
+
+    <!-- Vehicle & Driver -->
+    <section class="bg-surface-container-lowest rounded-xl shadow-sm border border-surface-variant p-5 mb-6 animate-fade-in stagger-2">
+      <h3 class="text-label-md text-on-surface-variant uppercase tracking-wider mb-3">Vehicle & Driver</h3>
+      <div class="flex items-center gap-4">
+        <div class="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-primary" style="font-size:28px;">directions_bus</span>
+        </div>
+        <div class="flex-1 min-w-0">
+          <p id="td-vehicle" class="text-headline-sm text-on-surface font-semibold">Toyota Hiace (Minibus)</p>
+          <div class="flex items-center gap-2 mt-1">
+            <span class="material-symbols-outlined text-on-surface-variant" style="font-size:16px;">person</span>
+            <p id="td-driver-name" class="text-body-sm text-on-surface-variant">Abebe Kebede</p>
+          </div>
+          <div class="flex items-center gap-2 mt-0.5">
+            <span class="material-symbols-outlined text-on-surface-variant" style="font-size:16px;">phone</span>
+            <p id="td-driver-phone" class="text-body-sm text-on-surface-variant">+251911122233</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Price Summary -->
+    <section class="bg-surface-container-lowest rounded-xl shadow-sm border border-surface-variant p-5 mb-6 animate-fade-in stagger-3">
+      <h3 class="text-label-md text-on-surface-variant uppercase tracking-wider mb-3">Price Summary</h3>
+      <div class="flex justify-between items-center">
+        <span class="text-body-md text-on-surface">Fare per seat</span>
+        <span id="td-fare" class="text-headline-sm text-primary font-bold">35 ETB</span>
+      </div>
+      <div class="h-px bg-surface-variant my-3"></div>
+      <div class="flex justify-between items-center">
+        <span class="text-body-md text-on-surface font-semibold">Total (1 seat)</span>
+        <span id="td-total" class="text-headline-md text-secondary font-bold">35 ETB</span>
+      </div>
+    </section>
+
+    <!-- Notes -->
+    <section id="td-notes-section" class="bg-surface-container rounded-xl p-4 mb-6 animate-fade-in stagger-4 hidden">
+      <div class="flex items-start gap-3">
+        <span class="material-symbols-outlined text-on-surface-variant mt-0.5" style="font-size:20px;">info</span>
+        <div>
+          <p class="text-label-md text-on-surface-variant uppercase tracking-wider mb-1">Driver Notes</p>
+          <p id="td-notes-text" class="text-body-sm text-on-surface">Express Route, Non-stop</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Fixed Bottom Action Bar -->
+  <div class="fixed bottom-0 w-full bg-surface border-t border-surface-variant px-5 pt-4 pb-8 z-20" style="box-shadow: 0 -8px 24px rgba(0,54,55,0.06);">
+    <div class="flex justify-between items-end mb-4 px-2">
+      <div>
+        <p class="text-label-md text-on-surface-variant mb-1">Trip Fare</p>
+        <p id="td-bottom-price" class="text-headline-lg-mobile text-primary font-bold">35 ETB</p>
+      </div>
+      <div class="text-right">
+        <p id="td-seats-left-label" class="text-label-md text-on-surface-variant">2 seats left</p>
+        <p id="td-urgency-label" class="text-body-sm text-secondary font-semibold">Filling fast</p>
+      </div>
+    </div>
+    <button onclick="proceedToSeatSelection()" class="w-full bg-secondary text-on-secondary text-headline-sm py-4 rounded-xl shadow-[0_4px_16px_rgba(140,79,16,0.2)] transition-all duration-200 active:scale-[0.95] flex justify-center items-center gap-2">
+      Select Seat
+      <span class="material-symbols-outlined">arrow_forward</span>
+    </button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
      SCREEN 4: SELECT SEAT
-══════════════════════════════════════════════════════════════ -->
+═══════════════════════════════════════════════════════════════ -->
 <div id="screen-select-seat" class="screen bg-surface pb-36">
   <!-- Sub-page Header -->
   <header class="flex items-center px-5 py-4 bg-surface sticky top-0 z-10 shadow-sm shadow-[0_4px_12px_rgba(0,54,55,0.03)]">
@@ -738,6 +871,13 @@
       <button onclick="logOut()" class="w-full bg-error-container/20 text-error text-label-md py-4 rounded-xl flex items-center justify-center gap-2 hover:bg-error-container/40 active:scale-[0.98] transition-all border border-error/20">
         <span class="material-symbols-outlined">logout</span>
         Log Out
+      </button>
+    </div>
+
+    <!-- Dev Mode: Switch User ID -->
+    <div class="mt-4 text-center">
+      <button onclick="openDevIdModal()" class="text-label-sm text-outline hover:text-on-surface-variant transition-colors py-2 px-4 rounded-lg">
+        Dev: Switch User ID
       </button>
     </div>
 
@@ -1145,6 +1285,52 @@
 <!-- ═══════════════════════════════════════════════════════════
      JAVASCRIPT
 ═══════════════════════════════════════════════════════════════ -->
+<!-- ═══════════════════════════════════════════════════════════
+     DEV: Switch User ID Modal
+═══════════════════════════════════════════════════════════════ -->
+<div id="dev-id-modal" class="hidden fixed inset-0 z-[100] flex items-end justify-center bg-black/40 backdrop-blur-sm" onclick="if(event.target===this)closeDevIdModal()">
+  <div class="bg-surface-container-lowest w-full max-w-md rounded-t-3xl p-6 pb-10 animate-slide-up shadow-[-8px_-4px_24px_rgba(0,0,0,0.1)]">
+    <div class="w-10 h-1 bg-outline-variant rounded-full mx-auto mb-5"></div>
+    <h3 class="text-headline-sm text-on-surface font-bold mb-1">Switch User ID (Dev)</h3>
+    <p class="text-body-sm text-on-surface-variant mb-4">Enter your Telegram ID or username to test role-based access.</p>
+    <input id="dev-id-input" type="text" placeholder="e.g. @truth_0314 or 123456789"
+      class="w-full bg-surface-container-low border border-surface-variant rounded-xl py-3 px-4 text-body-md text-on-background focus:outline-none focus:ring-2 focus:ring-primary transition-all mb-4" />
+    <div class="flex gap-3">
+      <button onclick="closeDevIdModal()" class="flex-1 bg-surface-container text-on-surface-variant py-3 rounded-xl text-label-md active:scale-[0.98] transition-all">Cancel</button>
+      <button onclick="saveDevId()" class="flex-1 bg-primary text-on-primary py-3 rounded-xl text-label-md active:scale-[0.98] transition-all">Save & Reload</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     PAYMENT METHOD SLIDE-UP PANEL
+═══════════════════════════════════════════════════════════════ -->
+<div id="payment-panel" class="hidden fixed inset-0 z-[90] flex items-end justify-center bg-black/40 backdrop-blur-sm" onclick="if(event.target===this)closePaymentPanel()">
+  <div class="bg-surface-container-lowest w-full max-w-md rounded-t-3xl p-6 pb-10 animate-slide-up shadow-[-8px_-4px_24px_rgba(0,0,0,0.1)]">
+    <div class="w-10 h-1 bg-outline-variant rounded-full mx-auto mb-5"></div>
+    <h3 class="text-headline-sm text-on-surface font-bold mb-1">Choose Payment Method</h3>
+    <p class="text-body-sm text-on-surface-variant mb-5">Select how you'd like to pay for this trip.</p>
+
+    <div id="payment-methods-list" class="flex flex-col gap-3 mb-5">
+      <div class="text-center py-6 text-on-surface-variant text-body-sm">Loading payment methods...</div>
+    </div>
+
+    <div id="payment-phone-section" class="hidden mb-5">
+      <label class="text-label-md text-on-surface-variant uppercase tracking-wider mb-1 block">TeleBirr Phone Number</label>
+      <input id="payment-phone-input" type="tel" placeholder="09XXXXXXXX"
+        class="w-full bg-surface-container-low border border-surface-variant rounded-xl py-3 px-4 text-body-md text-on-background focus:outline-none focus:ring-2 focus:ring-primary transition-all" />
+    </div>
+
+    <div class="flex gap-3">
+      <button onclick="closePaymentPanel()" class="flex-1 bg-surface-container text-on-surface-variant py-3.5 rounded-xl text-label-md active:scale-[0.98] transition-all">Cancel</button>
+      <button onclick="submitBookingWithPayment()" id="pay-confirm-btn" class="flex-[2] bg-secondary text-on-secondary py-3.5 rounded-xl text-label-md active:scale-[0.98] transition-all shadow-[0_4px_16px_rgba(140,79,16,0.2)] flex items-center justify-center gap-2">
+        Confirm & Pay
+        <span class="material-symbols-outlined" style="font-size:18px;">arrow_forward</span>
+      </button>
+    </div>
+  </div>
+</div>
+
 <script>
   // ── API Configuration ──────────────────────────────────────
   const API_BASE = window.location.origin.includes('localhost') || window.location.origin.includes('127.0.0.1')
@@ -1156,7 +1342,7 @@
   let selectedSeatNum = '07';
   let selectedFilter = 'all';
   let searchQuery = '';
-  let userId = '123456789';
+  let userId = localStorage.getItem('md_dev_userId') || '123456789';
   const savedLocations = {
     home: { origin: 'Bole Terminal', destination: 'Piazza Hub', eta: '25 mins' },
     work: { origin: 'Bole Terminal', destination: 'CMC', eta: '45 mins' }
@@ -1331,11 +1517,10 @@
         .then(resp => {
           const data = resp.user || resp;
           userRole = data.role || 'user';
-          if (data && (data.role === 'admin' || data.role === 'superadmin')) {
-            const adminBtn = document.getElementById('admin-dashboard-btn');
-            if (adminBtn) adminBtn.style.display = 'flex';
-            const superBtn = document.getElementById('superadmin-approval-btn');
-            if (superBtn) superBtn.style.display = (data.role === 'superadmin') ? 'flex' : 'none';
+          applyRoleUI(data.role);
+          if (data.role === 'superadmin') {
+            const reqBtn = document.getElementById('request-admin-btn');
+            if (reqBtn) reqBtn.style.display = 'none';
           }
 
           if (data?.home_location) {
@@ -1392,18 +1577,49 @@
 
   let userRole = 'user';
 
+  function applyRoleUI(role) {
+    userRole = role || 'user';
+    const isAdmin = (userRole === 'admin' || userRole === 'superadmin');
+    const isSuper = (userRole === 'superadmin');
+    const adminBtn = document.getElementById('admin-dashboard-btn');
+    if (adminBtn) adminBtn.style.display = isAdmin ? 'flex' : 'none';
+    const superBtn = document.getElementById('superadmin-approval-btn');
+    if (superBtn) superBtn.style.display = isSuper ? 'flex' : 'none';
+    const reqBtn = document.getElementById('request-admin-btn');
+    if (reqBtn) reqBtn.style.display = (isAdmin || isSuper) ? 'none' : 'flex';
+  }
+
   function checkSuperadminAccess() {
     fetch(`${API_BASE}/users/${userId}/profile`)
       .then(res => res.json())
       .then(resp => {
         const u = resp.user || resp;
-        userRole = u.role || 'user';
-        const btn = document.getElementById('superadmin-approval-btn');
-        if (btn) {
-          btn.style.display = (userRole === 'admin' || userRole === 'superadmin') ? 'flex' : 'none';
-        }
+        applyRoleUI(u.role);
       })
       .catch(() => {});
+  }
+
+  function openDevIdModal() {
+    const modal = document.getElementById('dev-id-modal');
+    const input = document.getElementById('dev-id-input');
+    if (modal) modal.classList.remove('hidden');
+    if (input) input.value = userId;
+  }
+
+  function closeDevIdModal() {
+    const modal = document.getElementById('dev-id-modal');
+    if (modal) modal.classList.add('hidden');
+  }
+
+  function saveDevId() {
+    const input = document.getElementById('dev-id-input');
+    if (input && input.value.trim()) {
+      userId = input.value.trim();
+      localStorage.setItem('md_dev_userId', userId);
+      closeDevIdModal();
+      checkSuperadminAccess();
+      loadHomeRecentTrips();
+    }
   }
 
   // ── Screen navigation ──────────────────────────────────────
@@ -1411,6 +1627,7 @@
     'splash':       'screen-splash',
     'home':         'screen-home',
     'select-trip':  'screen-select-trip',
+    'trip-detail':  'screen-trip-detail',
     'select-seat':  'screen-select-seat',
     'confirmation': 'screen-confirmation',
     'profile':      'screen-profile',
@@ -1446,7 +1663,8 @@
         tg.BackButton.onClick(() => {
           const backMap = {
             'select-trip': 'home',
-            'select-seat': 'select-trip',
+            'trip-detail': 'select-trip',
+            'select-seat': 'trip-detail',
             'confirmation': 'home',
             'profile': 'home',
             'admin': 'profile',
@@ -1627,9 +1845,53 @@
   function selectTrip(trip) {
     selectedTrip = trip;
     selectedSeatNum = '07';
+    populateTripDetail(trip);
+    goTo('trip-detail');
+  }
+
+  function populateTripDetail(trip) {
+    if (!trip) return;
+    const $ = id => document.getElementById(id);
+    $('td-origin').textContent = trip.origin || '—';
+    $('td-destination').textContent = trip.destination || '—';
+    $('td-departure').textContent = trip.departure_time || '—';
+    $('td-arrival').textContent = trip.arrival_time || 'TBD';
+    $('td-date').textContent = trip.departure_date || new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    $('td-seats').textContent = `${trip.available_seats || 0} left`;
+    $('td-vehicle').textContent = trip.vehicle_info || 'Minibus';
+    $('td-driver-name').textContent = trip.driver_name || 'Assigned Driver';
+    $('td-driver-phone').textContent = trip.driver_phone || '—';
+    $('td-fare').textContent = `${trip.fare_price || 0} ETB`;
+    $('td-total').textContent = `${trip.fare_price || 0} ETB`;
+    $('td-bottom-price').textContent = `${trip.fare_price || 0} ETB`;
+    $('td-seats-left-label').textContent = `${trip.available_seats || 0} seats left`;
+    const seats = trip.available_seats || 0;
+    const urgencyEl = $('td-urgency-label');
+    if (seats <= 3) { urgencyEl.textContent = 'Filling fast'; urgencyEl.className = 'text-body-sm text-error font-semibold'; }
+    else if (seats <= 6) { urgencyEl.textContent = 'Selling fast'; urgencyEl.className = 'text-body-sm text-secondary font-semibold'; }
+    else { urgencyEl.textContent = 'Seats available'; urgencyEl.className = 'text-body-sm text-primary font-semibold'; }
+    const notesBadge = $('td-notes-badge');
+    const notesBadgeText = $('td-notes-badge-text');
+    if (trip.notes) {
+      notesBadgeText.textContent = trip.notes;
+      notesBadge.style.display = 'inline-flex';
+    } else {
+      notesBadge.style.display = 'none';
+    }
+    const notesSection = $('td-notes-section');
+    const notesText = $('td-notes-text');
+    if (trip.notes) {
+      notesText.textContent = trip.notes;
+      notesSection.classList.remove('hidden');
+    } else {
+      notesSection.classList.add('hidden');
+    }
+  }
+
+  function proceedToSeatSelection() {
+    if (!selectedTrip) return;
     updateSeatContext();
     updateSelectSeatDetails();
-    // Go to seat selection
     goTo('select-seat');
   }
 
@@ -1648,25 +1910,131 @@
       goTo('select-trip');
       return;
     }
+    openPaymentPanel();
+  }
+
+  // ── Payment Panel ──────────────────────────────────────────
+  let selectedPaymentMethod = null;
+
+  function openPaymentPanel() {
+    selectedPaymentMethod = null;
+    const panel = document.getElementById('payment-panel');
+    const list = document.getElementById('payment-methods-list');
+    const phoneSection = document.getElementById('payment-phone-section');
+    const confirmBtn = document.getElementById('pay-confirm-btn');
+
+    phoneSection.classList.add('hidden');
+    confirmBtn.disabled = true;
+    confirmBtn.classList.add('opacity-50', 'pointer-events-none');
+    list.innerHTML = '<div class="text-center py-6 text-on-surface-variant text-body-sm">Loading payment methods...</div>';
+    panel.classList.remove('hidden');
+
+    fetch(`${API_BASE}/payments/methods`)
+      .then(res => res.json())
+      .then(data => {
+        const methods = data.methods || [];
+        if (!methods.length) {
+          list.innerHTML = `
+            <div class="text-center py-6 text-on-surface-variant">
+              <span class="material-symbols-outlined mb-2" style="font-size:36px;">credit_card_off</span>
+              <p class="text-body-sm">No payment methods available.</p>
+              <p class="text-body-sm text-outline mt-1">Contact admin to set up payments.</p>
+            </div>`;
+          return;
+        }
+        list.innerHTML = methods.map(m => `
+          <button onclick="selectPaymentMethod('${m.method_id}', '${m.provider}')" data-pm="${m.method_id}"
+            class="payment-method-option w-full bg-surface-container-low border border-surface-variant rounded-xl p-4 flex items-center gap-3 transition-all duration-200 hover:border-primary active:scale-[0.98] text-left">
+            <div class="w-11 h-11 rounded-full bg-primary/10 flex items-center justify-center text-primary shrink-0">
+              <span class="material-symbols-outlined" style="font-size:22px;">${m.provider === 'telebirr' ? 'phone_android' : m.provider === 'cash' ? 'payments' : 'account_balance'}</span>
+            </div>
+            <div class="flex-1 min-w-0">
+              <p class="text-headline-sm text-on-surface">${m.name}</p>
+              <p class="text-body-sm text-on-surface-variant">${m.provider.toUpperCase()}${m.account_number ? ' · ' + m.account_number : ''}</p>
+            </div>
+            <span class="material-symbols-outlined text-outline variant-check" style="font-size:22px;">radio_button_unchecked</span>
+          </button>
+        `).join('');
+      })
+      .catch(() => {
+        list.innerHTML = `
+          <button onclick="selectPaymentMethod('telebirr-default', 'telebirr')" data-pm="telebirr-default"
+            class="payment-method-option w-full bg-surface-container-low border border-surface-variant rounded-xl p-4 flex items-center gap-3 transition-all duration-200 hover:border-primary active:scale-[0.98] text-left">
+            <div class="w-11 h-11 rounded-full bg-primary/10 flex items-center justify-center text-primary shrink-0">
+              <span class="material-symbols-outlined" style="font-size:22px;">phone_android</span>
+            </div>
+            <div class="flex-1 min-w-0">
+              <p class="text-headline-sm text-on-surface">TeleBirr</p>
+              <p class="text-body-sm text-on-surface-variant">Mobile Money</p>
+            </div>
+            <span class="material-symbols-outlined text-outline variant-check" style="font-size:22px;">radio_button_unchecked</span>
+          </button>
+          <button onclick="selectPaymentMethod('cash-default', 'cash')" data-pm="cash-default"
+            class="payment-method-option w-full bg-surface-container-low border border-surface-variant rounded-xl p-4 flex items-center gap-3 transition-all duration-200 hover:border-primary active:scale-[0.98] text-left">
+            <div class="w-11 h-11 rounded-full bg-secondary/10 flex items-center justify-center text-secondary shrink-0">
+              <span class="material-symbols-outlined" style="font-size:22px;">payments</span>
+            </div>
+            <div class="flex-1 min-w-0">
+              <p class="text-headline-sm text-on-surface">Cash</p>
+              <p class="text-body-sm text-on-surface-variant">Pay the driver directly</p>
+            </div>
+            <span class="material-symbols-outlined text-outline variant-check" style="font-size:22px;">radio_button_unchecked</span>
+          </button>`;
+      });
+  }
+
+  function selectPaymentMethod(methodId, provider) {
+    selectedPaymentMethod = { id: methodId, provider: provider };
+    document.querySelectorAll('.payment-method-option').forEach(el => {
+      el.classList.remove('border-primary', 'bg-primary/5');
+      el.classList.add('border-surface-variant');
+      const check = el.querySelector('.variant-check');
+      if (check) { check.textContent = 'radio_button_unchecked'; check.classList.remove('text-primary', 'fill'); check.classList.add('text-outline'); }
+    });
+    const active = document.querySelector(`[data-pm="${methodId}"]`);
+    if (active) {
+      active.classList.add('border-primary', 'bg-primary/5');
+      active.classList.remove('border-surface-variant');
+      const check = active.querySelector('.variant-check');
+      if (check) { check.textContent = 'radio_button_checked'; check.classList.add('text-primary', 'fill'); check.classList.remove('text-outline'); }
+    }
+    const phoneSection = document.getElementById('payment-phone-section');
+    if (provider === 'telebirr') {
+      phoneSection.classList.remove('hidden');
+    } else {
+      phoneSection.classList.add('hidden');
+    }
+    const confirmBtn = document.getElementById('pay-confirm-btn');
+    confirmBtn.disabled = false;
+    confirmBtn.classList.remove('opacity-50', 'pointer-events-none');
+  }
+
+  function closePaymentPanel() {
+    document.getElementById('payment-panel').classList.add('hidden');
+  }
+
+  function submitBookingWithPayment() {
+    if (!selectedTrip || !selectedPaymentMethod) return;
+    closePaymentPanel();
+
+    const phoneInput = document.getElementById('payment-phone-input');
+    const phone = (phoneInput && phoneInput.value.trim()) || '09000000000';
 
     const payload = {
       trip_id: selectedTrip.trip_id,
       seats_booked: 1,
-      telebirr_phone: "0912345678",
+      telebirr_phone: phone,
       telebirr_transaction_id: "TXN-" + Math.random().toString(36).substr(2, 9).toUpperCase()
     };
 
     fetch(`${API_BASE}/bookings?user_telegram_id=${userId}`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     })
     .then(res => res.json())
     .then(data => {
       if (data.success && data.booking) {
-        // Automatically confirm payment on backend for immediate local flow verification
         confirmPaymentOnBackend(data.booking);
       } else {
         alert("Booking failed: " + (data.detail || "Error occurred"));
@@ -1674,7 +2042,6 @@
     })
     .catch(err => {
       console.warn("API booking failed, using fallback:", err);
-      // Fallback ticket creation
       const mockBooking = {
         booking_id: "mock-booking-id",
         ticket_code: "MDR-" + Math.random().toString(36).substr(2, 6).toUpperCase(),
@@ -2320,6 +2687,7 @@
   function logOut() {
     const doLogout = () => {
       userId = '123456789';
+      localStorage.removeItem('md_dev_userId');
       goTo('splash');
       setTimeout(() => goTo('home'), 2500);
     };
