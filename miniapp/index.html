@@ -1656,6 +1656,11 @@
   }
 
   function requestAdminAccess() {
+    const btn = document.getElementById('request-admin-btn');
+    if (btn) {
+      btn.disabled = true;
+      btn.classList.add('opacity-60');
+    }
     fetch(`${API_BASE}/users/request_admin`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -1663,23 +1668,34 @@
     })
       .then(res => res.json())
       .then(data => {
+        if (btn) { btn.disabled = false; btn.classList.remove('opacity-60'); }
+        const msg = data.message || data.detail || 'Request sent';
         if (data.success) {
-          const msg = data.message || 'Admin access requested successfully!';
           if (msg.includes('Already')) {
-            // Already admin/superadmin — refresh role UI
             checkSuperadminAccess();
+          } else {
+            // Update button to show pending state
+            if (btn) {
+              const h3 = btn.querySelector('h3');
+              const p = btn.querySelector('p');
+              if (h3) h3.textContent = 'Request Sent';
+              if (p) p.textContent = 'Awaiting SuperAdmin approval';
+              btn.style.borderColor = 'rgb(27, 94, 32)';
+              btn.disabled = true;
+            }
           }
           if (tg && tg.showAlert) tg.showAlert(msg);
           else alert(msg);
         } else {
-          if (tg && tg.showAlert) tg.showAlert('Error: ' + (data.detail || 'Unable to request admin access'));
-          else alert('Error: ' + (data.detail || 'Unable to request admin access'));
+          if (tg && tg.showAlert) tg.showAlert('Error: ' + msg);
+          else alert('Error: ' + msg);
         }
       })
       .catch(err => {
-        if (tg && tg.showAlert) tg.showAlert('Failed to request admin access');
-        else alert('Failed to request admin access');
-        console.error(err);
+        if (btn) { btn.disabled = false; btn.classList.remove('opacity-60'); }
+        console.error('requestAdminAccess error:', err);
+        if (tg && tg.showAlert) tg.showAlert('Failed to request admin access. Check your connection.');
+        else alert('Failed to request admin access. Check your connection.');
       });
   }
 

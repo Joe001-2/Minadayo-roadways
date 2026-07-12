@@ -160,27 +160,33 @@ async def get_user_bookings(telegram_id: str):
 # ---- Admin endpoints ----
 
 @router.post("/request_admin")
-async def request_admin(
-    telegram_id: Optional[str] = Query(None),
-    payload: Optional[dict] = Body(None),
-):
-    """User requests admin access (goes to pending state). Accepts either a query param or JSON body."""
+async def request_admin(payload: dict = Body(...)):
+    """User requests admin access (goes to pending state). Expects JSON body with telegram_id."""
     try:
-        resolved_telegram_id = telegram_id or (payload.get("telegram_id") if payload else None)
+        resolved_telegram_id = payload.get("telegram_id") if payload else None
         if not resolved_telegram_id:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="telegram_id is required")
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="telegram_id is required in body")
 
+        # Auto-create user if they don't exist yet
         user = UserService.get_user_profile(resolved_telegram_id)
         if not user:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+            UserService.create_or_update_user(resolved_telegram_id, {
+                "first_name": "", "last_name": "", "username": "",
+                "phone_number": "", "full_name": "",
+            })
+            UserService.log_activity(resolved_telegram_id, "auto_register", "Auto-created profile on admin request")
+            user = UserService.get_user_profile(resolved_telegram_id)
+
         if user.get("role") in ["admin", "superadmin"]:
             return {"success": True, "message": "Already an admin"}
 
         # Also check env-derived superadmin identity (not stored in DB)
         db_user = _get_user_db(resolved_telegram_id)
         if _is_superadmin_identity(resolved_telegram_id, db_user):
-            # Don't overwrite superadmin role in DB — they're already superadmin via env
             return {"success": True, "message": "Already a superadmin"}
+
+        if user.get("role") == "admin_pending":
+            return {"success": True, "message": "Admin access already requested. Awaiting SuperAdmin approval."}
 
         UserService.update_profile(resolved_telegram_id, {"role": "admin_pending"})
         UserService.log_activity(resolved_telegram_id, "admin_request", "User requested admin access")
