@@ -72,6 +72,14 @@ async def get_user_profile(telegram_id: str):
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
 
 
+@router.get("/dev/validate")
+async def validate_dev_id(telegram_id: str):
+    """Validate that a given Telegram ID is the superadmin. Used by dev-mode ID switcher."""
+    user = _get_user_db(telegram_id)
+    is_super = _is_superadmin_identity(telegram_id, user)
+    return {"success": True, "is_superadmin": is_super}
+
+
 @router.put("/{telegram_id}/profile")
 async def update_profile(telegram_id: str, profile_data: ProfileUpdate):
     """Update user name and/or profile picture. Names should match their FAYDA ID."""

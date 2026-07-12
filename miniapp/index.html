@@ -874,8 +874,8 @@
       </button>
     </div>
 
-    <!-- Dev Mode: Switch User ID -->
-    <div class="mt-4 text-center">
+    <!-- Dev Mode: Switch User ID (hidden, shown only for superadmin) -->
+    <div id="dev-switcher-section" class="mt-4 text-center" style="display:none;">
       <button onclick="openDevIdModal()" class="text-label-sm text-outline hover:text-on-surface-variant transition-colors py-2 px-4 rounded-lg">
         Dev: Switch User ID
       </button>
@@ -1622,6 +1622,8 @@
     if (superBtn) superBtn.style.display = isSuper ? 'flex' : 'none';
     const reqBtn = document.getElementById('request-admin-btn');
     if (reqBtn) reqBtn.style.display = (isAdmin || isSuper) ? 'none' : 'flex';
+    const devSwitcher = document.getElementById('dev-switcher-section');
+    if (devSwitcher) devSwitcher.style.display = isSuper ? 'block' : 'none';
   }
 
   function checkSuperadminAccess() {
@@ -1648,27 +1650,42 @@
 
   function saveDevId() {
     const input = document.getElementById('dev-id-input');
-    if (input && input.value.trim()) {
-      userId = input.value.trim();
-      localStorage.setItem('md_dev_userId', userId);
-      closeDevIdModal();
-      // Re-check role and reload data
-      fetch(`${API_BASE}/users/${userId}/profile`, { headers: authHeaders() })
-        .then(res => res.json())
-        .then(resp => {
-          const data = resp.user || resp;
-          applyRoleUI(data.role);
-          const name = data.first_name || userId;
-          const homeNameEl = document.getElementById('home-name');
-          if (homeNameEl) homeNameEl.textContent = `Where are you headed, ${name}?`;
-          const profileNameEl = document.getElementById('profile-name');
-          if (profileNameEl) profileNameEl.textContent = `${data.first_name || ''} ${data.last_name || ''}`.trim() || name;
-          const profileAvatarEl = document.getElementById('profile-avatar');
-          if (profileAvatarEl) profileAvatarEl.innerHTML = `<span class="text-on-primary-container font-bold" style="font-size:40px;">${name.charAt(0).toUpperCase()}</span>`;
-        })
-        .catch(() => {});
-      loadHomeRecentTrips();
-    }
+    if (!input || !input.value.trim()) return;
+    const enteredId = input.value.trim();
+
+    // Validate with backend that this ID is the superadmin
+    fetch(`${API_BASE}/users/dev/validate?telegram_id=${encodeURIComponent(enteredId)}`)
+      .then(res => res.json())
+      .then(data => {
+        if (data.is_superadmin) {
+          userId = enteredId;
+          localStorage.setItem('md_dev_userId', userId);
+          closeDevIdModal();
+          // Re-check role and reload data
+          fetch(`${API_BASE}/users/${userId}/profile`, { headers: authHeaders() })
+            .then(res => res.json())
+            .then(resp => {
+              const u = resp.user || resp;
+              applyRoleUI(u.role);
+              const name = u.first_name || userId;
+              const homeNameEl = document.getElementById('home-name');
+              if (homeNameEl) homeNameEl.textContent = `Where are you headed, ${name}?`;
+              const profileNameEl = document.getElementById('profile-name');
+              if (profileNameEl) profileNameEl.textContent = `${u.first_name || ''} ${u.last_name || ''}`.trim() || name;
+              const profileAvatarEl = document.getElementById('profile-avatar');
+              if (profileAvatarEl) profileAvatarEl.innerHTML = `<span class="text-on-primary-container font-bold" style="font-size:40px;">${name.charAt(0).toUpperCase()}</span>`;
+            })
+            .catch(() => {});
+          loadHomeRecentTrips();
+        } else {
+          if (tg && tg.showAlert) tg.showAlert('Access denied. Only the SuperAdmin can use dev mode.');
+          else alert('Access denied. Only the SuperAdmin can use dev mode.');
+        }
+      })
+      .catch(() => {
+        if (tg && tg.showAlert) tg.showAlert('Could not validate identity. Try again.');
+        else alert('Could not validate identity. Try again.');
+      });
   }
 
   // ── Screen navigation ──────────────────────────────────────
