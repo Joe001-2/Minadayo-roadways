@@ -25,6 +25,7 @@ class Settings(BaseSettings):
     TELEBIRR_CALLBACK_URL: str = os.getenv("TELEBIRR_CALLBACK_URL", "")
     
     ADMIN_TELEGRAM_IDS: str = os.getenv("ADMIN_TELEGRAM_IDS", "")
+    SUPERADMIN_TELEGRAM_ID: str = os.getenv("SUPERADMIN_TELEGRAM_ID", "")
     
     class Config:
         env_file = ".env"

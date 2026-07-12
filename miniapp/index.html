@@ -2345,7 +2345,7 @@
 
     fetch(`${API_BASE}/trips`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
       body: JSON.stringify({
         origin, destination,
         departure_date: date,
