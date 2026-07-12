@@ -1,7 +1,8 @@
 from fastapi import APIRouter, HTTPException, status, Depends, Body, Query
 from app.services.user_service import UserService
 from app.models import User, UserResponse
-from app.auth import require_admin, require_superadmin, get_current_user_role
+from app.auth import require_admin, require_superadmin, get_current_user_role, _is_superadmin_identity
+from app.firebase_db import get_user as _get_user_db
 
 # `ProfileUpdate` was previously imported directly. In some deployments
 # it may be missing due to sync/branch mismatches; attempt a safe import
@@ -58,6 +59,9 @@ async def get_user_profile(telegram_id: str):
         # Inject effective role from auth system (superadmin is env-derived, not in DB)
         try:
             effective_role = await get_current_user_role(telegram_id=telegram_id)
+            # Auto-correct DB if superadmin role was accidentally overwritten
+            if effective_role == "superadmin" and profile.get("role") not in ("superadmin", "admin"):
+                UserService.update_profile(telegram_id, {"role": "superadmin"})
             profile["role"] = effective_role
         except Exception:
             pass
@@ -162,6 +166,12 @@ async def request_admin(
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
         if user.get("role") in ["admin", "superadmin"]:
             return {"success": True, "message": "Already an admin"}
+
+        # Also check env-derived superadmin identity (not stored in DB)
+        db_user = _get_user_db(resolved_telegram_id)
+        if _is_superadmin_identity(resolved_telegram_id, db_user):
+            # Don't overwrite superadmin role in DB — they're already superadmin via env
+            return {"success": True, "message": "Already a superadmin"}
 
         UserService.update_profile(resolved_telegram_id, {"role": "admin_pending"})
         UserService.log_activity(resolved_telegram_id, "admin_request", "User requested admin access")

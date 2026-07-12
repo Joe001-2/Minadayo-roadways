@@ -1348,6 +1348,10 @@
     work: { origin: 'Bole Terminal', destination: 'CMC', eta: '45 mins' }
   };
 
+  function authHeaders() {
+    return { 'X-User-ID': String(userId), 'X-Telegram-ID': String(userId) };
+  }
+
   function applyTripFilters(trips) {
     let results = Array.isArray(trips) ? [...trips] : [];
     if (searchQuery.trim()) {
@@ -1553,6 +1557,18 @@
         })
         .catch(err => console.warn('Could not fetch user role', err));
     }
+  } else {
+    // Not in Telegram — show dev ID modal if no saved ID or first visit
+    setTimeout(() => {
+      const savedId = localStorage.getItem('md_dev_userId');
+      if (!savedId) {
+        openDevIdModal();
+      } else {
+        // Re-check role with saved dev ID
+        checkSuperadminAccess();
+        loadHomeRecentTrips();
+      }
+    }, 3000);
   }
 
   function requestAdminAccess() {
@@ -1564,13 +1580,21 @@
       .then(res => res.json())
       .then(data => {
         if (data.success) {
-          alert(data.message || 'Admin access requested successfully!');
+          const msg = data.message || 'Admin access requested successfully!';
+          if (msg.includes('Already')) {
+            // Already admin/superadmin — refresh role UI
+            checkSuperadminAccess();
+          }
+          if (tg && tg.showAlert) tg.showAlert(msg);
+          else alert(msg);
         } else {
-          alert('Error: ' + (data.detail || 'Unable to request admin access'));
+          if (tg && tg.showAlert) tg.showAlert('Error: ' + (data.detail || 'Unable to request admin access'));
+          else alert('Error: ' + (data.detail || 'Unable to request admin access'));
         }
       })
       .catch(err => {
-        alert('Failed to request admin access');
+        if (tg && tg.showAlert) tg.showAlert('Failed to request admin access');
+        else alert('Failed to request admin access');
         console.error(err);
       });
   }
@@ -1617,7 +1641,21 @@
       userId = input.value.trim();
       localStorage.setItem('md_dev_userId', userId);
       closeDevIdModal();
-      checkSuperadminAccess();
+      // Re-check role and reload data
+      fetch(`${API_BASE}/users/${userId}/profile`, { headers: authHeaders() })
+        .then(res => res.json())
+        .then(resp => {
+          const data = resp.user || resp;
+          applyRoleUI(data.role);
+          const name = data.first_name || userId;
+          const homeNameEl = document.getElementById('home-name');
+          if (homeNameEl) homeNameEl.textContent = `Where are you headed, ${name}?`;
+          const profileNameEl = document.getElementById('profile-name');
+          if (profileNameEl) profileNameEl.textContent = `${data.first_name || ''} ${data.last_name || ''}`.trim() || name;
+          const profileAvatarEl = document.getElementById('profile-avatar');
+          if (profileAvatarEl) profileAvatarEl.innerHTML = `<span class="text-on-primary-container font-bold" style="font-size:40px;">${name.charAt(0).toUpperCase()}</span>`;
+        })
+        .catch(() => {});
       loadHomeRecentTrips();
     }
   }
@@ -2351,7 +2389,7 @@
   function loadAdminBookings() {
     const container = document.getElementById('admin-bookings-list');
     container.innerHTML = '<div class="text-center py-8 text-on-surface-variant text-body-sm">Loading bookings...</div>';
-    fetch(`${API_BASE}/admin/bookings`)
+    fetch(`${API_BASE}/admin/bookings`, { headers: authHeaders() })
       .then(res => res.json())
       .then(data => {
         adminBookings = data.bookings || [];
@@ -2417,7 +2455,7 @@
   function adminVerifyBooking(bookingId) {
     fetch(`${API_BASE}/payments/bookings/${bookingId}/verify`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
       body: JSON.stringify({ admin_note: 'Verified by admin' })
     })
     .then(res => res.json())
@@ -2567,7 +2605,7 @@
   //  ADMIN DASHBOARD — Load Stats
   // ══════════════════════════════════════════════════════════════
   function loadAdminDashboard() {
-    fetch(`${API_BASE}/admin/dashboard`)
+    fetch(`${API_BASE}/admin/dashboard`, { headers: authHeaders() })
       .then(res => res.json())
       .then(data => {
         if (!data.success || !data.stats) return;
@@ -2595,7 +2633,7 @@
     const container = document.getElementById('admin-requests-list');
     if (!container) return;
     container.innerHTML = '<div class="text-center py-8 text-on-surface-variant text-body-sm">Loading...</div>';
-    fetch(`${API_BASE}/admin/pending_admins`)
+    fetch(`${API_BASE}/admin/pending_admins`, { headers: authHeaders() })
       .then(res => res.json())
       .then(data => {
         const pending = data.pending || [];
@@ -2634,7 +2672,7 @@
   }
 
   function approveAdminRequest(telegramId) {
-    fetch(`${API_BASE}/users/approve_admin/${telegramId}`, { method: 'POST' })
+    fetch(`${API_BASE}/users/approve_admin/${telegramId}`, { method: 'POST', headers: authHeaders() })
       .then(res => res.json())
       .then(data => {
         if (data.success) {
@@ -2666,7 +2704,7 @@
   function doRejectAdmin(telegramId) {
     fetch(`${API_BASE}/users/${telegramId}/profile`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
       body: JSON.stringify({ role: 'user' })
     })
     .then(res => res.json())
