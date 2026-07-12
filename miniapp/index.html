@@ -1556,6 +1556,17 @@
           if (workRoute) workRoute.textContent = `${savedLocations.work.origin} → ${savedLocations.work.destination}`;
         })
         .catch(err => console.warn('Could not fetch user role', err));
+    } else {
+      // Telegram SDK present but no user data (running outside Telegram)
+      setTimeout(() => {
+        const savedId = localStorage.getItem('md_dev_userId');
+        if (!savedId) {
+          openDevIdModal();
+        } else {
+          checkSuperadminAccess();
+          loadHomeRecentTrips();
+        }
+      }, 3000);
     }
   } else {
     // Not in Telegram — show dev ID modal if no saved ID or first visit
