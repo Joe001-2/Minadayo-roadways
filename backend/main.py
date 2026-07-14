@@ -30,7 +30,11 @@ app.include_router(tickets.router, prefix=settings.API_PREFIX)
 app.include_router(payments.router, prefix=settings.API_PREFIX)
 app.include_router(admin_routes.router, prefix=settings.API_PREFIX)
 
+miniapp_dir = os.path.join(os.path.dirname(__file__), "..", "miniapp")
+app.mount("/miniapp", StaticFiles(directory=miniapp_dir), name="miniapp")
+
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 import os
 
 @app.get("/")
