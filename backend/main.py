@@ -1,10 +1,12 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, FileResponse
+from fastapi.staticfiles import StaticFiles
 from app.config import settings
 from app.routes import users, trips, bookings, tickets, payments
 from app.routes import admin as admin_routes
 import logging
+import os
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -32,10 +34,6 @@ app.include_router(admin_routes.router, prefix=settings.API_PREFIX)
 
 miniapp_dir = os.path.join(os.path.dirname(__file__), "..", "miniapp")
 app.mount("/miniapp", StaticFiles(directory=miniapp_dir), name="miniapp")
-
-from fastapi.responses import FileResponse
-from fastapi.staticfiles import StaticFiles
-import os
 
 @app.get("/")
 async def root():
