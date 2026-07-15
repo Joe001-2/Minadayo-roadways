@@ -112,6 +112,7 @@ class BookingCreate(BaseModel):
     payment_method: str = "telebirr"
     telebirr_phone: str = ""
     telebirr_transaction_id: Optional[str] = ""
+    seat_number: Optional[str] = ""
 
 class Ticket(BaseModel):
     ticket_id: str

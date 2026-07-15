@@ -12,6 +12,8 @@ async def create_booking(user_telegram_id: str, booking_data: BookingCreate):
         data = {
             "trip_id": booking_data.trip_id,
             "seats_booked": booking_data.seats_booked,
+            "seat_number": booking_data.seat_number or "",
+            "payment_method": booking_data.payment_method,
             "telebirr_phone": booking_data.telebirr_phone,
             "telebirr_transaction_id": booking_data.telebirr_transaction_id or "",
         }
@@ -54,6 +56,14 @@ async def confirm_booking_payment(booking_id: str, telebirr_transaction_id: str)
         return {"success": True, "booking": result["booking"]}
     except HTTPException:
         raise
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
+@router.get("/trip/{trip_id}")
+async def get_trip_bookings(trip_id: str):
+    try:
+        bookings = BookingService.get_trip_bookings(trip_id)
+        return {"success": True, "bookings": bookings}
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
 

@@ -41,13 +41,15 @@ class BookingService:
         ticket_code = BookingService.generate_ticket_code(booking_id)
         now = datetime.now().isoformat()
 
+        seat_number = data.get("seat_number", "")
         booking_record = {
             "booking_id": booking_id,
             "trip_id": trip_id,
             "user_telegram_id": user_telegram_id,
             "seats_booked": requested,
+            "seat_number": seat_number,
             "total_amount": total_amount,
-            "payment_method": "telebirr",
+            "payment_method": data.get("payment_method", "telebirr"),
             "telebirr_phone": data.get("telebirr_phone", ""),
             "telebirr_transaction_id": data.get("telebirr_transaction_id", ""),
             "payment_status": "pending",
@@ -85,6 +87,12 @@ class BookingService:
     @staticmethod
     def get_booking(booking_id: str) -> dict | None:
         return fb_get_booking(booking_id)
+
+    @staticmethod
+    def get_trip_bookings(trip_id: str) -> list:
+        items = bookings_ref().get().val() or {}
+        results = [b for b in items.values() if b.get("trip_id") == trip_id and b.get("booking_status") not in ("cancelled",)]
+        return results
 
     @staticmethod
     def get_user_bookings(telegram_id: str) -> list:

@@ -580,32 +580,8 @@
           <span class="material-symbols-outlined text-outline-variant">person</span>
         </div>
       </div>
-      <!-- Seat Grid -->
-      <div class="grid grid-cols-4 gap-x-4 gap-y-6 w-full" id="seat-grid">
-        <!-- Row 1 -->
-        <div class="col-span-3"></div>
-        <button class="seat-btn w-11 h-11 rounded-lg bg-surface-container-lowest border-2 border-primary text-primary text-headline-sm flex items-center justify-center hover:bg-primary-container hover:text-on-primary-container" data-seat="1">1</button>
-        <!-- Row 2 -->
-        <button class="w-11 h-11 rounded-lg bg-primary text-on-primary text-headline-sm flex items-center justify-center opacity-90 cursor-not-allowed" disabled>2</button>
-        <div class="col-span-1"></div>
-        <button class="seat-btn w-11 h-11 rounded-lg bg-surface-container-lowest border-2 border-primary text-primary text-headline-sm flex items-center justify-center hover:bg-primary-container hover:text-on-primary-container" data-seat="3">3</button>
-        <button class="seat-btn w-11 h-11 rounded-lg bg-surface-container-lowest border-2 border-primary text-primary text-headline-sm flex items-center justify-center hover:bg-primary-container hover:text-on-primary-container" data-seat="4">4</button>
-        <!-- Row 3 -->
-        <button class="seat-btn w-11 h-11 rounded-lg bg-surface-container-lowest border-2 border-primary text-primary text-headline-sm flex items-center justify-center hover:bg-primary-container hover:text-on-primary-container" data-seat="5">5</button>
-        <div class="col-span-1"></div>
-        <button class="w-11 h-11 rounded-lg bg-primary text-on-primary text-headline-sm flex items-center justify-center opacity-90 cursor-not-allowed" disabled>6</button>
-        <button class="seat-btn selected-seat w-11 h-11 rounded-lg bg-secondary border-2 border-secondary text-on-secondary text-headline-sm flex items-center justify-center shadow-[0_4px_12px_rgba(140,79,16,0.25)]" data-seat="7">7</button>
-        <!-- Row 4 -->
-        <button class="w-11 h-11 rounded-lg bg-primary text-on-primary text-headline-sm flex items-center justify-center opacity-90 cursor-not-allowed" disabled>8</button>
-        <div class="col-span-1"></div>
-        <button class="seat-btn w-11 h-11 rounded-lg bg-surface-container-lowest border-2 border-primary text-primary text-headline-sm flex items-center justify-center hover:bg-primary-container hover:text-on-primary-container" data-seat="9">9</button>
-        <button class="seat-btn w-11 h-11 rounded-lg bg-surface-container-lowest border-2 border-primary text-primary text-headline-sm flex items-center justify-center hover:bg-primary-container hover:text-on-primary-container" data-seat="10">10</button>
-        <!-- Back Row -->
-        <button class="seat-btn w-11 h-11 rounded-lg bg-surface-container-lowest border-2 border-primary text-primary text-headline-sm flex items-center justify-center hover:bg-primary-container hover:text-on-primary-container" data-seat="11">11</button>
-        <button class="seat-btn w-11 h-11 rounded-lg bg-surface-container-lowest border-2 border-primary text-primary text-headline-sm flex items-center justify-center hover:bg-primary-container hover:text-on-primary-container" data-seat="12">12</button>
-        <button class="w-11 h-11 rounded-lg bg-primary text-on-primary text-headline-sm flex items-center justify-center opacity-90 cursor-not-allowed" disabled>13</button>
-        <button class="seat-btn w-11 h-11 rounded-lg bg-surface-container-lowest border-2 border-primary text-primary text-headline-sm flex items-center justify-center hover:bg-primary-container hover:text-on-primary-container" data-seat="14">14</button>
-      </div>
+      <!-- Seat Grid (rendered by JS) -->
+      <div class="grid grid-cols-4 gap-x-4 gap-y-6 w-full" id="seat-grid"></div>
     </div>
   </main>
 
@@ -1402,13 +1378,16 @@
         class="w-full bg-surface-container-low border border-surface-variant rounded-xl py-3 px-4 text-body-md text-on-background focus:outline-none focus:ring-2 focus:ring-primary transition-all" />
     </div>
 
-    <div class="flex gap-3">
+    <div class="flex gap-3 mb-3">
       <button onclick="closePaymentPanel()" class="flex-1 bg-surface-container text-on-surface-variant py-3.5 rounded-xl text-label-md active:scale-[0.98] transition-all">Cancel</button>
       <button onclick="submitBookingWithPayment()" id="pay-confirm-btn" class="flex-[2] bg-secondary text-on-secondary py-3.5 rounded-xl text-label-md active:scale-[0.98] transition-all shadow-[0_4px_16px_rgba(140,79,16,0.2)] flex items-center justify-center gap-2">
         Confirm & Pay
         <span class="material-symbols-outlined" style="font-size:18px;">arrow_forward</span>
       </button>
     </div>
+    <button onclick="payLater()" class="w-full text-center text-label-md text-primary py-2 active:scale-[0.98] transition-all">
+      Pay Later — skip payment for now
+    </button>
   </div>
 </div>
 
@@ -2073,6 +2052,7 @@
     if (!selectedTrip) return;
     updateSeatContext();
     updateSelectSeatDetails();
+    loadSeats();
     goTo('select-seat');
   }
 
@@ -2089,6 +2069,10 @@
     if (!selectedTrip) {
       alert("Please select a trip first.");
       goTo('select-trip');
+      return;
+    }
+    if (!selectedSeatNum) {
+      alert("Please select a seat first.");
       return;
     }
     openPaymentPanel();
@@ -2192,8 +2176,53 @@
     document.getElementById('payment-panel').classList.add('hidden');
   }
 
+  function payLater() {
+    if (!selectedTrip) return;
+    if (!selectedSeatNum) {
+      alert("Please select a seat first.");
+      return;
+    }
+    closePaymentPanel();
+
+    const payload = {
+      trip_id: selectedTrip.trip_id,
+      seats_booked: 1,
+      seat_number: selectedSeatNum,
+      payment_method: "later",
+      telebirr_phone: "",
+      telebirr_transaction_id: ""
+    };
+
+    fetch(`${API_BASE}/bookings?user_telegram_id=${userId}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    })
+    .then(res => res.json())
+    .then(data => {
+      if (data.success && data.booking) {
+        showConfirmation(data.booking);
+      } else {
+        alert("Booking failed: " + (data.detail || "Error occurred"));
+      }
+    })
+    .catch(err => {
+      console.warn("API booking failed, using fallback:", err);
+      const mockBooking = {
+        booking_id: "mock-booking-id",
+        ticket_code: "MDR-" + Math.random().toString(36).substr(2, 6).toUpperCase(),
+        total_amount: selectedTrip.fare_price
+      };
+      showConfirmation(mockBooking);
+    });
+  }
+
   function submitBookingWithPayment() {
     if (!selectedTrip || !selectedPaymentMethod) return;
+    if (!selectedSeatNum) {
+      alert("Please select a seat first.");
+      return;
+    }
     closePaymentPanel();
 
     const phoneInput = document.getElementById('payment-phone-input');
@@ -2202,6 +2231,7 @@
     const payload = {
       trip_id: selectedTrip.trip_id,
       seats_booked: 1,
+      seat_number: selectedSeatNum,
       telebirr_phone: phone,
       telebirr_transaction_id: "TXN-" + Math.random().toString(36).substr(2, 9).toUpperCase()
     };
@@ -2266,27 +2296,92 @@
   setTimeout(() => goTo('home'), 2500);
 
   // ── Seat selection ─────────────────────────────────────────
-  document.addEventListener('DOMContentLoaded', () => {
+  // ── Seat Selection Functions ────────────────────────────────
+  function renderSeatGrid(bookedSeats) {
+    const grid = document.getElementById('seat-grid');
+    const totalSeats = selectedTrip ? (selectedTrip.total_seats || 14) : 14;
+    const layout = [];
+
+    // Row 1: empty(3) + seat1
+    layout.push({ type: 'empty', colspan: 3 });
+    layout.push({ type: 'seat', num: 1 });
+
+    // Rows 2-4: seat + empty(1) + seat + seat
+    for (let row = 0; row < 3; row++) {
+      const base = 2 + row * 3;
+      layout.push({ type: 'seat', num: base });
+      layout.push({ type: 'empty', colspan: 1 });
+      layout.push({ type: 'seat', num: base + 1 });
+      layout.push({ type: 'seat', num: base + 2 });
+    }
+
+    // Back row: 4 seats
+    const backStart = 11;
+    for (let i = 0; i < 4; i++) {
+      layout.push({ type: 'seat', num: backStart + i });
+    }
+
+    selectedSeatNum = null;
+    const label = document.getElementById('selected-seat-label');
+    if (label) label.textContent = '--';
+
+    grid.innerHTML = layout.map(item => {
+      if (item.type === 'empty') {
+        return `<div class="col-span-${item.colspan}"></div>`;
+      }
+      const num = item.num;
+      const padded = String(num).padStart(2, '0');
+      const isBooked = bookedSeats.includes(num);
+      if (isBooked) {
+        return `<button class="w-11 h-11 rounded-lg bg-primary text-on-primary text-headline-sm flex items-center justify-center opacity-90 cursor-not-allowed" disabled data-seat="${num}">${num}</button>`;
+      }
+      return `<button class="seat-btn w-11 h-11 rounded-lg bg-surface-container-lowest border-2 border-primary text-primary text-headline-sm flex items-center justify-center hover:bg-primary-container hover:text-on-primary-container" data-seat="${num}">${num}</button>`;
+    }).join('');
+
+    document.querySelectorAll('.seat-btn').forEach(btn => {
+      btn.addEventListener('click', onSeatClick);
+    });
+  }
+
+  function onSeatClick() {
     const seats = document.querySelectorAll('.seat-btn');
     const label = document.getElementById('selected-seat-label');
     const ticketSeat = document.getElementById('ticket-seat');
-
-    seats.forEach(seat => {
-      seat.addEventListener('click', function () {
-        seats.forEach(s => {
-          s.classList.remove('bg-secondary', 'border-secondary', 'text-on-secondary', 'shadow-[0_4px_12px_rgba(140,79,16,0.25)]', 'selected-seat');
-          s.classList.add('bg-surface-container-lowest', 'border-primary', 'text-primary');
-        });
-        this.classList.remove('bg-surface-container-lowest', 'border-primary', 'text-primary');
-        this.classList.add('bg-secondary', 'border-secondary', 'text-on-secondary', 'shadow-[0_4px_12px_rgba(140,79,16,0.25)]', 'selected-seat');
-        const num = this.dataset.seat.padStart(2, '0');
-        selectedSeatNum = num;
-        label.textContent = num;
-        if (ticketSeat) ticketSeat.textContent = num;
-      });
+    seats.forEach(s => {
+      s.classList.remove('bg-secondary', 'border-secondary', 'text-on-secondary', 'shadow-[0_4px_12px_rgba(140,79,16,0.25)]', 'selected-seat');
+      s.classList.add('bg-surface-container-lowest', 'border-primary', 'text-primary');
     });
+    this.classList.remove('bg-surface-container-lowest', 'border-primary', 'text-primary');
+    this.classList.add('bg-secondary', 'border-secondary', 'text-on-secondary', 'shadow-[0_4px_12px_rgba(140,79,16,0.25)]', 'selected-seat');
+    const num = this.dataset.seat.padStart(2, '0');
+    selectedSeatNum = num;
+    label.textContent = num;
+    if (ticketSeat) ticketSeat.textContent = num;
+  }
 
-    // Set today's date on ticket
+  function loadSeats() {
+    if (!selectedTrip) return;
+    const grid = document.getElementById('seat-grid');
+    grid.innerHTML = '<div class="col-span-4 text-center py-6 text-on-surface-variant text-body-sm">Loading seats...</div>';
+
+    fetch(`${API_BASE}/bookings/trip/${selectedTrip.trip_id}`)
+      .then(res => res.json())
+      .then(data => {
+        const bookedSeats = [];
+        if (data.success && data.bookings) {
+          data.bookings.forEach(b => {
+            const seatNum = parseInt(b.seat_number, 10);
+            if (seatNum) bookedSeats.push(seatNum);
+          });
+        }
+        renderSeatGrid(bookedSeats);
+      })
+      .catch(() => {
+        renderSeatGrid([]);
+      });
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
     const dateEl = document.getElementById('ticket-date');
     if (dateEl) {
       dateEl.textContent = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
