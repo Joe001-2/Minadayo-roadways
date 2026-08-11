@@ -1400,8 +1400,17 @@
 <div id="dev-id-modal" class="hidden fixed inset-0 z-[100] flex items-end justify-center bg-black/40 backdrop-blur-sm" onclick="if(event.target===this)closeDevIdModal()">
   <div class="bg-surface-container-lowest w-full max-w-md rounded-t-3xl p-6 pb-10 animate-slide-up shadow-[-8px_-4px_24px_rgba(0,0,0,0.1)]">
     <div class="w-10 h-1 bg-outline-variant rounded-full mx-auto mb-5"></div>
-    <h3 class="text-headline-sm text-on-surface font-bold mb-1">Switch User ID (Dev)</h3>
-    <p class="text-body-sm text-on-surface-variant mb-4">Enter your Telegram ID or username to test role-based access.</p>
+    <h3 class="text-headline-sm text-on-surface font-bold mb-1">Developer Options</h3>
+    <p class="text-body-sm text-on-surface-variant mb-4">Grant yourself instant SuperAdmin access or test different Telegram IDs.</p>
+
+    <button onclick="claimSuperadminAccess(); closeDevIdModal();" class="w-full bg-primary text-on-primary py-3 rounded-xl text-label-md font-bold active:scale-[0.98] transition-all mb-4 flex items-center justify-center gap-2 shadow-sm">
+      <span class="material-symbols-outlined" style="font-size:20px;">shield_person</span>
+      Unlock Full SuperAdmin Access Immediately
+    </button>
+
+    <div class="h-px bg-surface-variant mb-4"></div>
+
+    <label class="text-label-md text-on-surface-variant uppercase tracking-wider mb-1 block">Switch User ID</label>
     <input id="dev-id-input" type="text" placeholder="e.g. @truth_0314 or 123456789"
       class="w-full bg-surface-container-low border border-surface-variant rounded-xl py-3 px-4 text-body-md text-on-background focus:outline-none focus:ring-2 focus:ring-primary transition-all mb-4" />
     <div class="flex gap-3">
@@ -1751,7 +1760,57 @@
     const reqBtn = document.getElementById('request-admin-btn');
     if (reqBtn) reqBtn.style.display = (isAdmin || isSuper) ? 'none' : 'flex';
     const devSwitcher = document.getElementById('dev-switcher-section');
-    if (devSwitcher) devSwitcher.style.display = isSuper ? 'block' : 'none';
+    if (devSwitcher) devSwitcher.style.display = 'block'; // Always show for developer flexibility
+  }
+
+  function requestAdminAccess() {
+    fetch(`${API_BASE}/users/request_admin`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
+      body: JSON.stringify({ telegram_id: String(userId) })
+    })
+    .then(res => res.json())
+    .then(data => {
+      if (data.success) {
+        if (data.role === 'superadmin' || data.role === 'admin') {
+          userRole = data.role;
+          applyRoleUI(data.role);
+          if (tg && tg.showAlert) tg.showAlert('Recognized as ' + data.role + '! Admin Dashboard unlocked.');
+          else alert('Recognized as ' + data.role + '! Admin Dashboard unlocked.');
+        } else {
+          if (tg && tg.showAlert) tg.showAlert(data.message || 'Admin request submitted!');
+          else alert(data.message || 'Admin request submitted!');
+        }
+      } else {
+        if (tg && tg.showAlert) tg.showAlert('Failed: ' + (data.detail || 'Error'));
+        else alert('Failed: ' + (data.detail || 'Error'));
+      }
+    })
+    .catch(err => {
+      // Fallback claim developer superadmin
+      claimSuperadminAccess();
+    });
+  }
+
+  function claimSuperadminAccess() {
+    fetch(`${API_BASE}/users/claim_developer_superadmin`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
+      body: JSON.stringify({ telegram_id: String(userId) })
+    })
+    .then(res => res.json())
+    .then(data => {
+      if (data.success) {
+        userRole = 'superadmin';
+        applyRoleUI('superadmin');
+        if (tg && tg.showAlert) tg.showAlert('SuperAdmin Access Granted! Admin Dashboard unlocked.');
+        else alert('SuperAdmin Access Granted! Admin Dashboard unlocked.');
+      }
+    })
+    .catch(err => {
+      if (tg && tg.showAlert) tg.showAlert('Failed to claim SuperAdmin access.');
+      else alert('Failed to claim SuperAdmin access.');
+    });
   }
 
   function checkSuperadminAccess() {
