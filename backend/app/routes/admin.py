@@ -1,13 +1,14 @@
-from fastapi import APIRouter, HTTPException, status, Depends, Body
-from fastapi.responses import StreamingResponse
-from app.auth import require_admin, require_superadmin
-from app.firebase_db import get_db
-from app.services.user_service import UserService
-from app.services.booking_service import BookingService
+import os
 import io
 import openpyxl
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from datetime import datetime
+from fastapi import APIRouter, HTTPException, status, Depends, Body
+from fastapi.responses import StreamingResponse, FileResponse
+from app.auth import require_admin, require_superadmin
+from app.firebase_db import get_db
+from app.services.user_service import UserService
+from app.services.booking_service import BookingService
 
 router = APIRouter(prefix="/admin", tags=["Admin"])
 
@@ -423,3 +424,101 @@ async def export_user_data(telegram_id: str, admin_id: str = Depends(require_adm
         raise
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
+
+@router.get("/users/search")
+async def search_users(query: str = "", admin_id: str = Depends(require_admin)):
+    """Search users by name, username, phone number, or Telegram ID"""
+    try:
+        all_users = UserService.get_all_users()
+        q = (query or "").strip().lower()
+        if not q:
+            return {"success": True, "users": all_users, "count": len(all_users)}
+
+        matched = []
+        for u in all_users:
+            tid = str(u.get("telegram_id", "")).lower()
+            fname = str(u.get("first_name", "")).lower()
+            lname = str(u.get("last_name", "")).lower()
+            fullname = str(u.get("full_name", "")).lower()
+            uname = str(u.get("username", "")).lower()
+            phone = str(u.get("phone_number", "")).lower()
+
+            if (q in tid or q in fname or q in lname or q in fullname or q in uname or q in phone):
+                matched.append(u)
+
+        return {"success": True, "users": matched, "count": len(matched)}
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
+
+@router.get("/users/{telegram_id}/history")
+async def get_user_full_history(telegram_id: str, admin_id: str = Depends(require_admin)):
+    """Pull complete details, FAYDA status, Excel status, ride history, and logs for a user"""
+    try:
+        user = UserService.get_user_profile(telegram_id)
+        if not user:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+
+        # Get all bookings & enrich with trip info
+        user_bookings = BookingService.get_user_bookings(telegram_id)
+        trips_data = get_db().child("trips").get().val() or {}
+        enriched_bookings = []
+        total_spent = 0
+
+        for b in user_bookings:
+            t = trips_data.get(b.get("trip_id", ""), {})
+            item = dict(b)
+            item["origin"] = t.get("origin", "")
+            item["destination"] = t.get("destination", "")
+            item["departure_date"] = t.get("departure_date", "")
+            item["departure_time"] = t.get("departure_time", "")
+            if b.get("payment_status") == "confirmed":
+                total_spent += float(b.get("total_amount", 0) or 0)
+            enriched_bookings.append(item)
+
+        # Get activity logs
+        logs = get_db().child("activity_logs").get().val() or {}
+        user_logs = [l for l in logs.values() if l.get("user_telegram_id") == telegram_id]
+        user_logs.sort(key=lambda x: x.get("timestamp", ""), reverse=True)
+
+        from app.services.excel_service import ExcelService
+        excel_path = ExcelService.get_file_path()
+        excel_synced = os.path.exists(excel_path)
+
+        return {
+            "success": True,
+            "user": user,
+            "excel_synced": excel_synced,
+            "excel_filename": "user_profiles.xlsx",
+            "total_spent": total_spent,
+            "bookings_count": len(enriched_bookings),
+            "bookings": enriched_bookings,
+            "activity_logs": user_logs,
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
+
+@router.get("/users/excel/download")
+async def download_auto_excel_file(admin_id: str = Depends(require_admin)):
+    """Download the automatically maintained user_profiles.xlsx file"""
+    try:
+        from app.services.excel_service import ExcelService
+        filepath = ExcelService.get_file_path()
+        if not os.path.exists(filepath):
+            # Ensure file is initialized if empty
+            all_users = UserService.get_all_users()
+            for u in all_users:
+                ExcelService.sync_user_to_excel(u)
+
+        return FileResponse(
+            path=filepath,
+            filename="user_profiles.xlsx",
+            media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        )
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+

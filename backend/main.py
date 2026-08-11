@@ -1,10 +1,12 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, FileResponse
+from fastapi.responses import JSONResponse, FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from app.config import settings
 from app.routes import users, trips, bookings, tickets, payments
 from app.routes import admin as admin_routes
+from app.services.live_service import live_manager
+import asyncio
 import logging
 import os
 
@@ -42,6 +44,27 @@ async def root():
     if os.path.exists(html_path):
         return FileResponse(html_path)
     return {"error": "Frontend not found"}
+
+@app.get(f"{settings.API_PREFIX}/live/events")
+async def live_events_sse():
+    """SSE endpoint broadcasting live updates (seat reservations, profile changes, trip updates)"""
+    async def event_generator():
+        q = live_manager.subscribe()
+        try:
+            # Send initial ping event
+            yield "data: {\"type\": \"connected\", \"payload\": {}}\n\n"
+            while True:
+                try:
+                    data = await asyncio.wait_for(q.get(), timeout=20.0)
+                    yield f"data: {data}\n\n"
+                except asyncio.TimeoutError:
+                    yield "data: {\"type\": \"ping\", \"payload\": {}}\n\n"
+        except asyncio.CancelledError:
+            live_manager.unsubscribe(q)
+        finally:
+            live_manager.unsubscribe(q)
+
+    return StreamingResponse(event_generator(), media_type="text/event-stream")
 
 @app.get("/status")
 async def status():

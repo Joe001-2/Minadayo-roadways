@@ -160,12 +160,12 @@ async def get_user_bookings(telegram_id: str):
 # ---- Admin endpoints ----
 
 @router.post("/request_admin")
-async def request_admin(payload: dict = Body(...)):
-    """User requests admin access (goes to pending state). Expects JSON body with telegram_id."""
+async def request_admin(payload: dict | None = Body(None), telegram_id: str | None = Query(None)):
+    """User requests admin access (goes to pending state). Accepts JSON body or query param."""
     try:
-        resolved_telegram_id = payload.get("telegram_id") if payload else None
+        resolved_telegram_id = (payload.get("telegram_id") if payload else None) or telegram_id
         if not resolved_telegram_id:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="telegram_id is required in body")
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="telegram_id is required")
 
         # Auto-create user if they don't exist yet
         user = UserService.get_user_profile(resolved_telegram_id)

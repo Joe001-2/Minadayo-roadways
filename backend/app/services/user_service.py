@@ -1,7 +1,23 @@
 from datetime import datetime
 from app.firebase_db import create_user, get_user, get_db
+from app.services.excel_service import ExcelService
+from app.services.live_service import live_manager
+import asyncio
 
 class UserService:
+    @staticmethod
+    def _sync_user(user_record: dict):
+        try:
+            ExcelService.sync_user_to_excel(user_record)
+            # Schedule live event broadcast if event loop is running
+            try:
+                loop = asyncio.get_running_loop()
+                loop.create_task(live_manager.broadcast("profile_updated", user_record))
+            except RuntimeError:
+                pass
+        except Exception as e:
+            print(f"Excel / Live sync warning: {e}")
+
     @staticmethod
     def create_or_update_user(telegram_id: str, user_data: dict) -> dict:
         """Create new user or update existing user"""
@@ -28,6 +44,7 @@ class UserService:
         }
 
         create_user(telegram_id, user_record)
+        UserService._sync_user(user_record)
         return user_record
 
     @staticmethod
@@ -65,6 +82,8 @@ class UserService:
         clean_updates = {k: v for k, v in updates.items() if v is not None}
         if clean_updates:
             get_db().child("users").child(telegram_id).update(clean_updates)
+            updated_user = get_user(telegram_id)
+            UserService._sync_user(updated_user)
         return True
 
     @staticmethod
@@ -74,6 +93,8 @@ class UserService:
         if not user:
             return False
         get_db().child("users").child(telegram_id).update({"phone_number": phone_number})
+        updated_user = get_user(telegram_id)
+        UserService._sync_user(updated_user)
         return True
 
     @staticmethod
@@ -83,6 +104,8 @@ class UserService:
         if not user:
             return False
         get_db().child("users").child(telegram_id).update({"is_banned": True})
+        updated_user = get_user(telegram_id)
+        UserService._sync_user(updated_user)
         return True
 
     @staticmethod
@@ -92,6 +115,8 @@ class UserService:
         if not user:
             return False
         get_db().child("users").child(telegram_id).update({"is_banned": False})
+        updated_user = get_user(telegram_id)
+        UserService._sync_user(updated_user)
         return True
 
     @staticmethod
@@ -104,6 +129,8 @@ class UserService:
             "fayda_id_url": fayda_id_url,
             "fayda_verified": False,  # Pending admin review
         })
+        updated_user = get_user(telegram_id)
+        UserService._sync_user(updated_user)
         return True
 
     @staticmethod
@@ -113,6 +140,8 @@ class UserService:
         if not user:
             return False
         get_db().child("users").child(telegram_id).update({"fayda_verified": True})
+        updated_user = get_user(telegram_id)
+        UserService._sync_user(updated_user)
         return True
 
     @staticmethod

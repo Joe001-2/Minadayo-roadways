@@ -8,3 +8,4 @@ node_modules/
 *.log
 *.sqlite3
 db_fallback.json
+user_profiles.xlsx

@@ -2,7 +2,9 @@ from fastapi import APIRouter, HTTPException, status
 from app.services.booking_service import BookingService
 from app.services.telebirr_payment import TelebirrPaymentService
 from app.services.user_service import UserService
+from app.services.live_service import live_manager
 from app.models import BookingCreate, TeleBirrPayRequest
+import asyncio
 
 router = APIRouter(prefix="/bookings", tags=["Bookings"])
 
@@ -21,6 +23,15 @@ async def create_booking(user_telegram_id: str, booking_data: BookingCreate):
         if not result["success"]:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=result.get("error", "Booking failed"))
         UserService.log_activity(user_telegram_id, "booking_created", f"Booked trip {booking_data.trip_id}, {booking_data.seats_booked} seat(s)")
+        
+        # Broadcast live update to all active app users
+        asyncio.create_task(live_manager.broadcast("seat_reserved", {
+            "trip_id": booking_data.trip_id,
+            "seat_number": booking_data.seat_number or "",
+            "seats_booked": booking_data.seats_booked,
+            "user_telegram_id": user_telegram_id
+        }))
+        
         return {"success": True, "booking": result["booking"]}
     except HTTPException:
         raise
@@ -86,6 +97,10 @@ async def cancel_booking(booking_id: str, user_telegram_id: str):
         if not result["success"]:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=result.get("error"))
         UserService.log_activity(user_telegram_id, "booking_cancelled", f"Cancelled booking {booking_id}")
+        asyncio.create_task(live_manager.broadcast("seat_cancelled", {
+            "booking_id": booking_id,
+            "user_telegram_id": user_telegram_id
+        }))
         return {"success": True, "message": result["message"]}
     except HTTPException:
         raise

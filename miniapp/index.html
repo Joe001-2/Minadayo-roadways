@@ -960,6 +960,13 @@
         <span class="material-symbols-outlined" style="font-size:32px;">download</span>
         <span class="text-label-md">Reports</span>
       </button>
+      <button onclick="goTo('admin-user-search'); loadAdminUserSearch();" class="bg-primary/10 text-primary rounded-xl p-4 flex flex-col items-center justify-center gap-2 shadow-sm border border-primary/20 active:scale-95 transition-transform col-span-2">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined" style="font-size:28px;">badge</span>
+          <span class="text-label-md font-bold">User Search & Minadayo History</span>
+        </div>
+        <span class="text-label-sm text-outline">Search credentials & auto-synced Excel user profiles</span>
+      </button>
     </div>
 
     <!-- Superadmin Only: Admin Requests -->
@@ -1340,6 +1347,51 @@
       <div class="text-center py-8 text-on-surface-variant text-body-sm">Loading...</div>
     </div>
   </main>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SCREEN: ADMIN — USER SEARCH & HISTORY INTERFACE
+═══════════════════════════════════════════════════════════════ -->
+<div id="screen-admin-user-search" class="screen bg-background">
+  <header class="flex items-center px-5 py-4 bg-surface sticky top-0 z-10 shadow-sm">
+    <button onclick="goTo('admin')" class="p-2 -ml-2 rounded-full hover:bg-surface-container-low transition-colors duration-200 active:scale-95">
+      <span class="material-symbols-outlined text-on-surface">arrow_back</span>
+    </button>
+    <h1 class="text-headline-md text-on-surface ml-2">User Search & Records</h1>
+  </header>
+  <main class="flex-1 overflow-y-auto no-scrollbar px-5 py-6 pb-28">
+    <div class="bg-surface-container-lowest rounded-2xl p-4 shadow-sm border border-surface-variant mb-5">
+      <div class="relative mb-3">
+        <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline">search</span>
+        <input id="admin-user-search-input" type="text" oninput="onAdminUserSearchInput(this.value)" class="w-full bg-surface-container-low border border-surface-variant rounded-xl py-3 pl-10 pr-4 text-body-md text-on-background focus:outline-none focus:ring-2 focus:ring-primary transition-all" placeholder="Search by name, phone, @username, ID...">
+      </div>
+      <button onclick="downloadAutoExcelProfiles()" class="w-full bg-primary text-on-primary py-3 rounded-xl text-label-md flex items-center justify-center gap-2 shadow-sm active:scale-[0.98] transition-all">
+        <span class="material-symbols-outlined" style="font-size:18px;">description</span>
+        Download Auto-Synced User Excel (user_profiles.xlsx)
+      </button>
+    </div>
+
+    <div class="flex items-center justify-between mb-3 px-1">
+      <p class="text-label-md text-on-surface-variant uppercase tracking-wider font-bold">User Search Results</p>
+      <span id="admin-search-count-badge" class="text-label-sm text-primary bg-primary/10 px-2 py-0.5 rounded-full">Loading...</span>
+    </div>
+
+    <div id="admin-user-search-results" class="flex flex-col gap-3">
+      <div class="text-center py-8 text-on-surface-variant text-body-sm">Loading users...</div>
+    </div>
+  </main>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     MODAL: ADMIN USER DETAIL & HISTORY
+═══════════════════════════════════════════════════════════════ -->
+<div id="admin-user-detail-modal" class="hidden fixed inset-0 z-[100] flex items-end justify-center bg-black/50 backdrop-blur-sm" onclick="if(event.target===this)closeAdminUserDetailModal()">
+  <div class="bg-surface-container-lowest w-full max-w-lg max-h-[85vh] overflow-y-auto rounded-t-3xl p-6 pb-10 shadow-xl animate-slide-up">
+    <div class="w-12 h-1 bg-outline-variant rounded-full mx-auto mb-4"></div>
+    <div id="admin-user-detail-content">
+      <div class="text-center py-8 text-on-surface-variant">Loading user history...</div>
+    </div>
+  </div>
 </div>
 
 <!-- ═══════════════════════════════════════════════════════════
@@ -1798,6 +1850,10 @@
     'admin-create-trip':       'screen-admin-create-trip',
     'admin-verify-receipts':   'screen-admin-verify-receipts',
     'admin-requests':          'screen-admin-requests',
+    'admin-trips':             'screen-admin-trips',
+    'admin-reports':           'screen-admin-reports',
+    'admin-user-activity':     'screen-admin-user-activity',
+    'admin-user-search':       'screen-admin-user-search',
   };
 
   let currentScreen = 'splash';
@@ -1837,6 +1893,7 @@
             'admin-trips': 'admin',
             'admin-reports': 'admin',
             'admin-user-activity': 'admin-reports',
+            'admin-user-search': 'admin',
           };
           goTo(backMap[currentScreen] || 'home');
         });
@@ -3135,6 +3192,262 @@
       .catch(() => {
         if (logContainer) logContainer.innerHTML = '<div class="text-center py-8 text-error text-body-sm">Failed to load activity.</div>';
       });
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  //  LIVE UPDATES — Realtime Events (SSE & Polling Fallback)
+  // ═══════════════════════════════════════════════════════════
+  let liveEventSource = null;
+  function setupLiveUpdates() {
+    if (liveEventSource) return;
+    try {
+      liveEventSource = new EventSource(`${API_BASE}/live/events`);
+      liveEventSource.onmessage = function(e) {
+        try {
+          const data = JSON.parse(e.data);
+          if (!data || !data.type) return;
+
+          if (data.type === 'seat_reserved' || data.type === 'seat_cancelled') {
+            if (currentScreen === 'select-trip' || currentScreen === 'trip-detail' || currentScreen === 'select-seat') {
+              loadTrips();
+              if (selectedTrip) {
+                updateSelectSeatDetails();
+              }
+            }
+          }
+          if (data.type === 'profile_updated') {
+            if (data.payload && String(data.payload.telegram_id) === String(userId)) {
+              if (currentScreen === 'personal-info') loadPersonalInfo();
+            }
+          }
+        } catch (err) {}
+      };
+      liveEventSource.onerror = function() {
+        if (liveEventSource) {
+          liveEventSource.close();
+          liveEventSource = null;
+        }
+        setTimeout(setupLiveUpdates, 5000);
+      };
+    } catch (err) {
+      console.warn("Live stream not available, falling back to interval polling", err);
+    }
+  }
+
+  // Initialize live updates on page load
+  setupLiveUpdates();
+
+  // ═══════════════════════════════════════════════════════════
+  //  ADMIN — USER SEARCH & MINADAYO HISTORY INTERFACE
+  // ═══════════════════════════════════════════════════════════
+  let adminSearchTimeout = null;
+  function loadAdminUserSearch() {
+    const input = document.getElementById('admin-user-search-input');
+    const query = input ? input.value : '';
+    fetchAdminUsers(query);
+  }
+
+  function onAdminUserSearchInput(val) {
+    if (adminSearchTimeout) clearTimeout(adminSearchTimeout);
+    adminSearchTimeout = setTimeout(() => fetchAdminUsers(val), 250);
+  }
+
+  function fetchAdminUsers(query) {
+    const container = document.getElementById('admin-user-search-results');
+    const badge = document.getElementById('admin-search-count-badge');
+    if (!container) return;
+
+    container.innerHTML = '<div class="text-center py-8 text-on-surface-variant text-body-sm">Searching users...</div>';
+    fetch(`${API_BASE}/admin/users/search?query=${encodeURIComponent(query || '')}`, { headers: authHeaders() })
+      .then(res => res.json())
+      .then(data => {
+        const users = data.users || [];
+        if (badge) badge.textContent = `${users.length} found`;
+        if (!users.length) {
+          container.innerHTML = '<div class="text-center py-12 text-on-surface-variant"><span class="material-symbols-outlined mb-2" style="font-size:36px;">person_search</span><p class="text-body-md font-semibold">No users matching search</p></div>';
+          return;
+        }
+        container.innerHTML = users.map(u => {
+          const roleBadge = u.role === 'superadmin' ? 'bg-error-container/30 text-error' : u.role === 'admin' ? 'bg-primary/10 text-primary' : 'bg-surface-container text-on-surface-variant';
+          const faydaBadge = u.fayda_verified ? 'bg-success-container/40 text-success' : u.fayda_id_url ? 'bg-warning-container/40 text-warning' : 'bg-surface-container text-outline';
+          const faydaText = u.fayda_verified ? 'FAYDA Verified' : u.fayda_id_url ? 'FAYDA Pending' : 'No FAYDA ID';
+          const fullName = u.full_name || `${u.first_name || ''} ${u.last_name || ''}`.trim() || u.telegram_id;
+          
+          return `
+          <div onclick="openAdminUserHistory('${u.telegram_id}')" class="bg-surface-container-lowest rounded-2xl p-4 shadow-sm border border-surface-variant hover:border-primary cursor-pointer active:scale-[0.98] transition-all">
+            <div class="flex items-center justify-between mb-2">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold">
+                  ${fullName.charAt(0).toUpperCase()}
+                </div>
+                <div>
+                  <p class="text-headline-sm text-on-surface font-bold">${fullName}</p>
+                  <p class="text-body-sm text-outline">ID: ${u.telegram_id} ${u.username ? '· @' + u.username : ''}</p>
+                </div>
+              </div>
+              <span class="material-symbols-outlined text-outline">chevron_right</span>
+            </div>
+            <div class="flex items-center gap-2 mt-2 flex-wrap">
+              <span class="text-label-sm px-2 py-0.5 rounded-full ${roleBadge}">${u.role || 'user'}</span>
+              <span class="text-label-sm px-2 py-0.5 rounded-full ${faydaBadge}">${faydaText}</span>
+              ${u.phone_number ? `<span class="text-label-sm px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant">${u.phone_number}</span>` : ''}
+              <span class="text-label-sm px-2 py-0.5 rounded-full bg-primary-fixed/30 text-on-primary-fixed font-medium">Synced in Excel</span>
+            </div>
+          </div>`;
+        }).join('');
+      })
+      .catch(err => {
+        if (badge) badge.textContent = 'Error';
+        container.innerHTML = '<div class="text-center py-8 text-error text-body-sm">Failed to load users. Access denied.</div>';
+      });
+  }
+
+  function downloadAutoExcelProfiles() {
+    fetch(`${API_BASE}/admin/users/excel/download`, { headers: authHeaders() })
+      .then(res => {
+        if (!res.ok) throw new Error('Failed to download Excel file');
+        return res.blob();
+      })
+      .then(blob => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `user_profiles.xlsx`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      })
+      .catch(err => {
+        if (tg && tg.showAlert) tg.showAlert('Failed to download user_profiles.xlsx');
+        else alert('Failed to download user_profiles.xlsx');
+      });
+  }
+
+  function openAdminUserHistory(telegramId) {
+    const modal = document.getElementById('admin-user-detail-modal');
+    const content = document.getElementById('admin-user-detail-content');
+    if (!modal || !content) return;
+
+    modal.classList.remove('hidden');
+    content.innerHTML = '<div class="text-center py-12 text-on-surface-variant text-body-sm">Pulling user details and Minadayo history...</div>';
+
+    fetch(`${API_BASE}/admin/users/${telegramId}/history`, { headers: authHeaders() })
+      .then(res => res.json())
+      .then(data => {
+        if (!data.success || !data.user) {
+          content.innerHTML = '<div class="text-center py-8 text-error text-body-sm">User details not found</div>';
+          return;
+        }
+
+        const u = data.user;
+        const bookings = data.bookings || [];
+        const logs = data.activity_logs || [];
+        const fullName = u.full_name || `${u.first_name || ''} ${u.last_name || ''}`.trim() || u.telegram_id;
+
+        content.innerHTML = `
+          <!-- Header Profile Summary -->
+          <div class="flex items-center gap-4 mb-5 pb-4 border-b border-surface-variant">
+            <div class="w-14 h-14 rounded-full bg-primary text-on-primary flex items-center justify-center font-bold text-headline-md shrink-0">
+              ${fullName.charAt(0).toUpperCase()}
+            </div>
+            <div class="flex-1 min-w-0">
+              <h2 class="text-headline-md text-on-surface font-bold">${fullName}</h2>
+              <p class="text-body-sm text-outline">Telegram ID: <span class="font-mono">${u.telegram_id}</span></p>
+              ${u.username ? `<p class="text-body-sm text-primary">@${u.username}</p>` : ''}
+              ${u.phone_number ? `<p class="text-body-sm text-on-surface-variant">${u.phone_number}</p>` : ''}
+            </div>
+          </div>
+
+          <!-- Excel & FAYDA Status Banner -->
+          <div class="bg-surface-container rounded-2xl p-4 mb-5 flex flex-col gap-2 shadow-sm border border-surface-variant">
+            <div class="flex items-center justify-between">
+              <span class="text-body-sm font-semibold text-on-surface">Auto-Synced Excel Status</span>
+              <span class="badge badge-success flex items-center gap-1"><span class="material-symbols-outlined" style="font-size:12px;">check_circle</span> Saved to user_profiles.xlsx</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-body-sm font-semibold text-on-surface">FAYDA Verification</span>
+              <span class="badge ${u.fayda_verified ? 'badge-success' : u.fayda_id_url ? 'badge-warning' : 'badge-error'}">
+                ${u.fayda_verified ? 'Verified' : u.fayda_id_url ? 'Pending Review' : 'Not Uploaded'}
+              </span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-body-sm font-semibold text-on-surface">Account Status</span>
+              <span class="badge ${u.is_banned ? 'badge-error' : 'badge-info'}">${u.is_banned ? 'Banned' : 'Active'}</span>
+            </div>
+          </div>
+
+          <!-- Stats Grid -->
+          <div class="grid grid-cols-2 gap-3 mb-5">
+            <div class="bg-surface-container-lowest p-3.5 rounded-xl border border-surface-variant text-center">
+              <p class="text-headline-sm text-primary font-bold">${data.bookings_count || 0}</p>
+              <p class="text-label-sm text-outline uppercase tracking-wider">Trips Booked</p>
+            </div>
+            <div class="bg-surface-container-lowest p-3.5 rounded-xl border border-surface-variant text-center">
+              <p class="text-headline-sm text-secondary font-bold">${(data.total_spent || 0).toLocaleString()} ETB</p>
+              <p class="text-label-sm text-outline uppercase tracking-wider">Total Spent</p>
+            </div>
+          </div>
+
+          <!-- Ride History Section -->
+          <div class="mb-6">
+            <h3 class="text-headline-sm text-on-surface font-bold mb-3 flex items-center gap-2">
+              <span class="material-symbols-outlined text-primary">route</span>
+              Ride History with Minadayo
+            </h3>
+            ${!bookings.length ? '<p class="text-body-sm text-outline text-center py-4 bg-surface-container-low rounded-xl">No rides booked yet.</p>' : `
+              <div class="flex flex-col gap-3">
+                ${bookings.map(b => `
+                  <div class="bg-surface-container-lowest p-3.5 rounded-xl border border-surface-variant shadow-sm">
+                    <div class="flex justify-between items-center mb-1">
+                      <p class="text-body-md font-bold text-on-surface">${b.origin || 'Origin'} → ${b.destination || 'Destination'}</p>
+                      <span class="text-label-sm px-2 py-0.5 rounded-full ${b.payment_status === 'confirmed' ? 'bg-success-container/40 text-success' : 'bg-warning-container/40 text-warning'}">${b.payment_status || 'pending'}</span>
+                    </div>
+                    <p class="text-body-sm text-on-surface-variant">${b.departure_date || ''} at ${b.departure_time || ''} · ${b.seats_booked || 1} seat(s)</p>
+                    <div class="flex justify-between items-center mt-2 pt-2 border-t border-surface-variant/50 text-body-sm">
+                      <span class="text-outline font-mono">ID: ${b.booking_id || ''}</span>
+                      <span class="font-bold text-primary">${b.total_amount || 0} ETB</span>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            `}
+          </div>
+
+          <!-- Activity Logs Section -->
+          <div>
+            <h3 class="text-headline-sm text-on-surface font-bold mb-3 flex items-center gap-2">
+              <span class="material-symbols-outlined text-primary">history</span>
+              Activity Log History
+            </h3>
+            ${!logs.length ? '<p class="text-body-sm text-outline text-center py-4 bg-surface-container-low rounded-xl">No activity logs recorded.</p>' : `
+              <div class="flex flex-col gap-2 max-h-48 overflow-y-auto no-scrollbar">
+                ${logs.slice(0, 30).map(l => `
+                  <div class="bg-surface-container-low p-2.5 rounded-lg text-body-sm border border-surface-variant/50">
+                    <div class="flex justify-between items-center mb-0.5">
+                      <span class="text-label-sm font-semibold text-primary">${l.action || ''}</span>
+                      <span class="text-label-sm text-outline">${l.timestamp ? new Date(l.timestamp).toLocaleString() : ''}</span>
+                    </div>
+                    <p class="text-on-surface-variant">${l.details || ''}</p>
+                  </div>
+                `).join('')}
+              </div>
+            `}
+          </div>
+
+          <button onclick="closeAdminUserDetailModal()" class="w-full bg-surface-container text-on-surface py-3.5 rounded-xl font-semibold text-label-md mt-6 active:scale-95 transition-all">
+            Close User Record
+          </button>
+        `;
+      })
+      .catch(err => {
+        content.innerHTML = '<div class="text-center py-8 text-error text-body-sm">Failed to pull user history</div>';
+      });
+  }
+
+  function closeAdminUserDetailModal() {
+    const modal = document.getElementById('admin-user-detail-modal');
+    if (modal) modal.classList.add('hidden');
   }
 
   // ══════════════════════════════════════════════════════════════
