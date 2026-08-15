@@ -137,47 +137,57 @@
       to { opacity: 1; }
     }
 
-    /* ── Dark Mode Comprehensive Overrides ── */
+    /* ── Dark Mode High-Contrast Overrides ── */
     html.dark, html.dark body {
-      background-color: #0b1717 !important;
-      color: #e2ecec !important;
+      background-color: #081213 !important;
+      color: #ffffff !important;
     }
     html.dark .bg-background,
     html.dark .bg-surface {
-      background-color: #0b1717 !important;
-      color: #e2ecec !important;
+      background-color: #081213 !important;
+      color: #ffffff !important;
     }
     html.dark .bg-surface-container-lowest,
     html.dark .modal-sheet,
     html.dark .glass-card {
-      background-color: #132223 !important;
-      color: #e2ecec !important;
-      border-color: rgba(144, 175, 175, 0.25) !important;
+      background-color: #102021 !important;
+      color: #ffffff !important;
+      border-color: rgba(148, 163, 184, 0.35) !important;
     }
     html.dark .bg-surface-container-low {
-      background-color: #182c2d !important;
-      color: #e2ecec !important;
+      background-color: #16292a !important;
+      color: #ffffff !important;
     }
     html.dark .bg-surface-container,
     html.dark .bg-surface-container-high,
     html.dark .bg-surface-container-highest,
     html.dark .bg-surface-variant {
-      background-color: #1e3637 !important;
-      color: #e2ecec !important;
+      background-color: #1e3738 !important;
+      color: #ffffff !important;
     }
     html.dark .text-on-surface,
-    html.dark .text-on-surface-variant {
-      color: #e2ecec !important;
+    html.dark .text-on-surface-variant,
+    html.dark .text-slate-600,
+    html.dark .text-slate-500,
+    html.dark .text-gray-600,
+    html.dark .text-gray-500 {
+      color: #cbd5e1 !important;
     }
-    html.dark .text-outline {
-      color: #90afaf !important;
+    html.dark .text-outline,
+    html.dark .text-slate-400,
+    html.dark .text-gray-400 {
+      color: #94a3b8 !important;
     }
     html.dark input,
     html.dark select,
     html.dark textarea {
-      background-color: #182c2d !important;
+      background-color: #16292a !important;
       color: #ffffff !important;
-      border-color: #2e4d4e !important;
+      border-color: #334155 !important;
+    }
+    html.dark input::placeholder,
+    html.dark textarea::placeholder {
+      color: #94a3b8 !important;
     }
 
     /* Tab indicator */

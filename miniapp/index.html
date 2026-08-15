@@ -179,53 +179,82 @@
     .profile-card:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(0,54,55,0.08); }
     .profile-card:active { transform: scale(0.98); }
 
-    /* ── Dark Mode Comprehensive Overrides ── */
+    /* ── Dark Mode High-Contrast Overrides ── */
     html.dark, html.dark body {
-      background-color: #0b1717 !important;
-      color: #e2ecec !important;
+      background-color: #081213 !important;
+      color: #ffffff !important;
     }
     html.dark .bg-brand-gradient {
-      background: linear-gradient(135deg, #0b1717 0%, #122223 100%) !important;
+      background: linear-gradient(135deg, #081213 0%, #0f1f20 100%) !important;
     }
     html.dark .bg-background,
     html.dark .bg-surface {
-      background-color: #0b1717 !important;
-      color: #e2ecec !important;
+      background-color: #081213 !important;
+      color: #ffffff !important;
     }
     html.dark .bg-surface-container-lowest {
-      background-color: #132223 !important;
-      color: #e2ecec !important;
+      background-color: #102021 !important;
+      color: #ffffff !important;
     }
     html.dark .bg-surface-container-low {
-      background-color: #182c2d !important;
-      color: #e2ecec !important;
+      background-color: #16292a !important;
+      color: #ffffff !important;
     }
     html.dark .bg-surface-container,
     html.dark .bg-surface-container-high,
     html.dark .bg-surface-container-highest,
     html.dark .bg-surface-variant {
-      background-color: #1e3637 !important;
-      color: #e2ecec !important;
+      background-color: #1e3738 !important;
+      color: #ffffff !important;
     }
-    html.dark .text-on-surface,
-    html.dark .text-on-surface-variant {
-      color: #e2ecec !important;
+    html.dark .text-on-background,
+    html.dark .text-on-surface {
+      color: #ffffff !important;
     }
-    html.dark .text-outline {
-      color: #90afaf !important;
+    html.dark .text-on-surface-variant,
+    html.dark .text-slate-600,
+    html.dark .text-slate-500,
+    html.dark .text-gray-600,
+    html.dark .text-gray-500 {
+      color: #cbd5e1 !important;
+    }
+    html.dark .text-outline,
+    html.dark .text-slate-400,
+    html.dark .text-gray-400 {
+      color: #94a3b8 !important;
     }
     html.dark .border-outline-variant\/30,
     html.dark .border-outline-variant\/50,
     html.dark .border-outline-variant,
-    html.dark .border-surface-variant\/50 {
-      border-color: rgba(144, 175, 175, 0.25) !important;
+    html.dark .border-surface-variant\/50,
+    html.dark .border-surface-variant {
+      border-color: rgba(148, 163, 184, 0.35) !important;
     }
     html.dark input,
     html.dark select,
     html.dark textarea {
-      background-color: #182c2d !important;
+      background-color: #16292a !important;
       color: #ffffff !important;
-      border-color: #2e4d4e !important;
+      border-color: #334155 !important;
+    }
+    html.dark input::placeholder,
+    html.dark textarea::placeholder {
+      color: #94a3b8 !important;
+    }
+    html.dark .ticket-divider {
+      border-top-color: #334155 !important;
+    }
+    /* High contrast text tokens for buttons, icons, and labels */
+    html.dark .text-primary {
+      color: #38bdf8 !important;
+    }
+    html.dark .text-secondary {
+      color: #fb923c !important;
+    }
+    html.dark .seat-btn {
+      border-color: #38bdf8 !important;
+      color: #38bdf8 !important;
+      background-color: #102021 !important;
     }
   </style>
 </head>
@@ -2709,6 +2738,19 @@
       if (originEl) originEl.textContent = selectedTrip.origin;
       if (destinationEl) destinationEl.textContent = selectedTrip.destination;
       if (timeEl) timeEl.textContent = selectedTrip.departure_time || 'TBD';
+
+      // Persist booked seat in Live Memory Strategy so it updates instantly & universally
+      if (selectedSeatNum) {
+        if (!LiveMemoryManager.state.bookedSeatsMap) LiveMemoryManager.state.bookedSeatsMap = {};
+        if (!LiveMemoryManager.state.bookedSeatsMap[selectedTrip.trip_id]) {
+          LiveMemoryManager.state.bookedSeatsMap[selectedTrip.trip_id] = [];
+        }
+        const sNum = parseInt(selectedSeatNum, 10);
+        if (sNum && !LiveMemoryManager.state.bookedSeatsMap[selectedTrip.trip_id].includes(sNum)) {
+          LiveMemoryManager.state.bookedSeatsMap[selectedTrip.trip_id].push(sNum);
+        }
+        LiveMemoryManager.saveState();
+      }
     }
     document.getElementById('ticket-seat').textContent = selectedSeatNum;
     document.getElementById('ticket-id').textContent = `Ticket ID: ${booking.ticket_code}`;
@@ -2756,9 +2798,10 @@
       }
       const num = item.num;
       const padded = String(num).padStart(2, '0');
-      const isBooked = bookedSeats.includes(num);
+      const strNum = String(num);
+      const isBooked = bookedSeats.includes(num) || bookedSeats.includes(padded) || bookedSeats.includes(strNum);
       if (isBooked) {
-        return `<button class="w-11 h-11 rounded-lg bg-primary text-on-primary text-headline-sm flex items-center justify-center opacity-90 cursor-not-allowed" disabled data-seat="${num}">${num}</button>`;
+        return `<button class="w-11 h-11 rounded-lg bg-error text-on-error text-headline-sm flex items-center justify-center font-bold shadow-sm opacity-90 cursor-not-allowed" disabled data-seat="${num}" title="Seat ${num} is booked">${num}</button>`;
       }
       return `<button class="seat-btn w-11 h-11 rounded-lg bg-surface-container-lowest border-2 border-primary text-primary text-headline-sm flex items-center justify-center hover:bg-primary-container hover:text-on-primary-container" data-seat="${num}">${num}</button>`;
     }).join('');
@@ -2789,20 +2832,23 @@
     const grid = document.getElementById('seat-grid');
     grid.innerHTML = '<div class="col-span-4 text-center py-6 text-on-surface-variant text-body-sm">Loading seats...</div>';
 
-    fetch(`${API_BASE}/bookings/trip/${selectedTrip.trip_id}`)
+    const tripId = selectedTrip.trip_id;
+    const localBooked = (LiveMemoryManager.state.bookedSeatsMap && LiveMemoryManager.state.bookedSeatsMap[tripId]) || [];
+
+    fetch(`${API_BASE}/bookings/trip/${tripId}`)
       .then(res => res.json())
       .then(data => {
-        const bookedSeats = [];
+        const bookedSeats = [...localBooked];
         if (data.success && data.bookings) {
           data.bookings.forEach(b => {
             const seatNum = parseInt(b.seat_number, 10);
-            if (seatNum) bookedSeats.push(seatNum);
+            if (seatNum && !bookedSeats.includes(seatNum)) bookedSeats.push(seatNum);
           });
         }
         renderSeatGrid(bookedSeats);
       })
       .catch(() => {
-        renderSeatGrid([]);
+        renderSeatGrid(localBooked);
       });
   }
 
