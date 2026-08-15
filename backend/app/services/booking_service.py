@@ -60,6 +60,16 @@ class BookingService:
             "paid_at": "",
         }
 
+        # Save booking record to database
+        bookings_ref().child(booking_id).set(booking_record)
+
+        # Update trip available seats, booked count, and seat list
+        existing_seats_list = list(trip.get("booked_seats_list") or [])
+        if seat_number:
+            s_int = int(seat_number) if str(seat_number).isdigit() else None
+            if s_int and s_int not in existing_seats_list:
+                existing_seats_list.append(s_int)
+
         new_available = max(0, available - requested)
         new_booked = (trip.get("booked_seats") or 0) + requested
         is_full = (new_available == 0)
@@ -68,6 +78,7 @@ class BookingService:
         fb_update_trip(trip_id, {
             "available_seats": new_available,
             "booked_seats": new_booked,
+            "booked_seats_list": existing_seats_list,
             "status": new_status,
         })
 
@@ -98,12 +109,26 @@ class BookingService:
         items = bookings_ref().get().val() or {}
         clean_target = str(trip_id).replace("mock-", "trip-")
         results = []
-        for b in items.values():
-            if not isinstance(b, dict):
-                continue
-            btrip = str(b.get("trip_id", "")).replace("mock-", "trip-")
-            if (b.get("trip_id") == trip_id or btrip == clean_target or btrip == str(trip_id)) and b.get("booking_status") not in ("cancelled",):
-                results.append(b)
+        if isinstance(items, dict):
+            for b in items.values():
+                if not isinstance(b, dict):
+                    continue
+                btrip = str(b.get("trip_id", "")).replace("mock-", "trip-")
+                if (b.get("trip_id") == trip_id or btrip == clean_target or btrip == str(trip_id)) and b.get("booking_status") not in ("cancelled",):
+                    results.append(b)
+        
+        # Also include seats recorded on trip object itself
+        trip = fb_get_trip(trip_id)
+        if trip and isinstance(trip, dict) and trip.get("booked_seats_list"):
+            existing = {str(b.get("seat_number")) for b in results if b.get("seat_number")}
+            for s in trip["booked_seats_list"]:
+                if str(s) not in existing and str(s).zfill(2) not in existing:
+                    results.append({
+                        "booking_id": f"trip_seat_{s}",
+                        "trip_id": trip_id,
+                        "seat_number": str(s),
+                        "booking_status": "confirmed"
+                    })
         return results
 
     @staticmethod

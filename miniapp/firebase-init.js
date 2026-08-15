@@ -73,6 +73,21 @@ export const FirebaseSync = {
     } catch (e) {
       console.warn('Trips listener error:', e);
     }
+  },
+
+  listenToTripSeats(tripId, callback) {
+    if (!db || !tripId) return;
+    try {
+      const tripRef = ref(db, `trips/${tripId}`);
+      onValue(tripRef, (snapshot) => {
+        const data = snapshot.val();
+        if (data && typeof callback === 'function') {
+          callback(data);
+        }
+      });
+    } catch (e) {
+      console.warn('Trip seats listener error:', e);
+    }
   }
 };
 
