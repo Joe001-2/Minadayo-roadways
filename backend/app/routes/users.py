@@ -291,3 +291,19 @@ async def list_all_users(admin_id: str = Depends(require_admin)):
         return {"success": True, "users": users, "count": len(users)}
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
+
+@router.post("/{telegram_id}/activity")
+async def record_user_activity(telegram_id: str, payload: dict = Body(...)):
+    """Record custom user activity and live memory state"""
+    try:
+        action = payload.get("action", "user_action")
+        details = payload.get("details", "")
+        if isinstance(details, (dict, list)):
+            import json
+            details = json.dumps(details)
+        UserService.log_activity(telegram_id, action, str(details))
+        return {"success": True, "message": "Activity recorded"}
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+

@@ -30,11 +30,11 @@ class BookingService:
 
         available = trip.get("available_seats", 0)
         requested = int(data.get("seats_booked", 1))
-        if available < requested:
-            return {"success": False, "error": f"Only {available} seats left"}
+        if available <= 0 or trip.get("status") == "fully_booked":
+            return {"success": False, "error": "This car is FULLY BOOKED! No seats remaining."}
 
-        if trip.get("status") != "active":
-            return {"success": False, "error": "Trip not open for booking"}
+        if available < requested:
+            return {"success": False, "error": f"Only {available} seats left on this car."}
 
         total_amount = float(trip["fare_price"]) * requested
         booking_id = str(uuid4())
@@ -60,13 +60,18 @@ class BookingService:
             "paid_at": "",
         }
 
-        bookings_ref().child(booking_id).set(booking_record)
+        new_available = max(0, available - requested)
+        new_booked = (trip.get("booked_seats") or 0) + requested
+        is_full = (new_available == 0)
+        new_status = "fully_booked" if is_full else trip.get("status", "active")
+
         fb_update_trip(trip_id, {
-            "available_seats": available - requested,
-            "booked_seats": (trip.get("booked_seats") or 0) + requested,
+            "available_seats": new_available,
+            "booked_seats": new_booked,
+            "status": new_status,
         })
 
-        return {"success": True, "booking": booking_record}
+        return {"success": True, "booking": booking_record, "is_fully_booked": is_full, "trip_info": trip}
   
     @staticmethod
     def confirm_payment(booking_id: str, telebirr_transaction_id: str) -> dict:

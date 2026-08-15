@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -8,6 +8,21 @@
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
+
+  <script>
+    // Immediate Theme Pre-render Sync (Zero Flash)
+    (function() {
+      var saved = localStorage.getItem('md_theme');
+      if (saved === 'dark' || (!saved && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.classList.add('dark');
+        document.documentElement.classList.remove('light');
+      } else {
+        document.documentElement.classList.add('light');
+        document.documentElement.classList.remove('dark');
+      }
+    })();
+  </script>
+
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -120,6 +135,49 @@
     @keyframes fadeIn {
       from { opacity: 0; }
       to { opacity: 1; }
+    }
+
+    /* ── Dark Mode Comprehensive Overrides ── */
+    html.dark, html.dark body {
+      background-color: #0b1717 !important;
+      color: #e2ecec !important;
+    }
+    html.dark .bg-background,
+    html.dark .bg-surface {
+      background-color: #0b1717 !important;
+      color: #e2ecec !important;
+    }
+    html.dark .bg-surface-container-lowest,
+    html.dark .modal-sheet,
+    html.dark .glass-card {
+      background-color: #132223 !important;
+      color: #e2ecec !important;
+      border-color: rgba(144, 175, 175, 0.25) !important;
+    }
+    html.dark .bg-surface-container-low {
+      background-color: #182c2d !important;
+      color: #e2ecec !important;
+    }
+    html.dark .bg-surface-container,
+    html.dark .bg-surface-container-high,
+    html.dark .bg-surface-container-highest,
+    html.dark .bg-surface-variant {
+      background-color: #1e3637 !important;
+      color: #e2ecec !important;
+    }
+    html.dark .text-on-surface,
+    html.dark .text-on-surface-variant {
+      color: #e2ecec !important;
+    }
+    html.dark .text-outline {
+      color: #90afaf !important;
+    }
+    html.dark input,
+    html.dark select,
+    html.dark textarea {
+      background-color: #182c2d !important;
+      color: #ffffff !important;
+      border-color: #2e4d4e !important;
     }
 
     /* Tab indicator */
@@ -1633,6 +1691,39 @@ document.addEventListener('click', async (e) => {
   }
 });
 
+// ── Live Memory Strategy for Web App ──
+const LiveMemoryManager = {
+  memoryKey: 'md_live_memory_v1',
+  state: { theme: 'light', lastUpdated: Date.now() },
+  init() {
+    const saved = localStorage.getItem('md_theme');
+    if (saved) this.state.theme = saved;
+    this.applyTheme(this.state.theme);
+  },
+  applyTheme(theme) {
+    this.state.theme = theme;
+    const isDark = (theme === 'dark');
+    if (isDark) {
+      document.documentElement.classList.add('dark');
+      document.documentElement.classList.remove('light');
+    } else {
+      document.documentElement.classList.remove('dark');
+      document.documentElement.classList.add('light');
+    }
+    localStorage.setItem('md_theme', theme);
+    document.querySelectorAll('.theme-icon-sun').forEach(i => i.classList.toggle('hidden', isDark));
+    document.querySelectorAll('.theme-icon-moon').forEach(i => i.classList.toggle('hidden', !isDark));
+  },
+  toggleTheme() {
+    this.applyTheme(this.state.theme === 'dark' ? 'light' : 'dark');
+  }
+};
+
+function toggleTheme() {
+  LiveMemoryManager.toggleTheme();
+}
+
+LiveMemoryManager.init();
 init();
 </script>
 
@@ -1663,5 +1754,9 @@ init();
     </div>
   </div>
 </div>
+
+<!-- Firebase JS SDK Initialization & Analytics -->
+<script type="module" src="firebase-init.js"></script>
 </body>
 </html>
+

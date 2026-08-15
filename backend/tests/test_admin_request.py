@@ -27,3 +27,13 @@ def test_get_profile_auto_creates_user():
     assert response.json()["success"] is True
     assert response.json()["user"]["telegram_id"] == "12345"
     create_mock.assert_called_once()
+
+
+def test_record_user_activity():
+    with patch("app.routes.users.UserService.log_activity", return_value=None) as log_mock:
+        response = client.post("/api/v1/users/12345/activity", json={"action": "theme_change", "details": "Dark mode enabled"})
+
+    assert response.status_code == 200
+    assert response.json()["success"] is True
+    log_mock.assert_called_once_with("12345", "theme_change", "Dark mode enabled")
+

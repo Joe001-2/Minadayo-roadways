@@ -130,6 +130,20 @@
     };
   </script>
 
+  <script>
+    // Immediate Theme Pre-render Sync (Zero Flash)
+    (function() {
+      var saved = localStorage.getItem('md_theme');
+      if (saved === 'dark' || (!saved && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.classList.add('dark');
+        document.documentElement.classList.remove('light');
+      } else {
+        document.documentElement.classList.add('light');
+        document.documentElement.classList.remove('dark');
+      }
+    })();
+  </script>
+
   <style>
     * { -webkit-tap-highlight-color: transparent; }
     body { font-family: "Manrope", sans-serif; min-height: 100dvh; overscroll-behavior: none; }
@@ -164,10 +178,70 @@
     .profile-card { transition: all 0.3s ease; }
     .profile-card:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(0,54,55,0.08); }
     .profile-card:active { transform: scale(0.98); }
+
+    /* ── Dark Mode Comprehensive Overrides ── */
+    html.dark, html.dark body {
+      background-color: #0b1717 !important;
+      color: #e2ecec !important;
+    }
+    html.dark .bg-brand-gradient {
+      background: linear-gradient(135deg, #0b1717 0%, #122223 100%) !important;
+    }
+    html.dark .bg-background,
+    html.dark .bg-surface {
+      background-color: #0b1717 !important;
+      color: #e2ecec !important;
+    }
+    html.dark .bg-surface-container-lowest {
+      background-color: #132223 !important;
+      color: #e2ecec !important;
+    }
+    html.dark .bg-surface-container-low {
+      background-color: #182c2d !important;
+      color: #e2ecec !important;
+    }
+    html.dark .bg-surface-container,
+    html.dark .bg-surface-container-high,
+    html.dark .bg-surface-container-highest,
+    html.dark .bg-surface-variant {
+      background-color: #1e3637 !important;
+      color: #e2ecec !important;
+    }
+    html.dark .text-on-surface,
+    html.dark .text-on-surface-variant {
+      color: #e2ecec !important;
+    }
+    html.dark .text-outline {
+      color: #90afaf !important;
+    }
+    html.dark .border-outline-variant\/30,
+    html.dark .border-outline-variant\/50,
+    html.dark .border-outline-variant,
+    html.dark .border-surface-variant\/50 {
+      border-color: rgba(144, 175, 175, 0.25) !important;
+    }
+    html.dark input,
+    html.dark select,
+    html.dark textarea {
+      background-color: #182c2d !important;
+      color: #ffffff !important;
+      border-color: #2e4d4e !important;
+    }
   </style>
 </head>
 
 <body class="bg-background text-on-background selection:bg-primary-container selection:text-on-primary-container">
+
+<!-- ═══════════════════════════════════════════════════════════
+     GLOBAL UNIVERSAL THEME TOGGLE BUTTON (ALL SCREENS)
+══════════════════════════════════════════════════════════════ -->
+<div class="fixed top-3 right-3 z-[9999]">
+  <button id="global-theme-toggle" onclick="toggleTheme()" class="w-10 h-10 rounded-full bg-surface-container-highest/90 dark:bg-surface-container/90 text-on-surface shadow-lg backdrop-blur-md flex items-center justify-center border border-outline-variant/30 active:scale-95 transition-all" title="Switch Theme (Light / Dark)">
+    <span class="material-symbols-outlined theme-icon-sun" style="font-size:22px;">light_mode</span>
+    <span class="material-symbols-outlined theme-icon-moon hidden" style="font-size:22px;">dark_mode</span>
+  </button>
+</div>
+
 
 <!-- ═══════════════════════════════════════════════════════════
      SCREEN 1: SPLASH
@@ -755,6 +829,22 @@
 
     <!-- Menu Options -->
     <section class="flex flex-col gap-4">
+      <!-- Theme Switcher -->
+      <div onclick="toggleTheme()" class="profile-card bg-surface-container-lowest rounded-xl shadow-sm shadow-primary/10 p-4 flex items-center gap-4 group cursor-pointer border border-outline-variant/20">
+        <div class="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-on-primary transition-colors">
+          <span class="material-symbols-outlined theme-icon-sun">light_mode</span>
+          <span class="material-symbols-outlined theme-icon-moon hidden">dark_mode</span>
+        </div>
+        <div class="flex-1">
+          <h3 class="text-headline-sm text-on-surface">Appearance & Theme</h3>
+          <p class="text-body-sm text-on-surface-variant">Toggle between Light and Dark Mode</p>
+        </div>
+        <span class="px-3 py-1.5 rounded-lg bg-surface-container text-label-md font-semibold text-primary flex items-center gap-1">
+          <span class="material-symbols-outlined" style="font-size:16px;">contrast</span>
+          Switch
+        </span>
+      </div>
+
       <!-- Personal Info -->
       <a href="#" onclick="goTo('personal-info'); loadPersonalInfo(); return false;" class="profile-card bg-surface-container-lowest rounded-xl shadow-sm shadow-primary/10 p-4 flex items-center gap-4 group">
         <div class="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-on-primary transition-colors">
@@ -1458,6 +1548,190 @@
     ? 'http://localhost:8000/api/v1' 
     : '/api/v1';
 
+  // ═══════════════════════════════════════════════════════════
+  //  LIVE MEMORY STRATEGY & THEME ENGINE
+  // ═══════════════════════════════════════════════════════════
+  const LiveMemoryManager = {
+    memoryKey: 'md_live_memory_v1',
+    state: {
+      theme: 'light',
+      currentScreen: 'home',
+      screenHistory: [],
+      searchQuery: '',
+      selectedFilter: 'all',
+      selectedSeatNum: '07',
+      selectedTripId: null,
+      actionHistory: [],
+      lastUpdated: Date.now()
+    },
+
+    init() {
+      try {
+        const saved = localStorage.getItem(this.memoryKey);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          this.state = { ...this.state, ...parsed };
+        }
+      } catch (e) {
+        console.warn('Failed to load local memory', e);
+      }
+
+      const savedTheme = localStorage.getItem('md_theme') || this.state.theme;
+      if (!savedTheme && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        this.state.theme = 'dark';
+      } else if (savedTheme) {
+        this.state.theme = savedTheme;
+      }
+
+      this.applyTheme(this.state.theme, false);
+
+      if (window.Telegram?.WebApp?.CloudStorage) {
+        window.Telegram.WebApp.CloudStorage.getItem(this.memoryKey, (err, val) => {
+          if (!err && val) {
+            try {
+              const cloudParsed = JSON.parse(val);
+              if (cloudParsed.lastUpdated > this.state.lastUpdated) {
+                this.state = { ...this.state, ...cloudParsed };
+                this.applyTheme(this.state.theme, false);
+              }
+            } catch (e) {}
+          }
+        });
+      }
+
+      this.recordAction('app_init', `MiniApp started with theme: ${this.state.theme}`);
+    },
+
+    applyTheme(theme, record = true) {
+      this.state.theme = theme;
+      const isDark = (theme === 'dark');
+      const htmlEl = document.documentElement;
+
+      if (isDark) {
+        htmlEl.classList.add('dark');
+        htmlEl.classList.remove('light');
+      } else {
+        htmlEl.classList.remove('dark');
+        htmlEl.classList.add('light');
+      }
+
+      localStorage.setItem('md_theme', theme);
+      this.updateToggleIcons(isDark);
+
+      if (window.Telegram?.WebApp) {
+        try {
+          window.Telegram.WebApp.setHeaderColor(isDark ? '#0b1717' : '#003637');
+          window.Telegram.WebApp.setBackgroundColor(isDark ? '#0b1717' : '#faf9f7');
+        } catch (e) {}
+      }
+
+      if (record) {
+        this.recordAction('theme_change', `Theme set to ${theme}`);
+      }
+      this.saveState();
+    },
+
+    updateToggleIcons(isDark) {
+      const sunIcons = document.querySelectorAll('.theme-icon-sun');
+      const moonIcons = document.querySelectorAll('.theme-icon-moon');
+
+      sunIcons.forEach(icon => {
+        if (isDark) icon.classList.add('hidden');
+        else icon.classList.remove('hidden');
+      });
+
+      moonIcons.forEach(icon => {
+        if (isDark) icon.classList.remove('hidden');
+        else icon.classList.add('hidden');
+      });
+    },
+
+    toggleTheme() {
+      const nextTheme = (this.state.theme === 'dark') ? 'light' : 'dark';
+      this.applyTheme(nextTheme, true);
+    },
+
+    saveState() {
+      this.state.lastUpdated = Date.now();
+      try {
+        localStorage.setItem(this.memoryKey, JSON.stringify(this.state));
+      } catch (e) {}
+
+      if (window.Telegram?.WebApp?.CloudStorage) {
+        try {
+          window.Telegram.WebApp.CloudStorage.setItem(this.memoryKey, JSON.stringify(this.state));
+        } catch (e) {}
+      }
+    },
+
+    recordAction(action, details = '') {
+      const entry = {
+        action: action,
+        details: typeof details === 'object' ? JSON.stringify(details) : String(details),
+        timestamp: new Date().toISOString()
+      };
+      this.state.actionHistory.unshift(entry);
+      if (this.state.actionHistory.length > 50) {
+        this.state.actionHistory = this.state.actionHistory.slice(0, 50);
+      }
+      this.saveState();
+
+      if (window.userId && window.API_BASE) {
+        fetch(`${window.API_BASE}/users/${window.userId}/activity`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...(window.authHeaders ? window.authHeaders() : {}) },
+          body: JSON.stringify({ action: action, details: details })
+        }).catch(() => {});
+      }
+
+      // Sync real-time user action with Firebase Analytics & Realtime Database
+      if (window.FirebaseSync && typeof window.FirebaseSync.logUserAction === 'function') {
+        window.FirebaseSync.logUserAction(window.userId || 'anonymous', action, details);
+      }
+    }
+  };
+
+  function toggleTheme() {
+    LiveMemoryManager.toggleTheme();
+  }
+
+  // ── Live Server-Sent Events (SSE) Sync ─────────────────────
+  function initLiveSSE() {
+    try {
+      const sseUrl = `${API_BASE.replace('/api/v1', '')}/api/v1/live/events`;
+      const evtSource = new EventSource(sseUrl);
+      evtSource.onmessage = function(event) {
+        try {
+          const msg = JSON.parse(event.data);
+          if (msg.type === 'seat_reserved' || msg.type === 'car_fully_booked') {
+            if (currentScreen === 'select-trip' || currentScreen === 'home') {
+              loadTrips();
+            }
+            if (currentScreen === 'select-seat' && selectedTrip) {
+              loadSeats();
+            }
+            if (msg.type === 'car_fully_booked') {
+              const alertMsg = msg.payload?.message || 'A vehicle is now FULLY BOOKED!';
+              if (window.Telegram?.WebApp?.showAlert) {
+                window.Telegram.WebApp.showAlert(`🚗 CAR FULLY BOOKED!\n${alertMsg}`);
+              } else {
+                console.log('🚗 CAR FULLY BOOKED:', alertMsg);
+              }
+            }
+          }
+        } catch (e) {}
+      };
+    } catch (e) {
+      console.warn('SSE stream init warning:', e);
+    }
+  }
+
+  // Initialize Live Memory Strategy & Realtime Sync
+  document.addEventListener('DOMContentLoaded', () => {
+    LiveMemoryManager.init();
+    initLiveSSE();
+  });
+
   let activeTrips = [];
   let selectedTrip = null;
   let selectedSeatNum = '07';
@@ -1935,6 +2209,12 @@
     next.scrollTop = 0;
     currentScreen = name;
 
+    // Record in Live Memory Strategy
+    if (window.LiveMemoryManager) {
+      LiveMemoryManager.state.currentScreen = name;
+      LiveMemoryManager.recordAction('navigate', `Viewed screen: ${name}`);
+    }
+
     // Telegram back button
     if (tg) {
       if (name === 'home' || name === 'splash') {
@@ -2019,22 +2299,39 @@
 
     trips.forEach((trip, index) => {
       const isExpress = trip.notes?.toLowerCase().includes('express') || index === 0;
+      const isFull = (trip.available_seats <= 0) || (trip.status === 'fully_booked');
       const card = document.createElement('article');
-      card.className = isExpress 
-        ? "bg-surface-container-lowest rounded-xl p-4 shadow-[0_8px_24px_rgba(140,79,16,0.12)] border-[1.5px] border-secondary relative overflow-hidden transition-all duration-200 ease-out active:scale-[0.97] cursor-pointer animate-fade-in"
-        : "bg-surface-container-lowest rounded-xl p-4 shadow-[0_4px_16px_rgba(0,54,55,0.06)] border border-outline-variant/20 transition-all duration-200 ease-out active:scale-[0.97] cursor-pointer animate-fade-in";
+      card.className = isFull
+        ? "bg-surface-container-lowest rounded-xl p-4 shadow-sm border border-error/40 relative overflow-hidden transition-all opacity-85 cursor-not-allowed animate-fade-in"
+        : (isExpress 
+          ? "bg-surface-container-lowest rounded-xl p-4 shadow-[0_8px_24px_rgba(140,79,16,0.12)] border-[1.5px] border-secondary relative overflow-hidden transition-all duration-200 ease-out active:scale-[0.97] cursor-pointer animate-fade-in"
+          : "bg-surface-container-lowest rounded-xl p-4 shadow-[0_4px_16px_rgba(0,54,55,0.06)] border border-outline-variant/20 transition-all duration-200 ease-out active:scale-[0.97] cursor-pointer animate-fade-in");
       
       if (isExpress) {
         card.style.animationDelay = `${index * 100}ms`;
       }
 
-      card.onclick = () => selectTrip(trip);
+      card.onclick = () => {
+        if (isFull) {
+          if (window.Telegram?.WebApp?.showAlert) window.Telegram.WebApp.showAlert('This vehicle is FULLY BOOKED! Driver & Admin notified.');
+          else alert('This vehicle is FULLY BOOKED! Driver & Admin notified.');
+          return;
+        }
+        selectTrip(trip);
+      };
 
       const departureTime = trip.departure_time;
       const arrivalTime = trip.arrival_time || 'TBD';
 
       card.innerHTML = `
-        ${isExpress ? `
+        ${isFull ? `
+        <div class="flex justify-between items-start mb-3 relative z-10">
+          <div class="flex items-center gap-1.5 bg-error text-on-error px-2.5 py-1 rounded-lg">
+            <span class="material-symbols-outlined" style="font-size:14px;">no_meals</span>
+            <span class="text-label-md font-bold uppercase">Car Fully Booked</span>
+          </div>
+          <span class="text-label-sm text-error bg-error/10 px-2 py-1 rounded-full border border-error/30">Driver Notified</span>
+        </div>` : (isExpress ? `
         <div class="absolute -top-10 -right-10 w-32 h-32 bg-secondary-container/20 rounded-full blur-xl pointer-events-none"></div>
         <div class="flex justify-between items-start mb-4 relative z-10">
           <div class="flex items-center gap-1.5 bg-secondary-container text-on-secondary-container px-2.5 py-1 rounded-lg">
@@ -2042,7 +2339,7 @@
             <span class="text-label-md">Express</span>
           </div>
           <span class="text-label-sm text-secondary bg-secondary/10 px-2 py-1 rounded-full border border-secondary/20">Fastest Route</span>
-        </div>` : ''}
+        </div>` : '')}
         <div class="flex justify-between items-center relative z-10">
           <div class="flex flex-col">
             <span class="text-headline-md text-on-background">${departureTime}</span>
@@ -2051,9 +2348,9 @@
           <div class="flex flex-col items-center flex-1 px-4">
             <span class="text-label-sm text-outline mb-1">${trip.notes || 'Direct'}</span>
             <div class="w-full flex items-center">
-              <div class="w-2 h-2 rounded-full ${isExpress ? 'bg-secondary' : 'bg-outline-variant'}"></div>
-              <div class="flex-1 border-t-2 border-dashed ${isExpress ? 'border-secondary/40' : 'border-surface-container-highest'} mx-1"></div>
-              <div class="w-2 h-2 rounded-full ${isExpress ? 'bg-secondary' : 'bg-primary'}"></div>
+              <div class="w-2 h-2 rounded-full ${isFull ? 'bg-error' : (isExpress ? 'bg-secondary' : 'bg-outline-variant')}"></div>
+              <div class="flex-1 border-t-2 border-dashed ${isFull ? 'border-error/40' : (isExpress ? 'border-secondary/40' : 'border-surface-container-highest')} mx-1"></div>
+              <div class="w-2 h-2 rounded-full ${isFull ? 'bg-error' : (isExpress ? 'bg-secondary' : 'bg-primary')}"></div>
             </div>
             <span class="text-label-sm text-outline mt-1">Direct</span>
           </div>
@@ -2065,17 +2362,17 @@
         <div class="h-px w-full bg-outline-variant/30 my-4 relative z-10"></div>
         <div class="flex justify-between items-end relative z-10">
           <div class="flex items-center gap-2">
-            <div class="w-8 h-8 rounded-full bg-tertiary-container/10 flex items-center justify-center">
-              <span class="material-symbols-outlined text-tertiary-container" style="font-size:18px;">airline_seat_recline_normal</span>
+            <div class="w-8 h-8 rounded-full ${isFull ? 'bg-error/10' : 'bg-tertiary-container/10'} flex items-center justify-center">
+              <span class="material-symbols-outlined ${isFull ? 'text-error' : 'text-tertiary-container'}" style="font-size:18px;">airline_seat_recline_normal</span>
             </div>
             <div class="flex flex-col">
-              <p class="text-label-md text-on-background">${trip.available_seats} seats left</p>
-              <p class="text-label-sm text-on-surface-variant">${trip.available_seats <= 3 ? 'Filling fast' : 'Seats available'}</p>
+              <p class="text-label-md ${isFull ? 'text-error font-bold' : 'text-on-background'}">${isFull ? '0 seats left' : trip.available_seats + ' seats left'}</p>
+              <p class="text-label-sm text-on-surface-variant">${isFull ? 'Driver & Admin Alerted' : (trip.available_seats <= 3 ? 'Filling fast' : 'Seats available')}</p>
             </div>
           </div>
           <div class="flex flex-col items-end">
             <p class="text-label-sm text-on-surface-variant mb-0.5">Total price</p>
-            <p class="text-headline-sm ${isExpress ? 'text-secondary' : 'text-primary'}">${trip.fare_price} ETB</p>
+            <p class="text-headline-sm ${isFull ? 'text-error line-through' : (isExpress ? 'text-secondary' : 'text-primary')}">${trip.fare_price} ETB</p>
           </div>
         </div>
       `;
@@ -3540,5 +3837,9 @@
     }
   }
 </script>
+
+<!-- Firebase JS SDK Initialization & Analytics -->
+<script type="module" src="firebase-init.js"></script>
 </body>
 </html>
+

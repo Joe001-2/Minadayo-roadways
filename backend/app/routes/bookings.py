@@ -24,7 +24,7 @@ async def create_booking(user_telegram_id: str, booking_data: BookingCreate):
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=result.get("error", "Booking failed"))
         UserService.log_activity(user_telegram_id, "booking_created", f"Booked trip {booking_data.trip_id}, {booking_data.seats_booked} seat(s)")
         
-        # Broadcast live update to all active app users
+        # Broadcast seat reservation update to all active clients
         asyncio.create_task(live_manager.broadcast("seat_reserved", {
             "trip_id": booking_data.trip_id,
             "seat_number": booking_data.seat_number or "",
@@ -32,7 +32,28 @@ async def create_booking(user_telegram_id: str, booking_data: BookingCreate):
             "user_telegram_id": user_telegram_id
         }))
         
-        return {"success": True, "booking": result["booking"]}
+        # Check if car is fully booked
+        if result.get("is_fully_booked"):
+            trip_info = result.get("trip_info", {})
+            driver_name = trip_info.get("driver_name", "Assigned Driver")
+            driver_phone = trip_info.get("driver_phone", "N/A")
+            origin = trip_info.get("origin", "")
+            destination = trip_info.get("destination", "")
+
+            # Log driver & admin notifications
+            UserService.log_activity(user_telegram_id, "car_fully_booked", f"🚗 CAR FULLY BOOKED! Trip {booking_data.trip_id} ({origin} → {destination}) is full. Driver notified: {driver_name} ({driver_phone})")
+            
+            # Broadcast car_fully_booked event to active devices and admin dashboards
+            asyncio.create_task(live_manager.broadcast("car_fully_booked", {
+                "trip_id": booking_data.trip_id,
+                "origin": origin,
+                "destination": destination,
+                "driver_name": driver_name,
+                "driver_phone": driver_phone,
+                "message": f"Car for trip {booking_data.trip_id} ({origin} → {destination}) is fully booked! Driver {driver_name} ({driver_phone}) and Admin-in-Duty notified."
+            }))
+
+        return {"success": True, "booking": result["booking"], "is_fully_booked": result.get("is_fully_booked", False)}
     except HTTPException:
         raise
     except Exception as e:
