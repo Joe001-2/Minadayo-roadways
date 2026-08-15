@@ -2,7 +2,11 @@ from fastapi import APIRouter, HTTPException, status, Depends, Body, Query
 from app.services.user_service import UserService
 from app.models import User, UserResponse
 from app.auth import require_admin, require_superadmin, get_current_user_role, _is_superadmin_identity
-from app.firebase_db import get_user as _get_user_db
+from app.firebase_db import get_user as _get_user_db, get_db
+from app.services.live_service import live_manager
+from uuid import uuid4
+from datetime import datetime
+import asyncio
 
 # `ProfileUpdate` was previously imported directly. In some deployments
 # it may be missing due to sync/branch mismatches; attempt a safe import
@@ -191,10 +195,50 @@ async def request_admin(payload: dict | None = Body(None), telegram_id: str | No
             return {"success": True, "message": "Admin access already requested. Awaiting SuperAdmin approval.", "role": "admin_pending"}
 
         UserService.update_profile(resolved_telegram_id, {"role": "admin_pending"})
-        UserService.log_activity(resolved_telegram_id, "admin_request", "User requested admin access")
-        return {"success": True, "message": "Admin access requested. Awaiting SuperAdmin approval.", "role": "admin_pending"}
+        UserService.log_activity(resolved_telegram_id, "admin_request", f"User {resolved_telegram_id} requested admin access")
+
+        # Create notification record for SuperAdmin (@truth_0314)
+        notif_id = str(uuid4())
+        notif = {
+            "notification_id": notif_id,
+            "type": "admin_request",
+            "title": "🔔 Admin Access Request",
+            "message": f"User {resolved_telegram_id} has requested Admin privileges.",
+            "requester_id": resolved_telegram_id,
+            "timestamp": datetime.now().isoformat(),
+            "read": False
+        }
+        for target in ["@truth_0314", "truth_0314", "superadmin", "123456789"]:
+            try:
+                get_db().child("notifications").child(target).child(notif_id).set(notif)
+            except Exception:
+                pass
+
+        # Broadcast live event to active SuperAdmin devices
+        asyncio.create_task(live_manager.broadcast("admin_request_submitted", {
+            "requester_id": resolved_telegram_id,
+            "notification_id": notif_id,
+            "message": f"User {resolved_telegram_id} requested Admin privileges.",
+            "superadmin_id": "@truth_0314"
+        }))
+
+        return {"success": True, "message": "Admin access requested. SuperAdmin @truth_0314 notified in-app.", "role": "admin_pending"}
     except HTTPException:
         raise
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
+
+@router.get("/{telegram_id}/notifications")
+async def get_user_notifications(telegram_id: str):
+    """Retrieve notifications for a specific user or SuperAdmin"""
+    try:
+        data = get_db().child("notifications").child(telegram_id).get().val() or {}
+        if not data and (telegram_id.lower().replace("@", "") in ["truth_0314", "123456789"]):
+            data = get_db().child("notifications").child("superadmin").get().val() or {}
+        items = list(data.values()) if isinstance(data, dict) else []
+        items.sort(key=lambda x: x.get("timestamp", ""), reverse=True)
+        return {"success": True, "notifications": items}
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
 
