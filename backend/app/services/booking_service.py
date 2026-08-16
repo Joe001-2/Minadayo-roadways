@@ -107,17 +107,15 @@ class BookingService:
     @staticmethod
     def get_trip_bookings(trip_id: str) -> list:
         items = bookings_ref().get().val() or {}
-        clean_target = str(trip_id).replace("mock-", "trip-")
         results = []
         if isinstance(items, dict):
             for b in items.values():
                 if not isinstance(b, dict):
                     continue
-                btrip = str(b.get("trip_id", "")).replace("mock-", "trip-")
-                if (b.get("trip_id") == trip_id or btrip == clean_target or btrip == str(trip_id)) and b.get("booking_status") not in ("cancelled",):
+                if str(b.get("trip_id", "")) == str(trip_id) and b.get("booking_status") not in ("cancelled",):
                     results.append(b)
         
-        # Also include seats recorded on trip object itself
+        # Include seats recorded on this specific trip record only
         trip = fb_get_trip(trip_id)
         if trip and isinstance(trip, dict) and trip.get("booked_seats_list"):
             existing = {str(b.get("seat_number")) for b in results if b.get("seat_number")}

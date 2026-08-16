@@ -125,48 +125,35 @@ def get_trip(trip_id: str):
     if val:
         return val
     
-    # Try alias resolution across all trips
+    # Check exact or normalized trip_id in database
     all_trips_snapshot = get_db().child("trips").get()
     all_trips = all_trips_snapshot.val() if all_trips_snapshot else None
     if isinstance(all_trips, dict):
         if trip_id in all_trips:
             return all_trips[trip_id]
         
-        # Match mock-X -> trip-X or trip-00X
-        clean_id = trip_id.replace("mock-", "trip-")
-        if clean_id in all_trips:
-            return all_trips[clean_id]
-            
         for tid, t in all_trips.items():
-            if isinstance(t, dict) and (t.get("trip_id") == trip_id or tid == clean_id):
+            if isinstance(t, dict) and t.get("trip_id") == trip_id:
                 return t
-        
-        # If still missing, return first active trip or auto-create a mock trip record
-        first_trip = next((t for t in all_trips.values() if isinstance(t, dict)), None)
-        if first_trip:
-            # Clone and assign requested trip_id
-            cloned = dict(first_trip)
-            cloned["trip_id"] = trip_id
-            create_trip(trip_id, cloned)
-            return cloned
 
-    # Default fallback trip
+    # Default fallback trip for new individual trip_id (fresh empty booked_seats_list)
     default_trip = {
         "trip_id": trip_id,
         "origin": "Bole Terminal",
         "destination": "Piazza Hub",
-        "departure_date": "2026-08-15",
+        "departure_date": datetime.now().strftime("%Y-%m-%d"),
         "departure_time": "08:30 AM",
         "arrival_time": "09:05 AM",
         "fare_price": 35.0,
         "total_seats": 14,
-        "available_seats": 10,
-        "booked_seats": 4,
-        "confirmed_seats": 4,
+        "available_seats": 14,
+        "booked_seats": 0,
+        "booked_seats_list": [],
+        "confirmed_seats": 0,
         "vehicle_info": "Toyota Hiace (Minibus)",
         "driver_name": "Abebe Kebede",
         "driver_phone": "+251911122233",
-        "notes": "Express Route",
+        "notes": "Direct Route",
         "status": "active"
     }
     create_trip(trip_id, default_trip)

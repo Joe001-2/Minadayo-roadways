@@ -2413,44 +2413,34 @@
   function showMockTrips() {
     activeTrips = [
       {
-        trip_id: "mock-1",
+        trip_id: "trip-001",
         origin: "Bole Terminal",
         destination: "Piazza Hub",
         departure_time: "08:30 AM",
         arrival_time: "09:05 AM",
-        available_seats: 2,
+        available_seats: 6,
         fare_price: 35,
         notes: "Express Route"
       },
       {
-        trip_id: "mock-2",
-        origin: "Bole Terminal",
-        destination: "Piazza Hub",
-        departure_time: "08:45 AM",
-        arrival_time: "09:30 AM",
-        available_seats: 8,
+        trip_id: "trip-002",
+        origin: "Mexico Station",
+        destination: "Megenagna Hub",
+        departure_time: "09:15 AM",
+        arrival_time: "09:50 AM",
+        available_seats: 10,
         fare_price: 25,
         notes: "2 Stops"
       },
       {
-        trip_id: "mock-3",
-        origin: "Mexico Station",
-        destination: "Megenagna Hub",
-        departure_time: "09:00 AM",
-        arrival_time: "09:45 AM",
-        available_seats: 12,
-        fare_price: 20,
-        notes: "3 Stops"
-      },
-      {
-        trip_id: "mock-4",
+        trip_id: "trip-003",
         origin: "Bole Terminal",
-        destination: "CMC",
-        departure_time: "09:15 AM",
-        arrival_time: "09:50 AM",
-        available_seats: 6,
-        fare_price: 18,
-        notes: "Direct"
+        destination: "CMC Terminal",
+        departure_time: "10:00 AM",
+        arrival_time: "10:35 AM",
+        available_seats: 12,
+        fare_price: 30,
+        notes: "Direct Airport Connector"
       }
     ];
     renderTrips(applyTripFilters(activeTrips));
@@ -2842,8 +2832,12 @@
         const bookedSeats = [...localBooked];
         if (data.success && data.bookings) {
           data.bookings.forEach(b => {
-            const seatNum = parseInt(b.seat_number, 10);
-            if (seatNum && !bookedSeats.includes(seatNum)) bookedSeats.push(seatNum);
+            if (b.seat_number) {
+              const seatNum = parseInt(b.seat_number, 10);
+              if (seatNum && !isNaN(seatNum) && !bookedSeats.includes(seatNum)) {
+                bookedSeats.push(seatNum);
+              }
+            }
           });
         }
         renderSeatGrid(bookedSeats);
@@ -2851,6 +2845,22 @@
       .catch(() => {
         renderSeatGrid(localBooked);
       });
+
+    // Attach real-time Firebase listener for this trip's seat layout
+    if (window.FirebaseSync && typeof window.FirebaseSync.listenToTripSeats === 'function') {
+      window.FirebaseSync.listenToTripSeats(tripId, (tripData) => {
+        if (tripData && tripData.booked_seats_list) {
+          const bookedSeats = [...localBooked];
+          tripData.booked_seats_list.forEach(s => {
+            const num = parseInt(s, 10);
+            if (num && !isNaN(num) && !bookedSeats.includes(num)) {
+              bookedSeats.push(num);
+            }
+          });
+          renderSeatGrid(bookedSeats);
+        }
+      });
+    }
   }
 
   document.addEventListener('DOMContentLoaded', () => {
