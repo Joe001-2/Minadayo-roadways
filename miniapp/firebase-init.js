@@ -3,7 +3,7 @@
 // ═══════════════════════════════════════════════════════════
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getAnalytics, logEvent } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-analytics.js";
-import { getDatabase, ref, onValue, set, push } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+import { getDatabase, ref, onValue, set, push, get, child } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
 export const firebaseConfig = {
   apiKey: "AIzaSyCc9rLe4QLNZK6EdxPC3iHxtqs2gGQzKrQ",
@@ -87,6 +87,43 @@ export const FirebaseSync = {
       });
     } catch (e) {
       console.warn('Trip seats listener error:', e);
+    }
+  },
+
+  recordSeatBooking(tripId, seatNumber, bookingData) {
+    if (!db || !tripId) return;
+    try {
+      const seatNumInt = parseInt(seatNumber, 10);
+      const tripRef = ref(db, `trips/${tripId}`);
+
+      get(tripRef).then((snapshot) => {
+        const trip = snapshot.val() || {};
+        const currentSeats = Array.isArray(trip.booked_seats_list) ? [...trip.booked_seats_list] : [];
+        if (seatNumInt && !currentSeats.includes(seatNumInt)) {
+          currentSeats.push(seatNumInt);
+          const currentAvail = trip.available_seats !== undefined ? trip.available_seats : 14;
+          const newAvail = Math.max(0, currentAvail - 1);
+          set(tripRef, {
+            ...trip,
+            trip_id: tripId,
+            booked_seats_list: currentSeats,
+            available_seats: newAvail,
+            status: newAvail <= 0 ? 'fully_booked' : (trip.status || 'active')
+          });
+        }
+      }).catch(e => console.warn('Fetch trip for booking sync error:', e));
+
+      if (bookingData && bookingData.booking_id) {
+        const bookingRef = ref(db, `bookings/${bookingData.booking_id}`);
+        set(bookingRef, {
+          ...bookingData,
+          trip_id: tripId,
+          seat_number: String(seatNumber),
+          created_at: new Date().toISOString()
+        });
+      }
+    } catch (e) {
+      console.warn('Record seat booking error in FirebaseSync:', e);
     }
   }
 };

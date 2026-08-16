@@ -2730,8 +2730,8 @@
       if (destinationEl) destinationEl.textContent = selectedTrip.destination;
       if (timeEl) timeEl.textContent = selectedTrip.departure_time || 'TBD';
 
-      // Persist booked seat in Live Memory Strategy so it updates instantly & universally
-      if (selectedSeatNum) {
+      // Persist booked seat in Live Memory Strategy & Firebase Realtime DB universally
+      if (selectedSeatNum && selectedTrip) {
         if (!LiveMemoryManager.state.bookedSeatsMap) LiveMemoryManager.state.bookedSeatsMap = {};
         if (!LiveMemoryManager.state.bookedSeatsMap[selectedTrip.trip_id]) {
           LiveMemoryManager.state.bookedSeatsMap[selectedTrip.trip_id] = [];
@@ -2741,6 +2741,11 @@
           LiveMemoryManager.state.bookedSeatsMap[selectedTrip.trip_id].push(sNum);
         }
         LiveMemoryManager.saveState();
+
+        // Push directly to Firebase Realtime DB for instant cross-device universal sync
+        if (window.FirebaseSync && typeof window.FirebaseSync.recordSeatBooking === 'function') {
+          window.FirebaseSync.recordSeatBooking(selectedTrip.trip_id, selectedSeatNum, booking);
+        }
       }
     }
     document.getElementById('ticket-seat').textContent = selectedSeatNum;

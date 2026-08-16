@@ -1,9 +1,9 @@
 // ═══════════════════════════════════════════════════════════
-//  FIREBASE SDK INITIALIZATION FOR MINADAYO ROADWAYS WEBAPP
+//  FIREBASE SDK INITIALIZATION FOR MINADAYO ROADWAYS WEB APP
 // ═══════════════════════════════════════════════════════════
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getAnalytics, logEvent } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-analytics.js";
-import { getDatabase, ref, onValue, set, push } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+import { getDatabase, ref, onValue, set, push, get } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
 export const firebaseConfig = {
   apiKey: "AIzaSyCc9rLe4QLNZK6EdxPC3iHxtqs2gGQzKrQ",
@@ -23,9 +23,9 @@ export const app = initializeApp(firebaseConfig);
 export let analytics = null;
 try {
   analytics = getAnalytics(app);
-  logEvent(analytics, 'webapp_initialized', { app_name: 'Minadayo Roadways WebApp' });
+  logEvent(analytics, 'webapp_initialized', { app_name: 'Minadayo Roadways Web App' });
 } catch (e) {
-  console.warn('Firebase Analytics initialized in non-browser or restricted context', e);
+  console.warn('Firebase Analytics initialized in non-browser context', e);
 }
 
 // Initialize Realtime Database
@@ -57,14 +57,82 @@ export const FirebaseSync = {
         });
       } catch (e) {}
     }
+  },
+
+  listenToTrips(callback) {
+    if (!db) return;
+    try {
+      const tripsRef = ref(db, 'trips');
+      onValue(tripsRef, (snapshot) => {
+        const data = snapshot.val();
+        if (data && typeof callback === 'function') {
+          const tripArray = Object.values(data);
+          callback(tripArray);
+        }
+      });
+    } catch (e) {
+      console.warn('Trips listener error:', e);
+    }
+  },
+
+  listenToTripSeats(tripId, callback) {
+    if (!db || !tripId) return;
+    try {
+      const tripRef = ref(db, `trips/${tripId}`);
+      onValue(tripRef, (snapshot) => {
+        const data = snapshot.val();
+        if (data && typeof callback === 'function') {
+          callback(data);
+        }
+      });
+    } catch (e) {
+      console.warn('Trip seats listener error:', e);
+    }
+  },
+
+  recordSeatBooking(tripId, seatNumber, bookingData) {
+    if (!db || !tripId) return;
+    try {
+      const seatNumInt = parseInt(seatNumber, 10);
+      const tripRef = ref(db, `trips/${tripId}`);
+
+      get(tripRef).then((snapshot) => {
+        const trip = snapshot.val() || {};
+        const currentSeats = Array.isArray(trip.booked_seats_list) ? [...trip.booked_seats_list] : [];
+        if (seatNumInt && !currentSeats.includes(seatNumInt)) {
+          currentSeats.push(seatNumInt);
+          const currentAvail = trip.available_seats !== undefined ? trip.available_seats : 14;
+          const newAvail = Math.max(0, currentAvail - 1);
+          set(tripRef, {
+            ...trip,
+            trip_id: tripId,
+            booked_seats_list: currentSeats,
+            available_seats: newAvail,
+            status: newAvail <= 0 ? 'fully_booked' : (trip.status || 'active')
+          });
+        }
+      }).catch(e => console.warn('Fetch trip for booking sync error:', e));
+
+      if (bookingData && bookingData.booking_id) {
+        const bookingRef = ref(db, `bookings/${bookingData.booking_id}`);
+        set(bookingRef, {
+          ...bookingData,
+          trip_id: tripId,
+          seat_number: String(seatNumber),
+          created_at: new Date().toISOString()
+        });
+      }
+    } catch (e) {
+      console.warn('Record seat booking error in FirebaseSync:', e);
+    }
   }
 };
 
-// Expose globally on window for WebApp access
+// Expose globally on window for SPA access
 window.firebaseApp = app;
 window.firebaseConfig = firebaseConfig;
 window.firebaseAnalytics = analytics;
 window.firebaseDb = db;
 window.FirebaseSync = FirebaseSync;
 
-console.log("🔥 Firebase Web SDK & Realtime Database connected for webapp");
+console.log("🔥 Firebase Web SDK connected for minadayo-roadways webapp");
