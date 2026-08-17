@@ -318,6 +318,12 @@
       </div>
     </div>
 
+    <!-- Terms agreement -->
+    <div class="flex items-center justify-center gap-2 mb-3 text-xs text-on-surface-variant">
+      <input type="checkbox" id="webappTermsCheckbox" class="rounded accent-primary cursor-pointer" checked />
+      <label for="webappTermsCheckbox" class="cursor-pointer">I agree to the Terms of Service & Privacy Policy</label>
+    </div>
+
     <!-- Skip as guest -->
     <button onclick="dismissWebappLogin()" class="text-xs text-outline hover:text-primary cursor-pointer bg-transparent border-none font-semibold">
       Skip for now (Explore as Guest) →
@@ -1832,6 +1838,11 @@ function dismissWebappLogin() {
 }
 
 async function handleWebappGoogleLogin() {
+  const termsChecked = document.getElementById('webappTermsCheckbox')?.checked;
+  if (!termsChecked) {
+    showToast('Please agree to the Terms of Service to continue', 'error');
+    return;
+  }
   if (!window.FirebaseAuth) {
     showToast('Initializing authentication...', 'info');
     return;
@@ -1847,6 +1858,11 @@ async function handleWebappGoogleLogin() {
 }
 
 async function handleWebappSendPhoneOtp() {
+  const termsChecked = document.getElementById('webappTermsCheckbox')?.checked;
+  if (!termsChecked) {
+    showToast('Please agree to the Terms of Service to continue', 'error');
+    return;
+  }
   const phoneInput = document.getElementById('webappPhoneInput');
   let phone = phoneInput?.value?.trim() || '';
   if (!phone) {
