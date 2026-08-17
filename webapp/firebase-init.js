@@ -1,321 +1,319 @@
 // ═══════════════════════════════════════════════════════════
-//  FIREBASE SDK & AUTHENTICATION FOR MINADAYO ROADWAYS WEB APP
+//  FIREBASE SDK & AUTHENTICATION FOR MINADAYO ROADWAYS WEBAPP
 // ═══════════════════════════════════════════════════════════
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { getAnalytics, logEvent } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-analytics.js";
-import { getDatabase, ref, onValue, set, push, get } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
-import {
-  getAuth,
-  GoogleAuthProvider,
-  signInWithPopup,
-  signInWithPhoneNumber,
-  RecaptchaVerifier,
-  onAuthStateChanged,
-  signOut
-} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+(function() {
+  const firebaseConfig = {
+    apiKey: "AIzaSyCc9rLe4QLNZK6EdxPC3iHxtqs2gGQzKrQ",
+    authDomain: "minadayo-roadways.firebaseapp.com",
+    databaseURL: "https://minadayo-roadways-default-rtdb.firebaseio.com",
+    projectId: "minadayo-roadways",
+    storageBucket: "minadayo-roadways.firebasestorage.app",
+    messagingSenderId: "283613838457",
+    appId: "1:283613838457:web:4e752a5568cd5fe78728a8",
+    measurementId: "G-EN5MB3ZJ86"
+  };
 
-export const firebaseConfig = {
-  apiKey: "AIzaSyCc9rLe4QLNZK6EdxPC3iHxtqs2gGQzKrQ",
-  authDomain: "minadayo-roadways.firebaseapp.com",
-  databaseURL: "https://minadayo-roadways-default-rtdb.firebaseio.com",
-  projectId: "minadayo-roadways",
-  storageBucket: "minadayo-roadways.firebasestorage.app",
-  messagingSenderId: "283613838457",
-  appId: "1:283613838457:web:4e752a5568cd5fe78728a8",
-  measurementId: "G-EN5MB3ZJ86"
-};
+  let app = null;
+  let auth = null;
+  let db = null;
+  let analytics = null;
 
-// Initialize Firebase App
-export const app = initializeApp(firebaseConfig);
-
-// Initialize Auth
-export const auth = getAuth(app);
-export const googleProvider = new GoogleAuthProvider();
-
-// Initialize Analytics safely
-export let analytics = null;
-try {
-  analytics = getAnalytics(app);
-  logEvent(analytics, 'webapp_initialized', { app_name: 'Minadayo Roadways Web App' });
-} catch (e) {
-  console.warn('Firebase Analytics initialized in non-browser context', e);
-}
-
-// Initialize Realtime Database
-export let db = null;
-try {
-  db = getDatabase(app);
-} catch (e) {
-  console.warn('Firebase Realtime Database init warning', e);
-}
-
-// Firebase Authentication Helper
-export const FirebaseAuth = {
-  auth: auth,
-  currentUser: null,
-  idToken: null,
-
-  init(onUserChange) {
-    onAuthStateChanged(auth, async (user) => {
-      this.currentUser = user;
-      if (user) {
-        try {
-          this.idToken = await user.getIdToken();
-          localStorage.setItem('md_firebase_id_token', this.idToken);
-          localStorage.setItem('md_auth_user', JSON.stringify({
-            uid: user.uid,
-            email: user.email,
-            phoneNumber: user.phoneNumber,
-            displayName: user.displayName,
-            photoURL: user.photoURL
-          }));
-        } catch (e) {
-          console.warn('Failed to get ID token:', e);
-        }
+  try {
+    if (typeof firebase !== 'undefined') {
+      if (!firebase.apps || !firebase.apps.length) {
+        app = firebase.initializeApp(firebaseConfig);
       } else {
-        this.idToken = null;
-        localStorage.removeItem('md_firebase_id_token');
-        localStorage.removeItem('md_auth_user');
+        app = firebase.app();
       }
-      if (typeof onUserChange === 'function') {
-        onUserChange(user, this.idToken);
+      if (typeof firebase.auth === 'function') {
+        auth = firebase.auth();
       }
-    });
-  },
+      if (typeof firebase.database === 'function') {
+        db = firebase.database();
+      }
+      if (typeof firebase.analytics === 'function') {
+        try { analytics = firebase.analytics(); } catch (e) {}
+      }
+    }
+  } catch (e) {
+    console.warn("Firebase webapp core init warning:", e);
+  }
 
-  async getIdToken(forceRefresh = false) {
-    if (this.currentUser) {
+  const FirebaseAuth = {
+    auth: auth,
+    currentUser: null,
+    idToken: null,
+
+    init(onUserChange) {
+      if (!auth && typeof firebase !== 'undefined' && typeof firebase.auth === 'function') {
+        try { auth = firebase.auth(); this.auth = auth; } catch(e){}
+      }
+      if (!auth) return;
       try {
-        this.idToken = await this.currentUser.getIdToken(forceRefresh);
-        localStorage.setItem('md_firebase_id_token', this.idToken);
-        return this.idToken;
+        auth.onAuthStateChanged(async (user) => {
+          this.currentUser = user;
+          if (user) {
+            try {
+              this.idToken = await user.getIdToken();
+              localStorage.setItem('md_firebase_id_token', this.idToken);
+              localStorage.setItem('md_auth_user', JSON.stringify({
+                uid: user.uid,
+                email: user.email,
+                phoneNumber: user.phoneNumber,
+                displayName: user.displayName,
+                photoURL: user.photoURL
+              }));
+            } catch (e) {}
+          } else {
+            this.idToken = null;
+            localStorage.removeItem('md_firebase_id_token');
+            localStorage.removeItem('md_auth_user');
+          }
+          if (typeof onUserChange === 'function') {
+            onUserChange(user, this.idToken);
+          }
+        });
       } catch (e) {
-        console.warn('Get token error:', e);
+        console.warn('onAuthStateChanged error:', e);
       }
-    }
-    return localStorage.getItem('md_firebase_id_token') || null;
-  },
+    },
 
-  async signInWithGoogle() {
-    try {
-      const result = await signInWithPopup(auth, googleProvider);
-      this.currentUser = result.user;
-      this.idToken = await result.user.getIdToken();
-      localStorage.setItem('md_firebase_id_token', this.idToken);
-      return { success: true, user: result.user, token: this.idToken };
-    } catch (error) {
-      console.error('Google Sign-In Error:', error);
-      let errMsg = error.message || error.code || 'Failed to sign in with Google';
-      if (error.code === 'auth/unauthorized-domain') {
-        errMsg = `Domain (${window.location.hostname}) is not authorized in Firebase Console. Please add ${window.location.hostname} to Authorized Domains in Firebase Console.`;
-      } else if (error.code === 'auth/popup-blocked') {
-        errMsg = 'Popup blocked by your browser. Please allow popups or use phone verification.';
+    async getIdToken(forceRefresh = false) {
+      if (this.currentUser) {
+        try {
+          this.idToken = await this.currentUser.getIdToken(forceRefresh);
+          localStorage.setItem('md_firebase_id_token', this.idToken);
+          return this.idToken;
+        } catch (e) {
+          console.warn('getIdToken error:', e);
+        }
       }
-      return { success: false, error: errMsg, code: error.code };
-    }
-  },
+      return localStorage.getItem('md_firebase_id_token') || null;
+    },
 
-  setupRecaptcha(containerId = 'webappRecaptchaBox') {
-    try {
-      const container = document.getElementById(containerId);
-      if (!container) {
-        console.warn('reCAPTCHA container element not found:', containerId);
+    async signInWithGoogle() {
+      if (!auth && typeof firebase !== 'undefined' && typeof firebase.auth === 'function') {
+        auth = firebase.auth();
+        this.auth = auth;
+      }
+      if (!auth) return { success: false, error: 'Firebase Auth is not available in this browser context.' };
+      try {
+        const provider = new firebase.auth.GoogleAuthProvider();
+        const result = await auth.signInWithPopup(provider);
+        this.currentUser = result.user;
+        this.idToken = await result.user.getIdToken();
+        localStorage.setItem('md_firebase_id_token', this.idToken);
+        return { success: true, user: result.user, token: this.idToken };
+      } catch (error) {
+        console.error('Google Sign-In Error:', error);
+        let errMsg = error.message || error.code || 'Google sign-in failed';
+        if (error.code === 'auth/unauthorized-domain') {
+          errMsg = `Domain (${window.location.hostname}) is not authorized in Firebase Console -> Authentication -> Settings -> Authorized Domains.`;
+        } else if (error.code === 'auth/popup-blocked') {
+          errMsg = 'Popup blocked by browser. Please allow popups or use Phone verification.';
+        }
+        return { success: false, error: errMsg, code: error.code };
+      }
+    },
+
+    setupRecaptcha(containerId = 'webappRecaptchaBox') {
+      if (!auth && typeof firebase !== 'undefined' && typeof firebase.auth === 'function') {
+        auth = firebase.auth();
+        this.auth = auth;
+      }
+      if (!auth) return null;
+      try {
+        const container = document.getElementById(containerId);
+        if (!container) return null;
+        if (window.recaptchaVerifier) {
+          try { window.recaptchaVerifier.clear(); } catch(e){}
+          window.recaptchaVerifier = null;
+        }
+        window.recaptchaVerifier = new firebase.auth.RecaptchaVerifier(containerId, {
+          size: 'invisible',
+          callback: () => {
+            console.log('reCAPTCHA solved');
+          }
+        });
+        return window.recaptchaVerifier;
+      } catch (e) {
+        console.warn('reCAPTCHA setup error:', e);
         return null;
       }
-      if (window.recaptchaVerifier) {
-        try {
-          window.recaptchaVerifier.clear();
-        } catch (err) {}
-        window.recaptchaVerifier = null;
+    },
+
+    async sendPhoneOtp(phoneNumber, appVerifier) {
+      if (!auth && typeof firebase !== 'undefined' && typeof firebase.auth === 'function') {
+        auth = firebase.auth();
+        this.auth = auth;
       }
-      window.recaptchaVerifier = new RecaptchaVerifier(auth, containerId, {
-        size: 'invisible',
-        callback: () => {},
-        'expired-callback': () => {
-          console.warn('reCAPTCHA expired, please try again');
+      if (!auth) return { success: false, error: 'Firebase Auth is not ready.' };
+      try {
+        if (!appVerifier) {
+          appVerifier = this.setupRecaptcha('webappRecaptchaBox');
         }
-      });
-      return window.recaptchaVerifier;
-    } catch (e) {
-      console.warn('Recaptcha setup error:', e);
-      return null;
-    }
-  },
+        if (!appVerifier) {
+          return { success: false, error: 'reCAPTCHA verification container could not be initialized.' };
+        }
+        const confirmationResult = await auth.signInWithPhoneNumber(phoneNumber, appVerifier);
+        window.confirmationResult = confirmationResult;
+        return { success: true, confirmationResult };
+      } catch (error) {
+        console.error('Phone OTP Error:', error);
+        let errMsg = error.message || error.code || 'Failed to send SMS code';
+        if (error.code === 'auth/invalid-phone-number') {
+          errMsg = 'Invalid phone number format. Please enter a valid Ethiopian number (e.g. 911223344).';
+        } else if (error.code === 'auth/unauthorized-domain') {
+          errMsg = `Domain (${window.location.hostname}) is not authorized in Firebase Console -> Authentication -> Settings -> Authorized Domains.`;
+        } else if (error.code === 'auth/operation-not-allowed') {
+          errMsg = 'Phone Authentication is not enabled in Firebase Console. Please enable "Phone" in Firebase Console -> Authentication -> Sign-in method.';
+        } else if (error.code === 'auth/quota-exceeded') {
+          errMsg = 'SMS quota exceeded for today. Please use Google Sign-In.';
+        }
+        return { success: false, error: errMsg, code: error.code };
+      }
+    },
 
-  async sendPhoneOtp(phoneNumber, appVerifier) {
-    try {
-      if (!appVerifier) {
-        appVerifier = this.setupRecaptcha('webappRecaptchaBox');
+    async verifyPhoneOtp(confirmationResult, code) {
+      try {
+        if (!confirmationResult || typeof confirmationResult.confirm !== 'function') {
+          return { success: false, error: 'No SMS verification session active. Please request a new code.' };
+        }
+        const result = await confirmationResult.confirm(code);
+        this.currentUser = result.user;
+        this.idToken = await result.user.getIdToken();
+        localStorage.setItem('md_firebase_id_token', this.idToken);
+        return { success: true, user: result.user, token: this.idToken };
+      } catch (error) {
+        return { success: false, error: error.message || 'Invalid SMS verification code' };
       }
-      if (!appVerifier) {
-        return {
-          success: false,
-          error: 'Security reCAPTCHA verification could not initialize. Please reload the page.'
-        };
-      }
-      const confirmationResult = await signInWithPhoneNumber(auth, phoneNumber, appVerifier);
-      window.confirmationResult = confirmationResult;
-      return { success: true, confirmationResult };
-    } catch (error) {
-      console.error('Phone OTP Send Error:', error);
-      let errMsg = error.message || error.code || 'Failed to send SMS code';
-      if (error.code === 'auth/invalid-phone-number') {
-        errMsg = 'Invalid phone number format. Please enter a valid Ethiopian phone number (e.g. 911223344).';
-      } else if (error.code === 'auth/unauthorized-domain') {
-        errMsg = `Domain (${window.location.hostname}) is not authorized in Firebase Console. Please add ${window.location.hostname} to Authorized Domains in Firebase Console.`;
-      }
-      return { success: false, error: errMsg, code: error.code };
-    }
-  },
+    },
 
-  async verifyPhoneOtp(confirmationResult, code) {
-    try {
-      if (!confirmationResult || typeof confirmationResult.confirm !== 'function') {
-        return { success: false, error: 'No SMS verification session active. Please request a new code.' };
+    async signOut() {
+      if (auth) {
+        try { await auth.signOut(); } catch(e){}
       }
-      const result = await confirmationResult.confirm(code);
-      this.currentUser = result.user;
-      this.idToken = await result.user.getIdToken();
-      localStorage.setItem('md_firebase_id_token', this.idToken);
-      return { success: true, user: result.user, token: this.idToken };
-    } catch (error) {
-      console.error('Phone OTP Verification Error:', error);
-      let errMsg = error.message || error.code || 'Invalid verification code';
-      if (error.code === 'auth/invalid-verification-code') {
-        errMsg = 'Invalid 6-digit SMS code. Please check and re-enter.';
-      }
-      return { success: false, error: errMsg, code: error.code };
-    }
-  },
-
-  async signOut() {
-    try {
-      await signOut(auth);
       this.currentUser = null;
       this.idToken = null;
       localStorage.removeItem('md_firebase_id_token');
       localStorage.removeItem('md_auth_user');
       return { success: true };
-    } catch (error) {
-      console.error('Sign Out Error:', error);
-      return { success: false, error: error.message };
     }
-  }
-};
+  };
 
-// Firebase Live Sync Helper for WebApp
-export const FirebaseSync = {
-  db: db,
-  analytics: analytics,
+  const FirebaseSync = {
+    db: db,
+    analytics: analytics,
 
-  syncUserProfile(userId, profileData) {
-    if (!db || !userId) return;
-    try {
-      const userRef = ref(db, `users/${userId}`);
-      set(userRef, {
-        ...profileData,
-        user_id: String(userId),
-        last_active: new Date().toISOString()
-      });
-    } catch (e) {
-      console.warn('FirebaseSync user profile error:', e);
-    }
-  },
-
-  logUserAction(userId, action, details) {
-    if (analytics) {
+    syncUserProfile(userId, profileData) {
+      if (!db && typeof firebase !== 'undefined' && typeof firebase.database === 'function') {
+        db = firebase.database();
+        this.db = db;
+      }
+      if (!db || !userId) return;
       try {
-        logEvent(analytics, action, { user_id: userId, details: String(details) });
-      } catch (e) {}
-    }
-    if (db && userId) {
-      try {
-        const logRef = push(ref(db, `activity_logs/${userId}`));
-        set(logRef, {
-          action: action,
-          details: details,
-          timestamp: new Date().toISOString()
+        db.ref(`users/${userId}`).update({
+          ...profileData,
+          user_id: String(userId),
+          last_active: new Date().toISOString()
         });
       } catch (e) {}
-    }
-  },
+    },
 
-  listenToTrips(callback) {
-    if (!db) return;
-    try {
-      const tripsRef = ref(db, 'trips');
-      onValue(tripsRef, (snapshot) => {
-        const data = snapshot.val();
-        if (data && typeof callback === 'function') {
-          const tripArray = Object.values(data);
-          callback(tripArray);
-        }
-      });
-    } catch (e) {
-      console.warn('Trips listener error:', e);
-    }
-  },
+    logUserAction(userId, action, details) {
+      if (analytics) {
+        try { analytics.logEvent(action, { user_id: String(userId), details: String(details) }); } catch(e){}
+      }
+      if (!db && typeof firebase !== 'undefined' && typeof firebase.database === 'function') {
+        db = firebase.database();
+        this.db = db;
+      }
+      if (db && userId) {
+        try {
+          db.ref(`activity_logs/${userId}`).push({
+            action: action,
+            details: details,
+            timestamp: new Date().toISOString()
+          });
+        } catch(e){}
+      }
+    },
 
-  listenToTripSeats(tripId, callback) {
-    if (!db || !tripId) return;
-    try {
-      const tripRef = ref(db, `trips/${tripId}`);
-      onValue(tripRef, (snapshot) => {
-        const data = snapshot.val();
-        if (data && typeof callback === 'function') {
-          callback(data);
-        }
-      });
-    } catch (e) {
-      console.warn('Trip seats listener error:', e);
-    }
-  },
+    listenToTrips(callback) {
+      if (!db && typeof firebase !== 'undefined' && typeof firebase.database === 'function') {
+        db = firebase.database();
+        this.db = db;
+      }
+      if (!db) return;
+      try {
+        db.ref('trips').on('value', (snapshot) => {
+          const data = snapshot.val();
+          if (data && typeof callback === 'function') {
+            callback(Object.values(data));
+          }
+        });
+      } catch(e){}
+    },
 
-  recordSeatBooking(tripId, seatNumber, bookingData) {
-    if (!db || !tripId) return;
-    try {
-      const seatNumInt = parseInt(seatNumber, 10);
-      const tripRef = ref(db, `trips/${tripId}`);
+    listenToTripSeats(tripId, callback) {
+      if (!db && typeof firebase !== 'undefined' && typeof firebase.database === 'function') {
+        db = firebase.database();
+        this.db = db;
+      }
+      if (!db || !tripId) return;
+      try {
+        db.ref(`trips/${tripId}`).on('value', (snapshot) => {
+          const data = snapshot.val();
+          if (data && typeof callback === 'function') callback(data);
+        });
+      } catch(e){}
+    },
 
-      get(tripRef).then((snapshot) => {
-        const trip = snapshot.val() || {};
-        const currentSeats = Array.isArray(trip.booked_seats_list) ? [...trip.booked_seats_list] : [];
-        if (seatNumInt && !currentSeats.includes(seatNumInt)) {
-          currentSeats.push(seatNumInt);
-          const currentAvail = trip.available_seats !== undefined ? trip.available_seats : 14;
-          const newAvail = Math.max(0, currentAvail - 1);
-          set(tripRef, {
-            ...trip,
+    recordSeatBooking(tripId, seatNumber, bookingData) {
+      if (!db && typeof firebase !== 'undefined' && typeof firebase.database === 'function') {
+        db = firebase.database();
+        this.db = db;
+      }
+      if (!db || !tripId) return;
+      try {
+        const seatNumInt = parseInt(seatNumber, 10);
+        const tripRef = db.ref(`trips/${tripId}`);
+        tripRef.once('value').then((snapshot) => {
+          const trip = snapshot.val() || {};
+          const currentSeats = Array.isArray(trip.booked_seats_list) ? [...trip.booked_seats_list] : [];
+          if (seatNumInt && !currentSeats.includes(seatNumInt)) {
+            currentSeats.push(seatNumInt);
+            const currentAvail = trip.available_seats !== undefined ? trip.available_seats : 14;
+            const newAvail = Math.max(0, currentAvail - 1);
+            tripRef.update({
+              trip_id: tripId,
+              booked_seats_list: currentSeats,
+              available_seats: newAvail,
+              status: newAvail <= 0 ? 'fully_booked' : (trip.status || 'active')
+            });
+          }
+        }).catch(() => {});
+
+        if (bookingData && bookingData.booking_id) {
+          db.ref(`bookings/${bookingData.booking_id}`).set({
+            ...bookingData,
             trip_id: tripId,
-            booked_seats_list: currentSeats,
-            available_seats: newAvail,
-            status: newAvail <= 0 ? 'fully_booked' : (trip.status || 'active')
+            seat_number: String(seatNumber),
+            created_at: new Date().toISOString()
           });
         }
-      }).catch(e => console.warn('Fetch trip for booking sync error:', e));
-
-      if (bookingData && bookingData.booking_id) {
-        const bookingRef = ref(db, `bookings/${bookingData.booking_id}`);
-        set(bookingRef, {
-          ...bookingData,
-          trip_id: tripId,
-          seat_number: String(seatNumber),
-          created_at: new Date().toISOString()
-        });
-      }
-    } catch (e) {
-      console.warn('Record seat booking error in FirebaseSync:', e);
+      } catch (e) {}
     }
-  }
-};
+  };
 
-// Expose globally on window for SPA access
-window.firebaseApp = app;
-window.firebaseConfig = firebaseConfig;
-window.firebaseAuth = auth;
-window.FirebaseAuth = FirebaseAuth;
-window.firebaseAnalytics = analytics;
-window.firebaseDb = db;
-window.FirebaseSync = FirebaseSync;
+  // Expose immediately on window
+  window.firebaseConfig = firebaseConfig;
+  window.firebaseApp = app;
+  window.firebaseAuth = auth;
+  window.FirebaseAuth = FirebaseAuth;
+  window.firebaseAnalytics = analytics;
+  window.firebaseDb = db;
+  window.FirebaseSync = FirebaseSync;
 
-console.log("🔥 Firebase Web SDK connected for minadayo-roadways webapp");
+  console.log("🔥 Firebase WebApp (Compat) initialized synchronously on window");
+})();
