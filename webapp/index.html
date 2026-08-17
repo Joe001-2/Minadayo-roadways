@@ -9,6 +9,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
 
+  <!-- Firebase JS SDK Initialization (Preloaded in Head) -->
+  <script type="module" src="firebase-init.js"></script>
+
   <script>
     // Immediate Theme Pre-render Sync (Zero Flash)
     (function() {
@@ -1837,17 +1840,28 @@ function dismissWebappLogin() {
   document.getElementById('authLoginOverlay')?.classList.remove('active');
 }
 
+async function waitForFirebaseAuth(maxMs = 3500) {
+  if (window.FirebaseAuth) return window.FirebaseAuth;
+  const start = Date.now();
+  while (Date.now() - start < maxMs) {
+    await new Promise(r => setTimeout(r, 100));
+    if (window.FirebaseAuth) return window.FirebaseAuth;
+  }
+  return window.FirebaseAuth || null;
+}
+
 async function handleWebappGoogleLogin() {
   const termsChecked = document.getElementById('webappTermsCheckbox')?.checked;
   if (!termsChecked) {
     showToast('Please agree to the Terms of Service to continue', 'error');
     return;
   }
-  if (!window.FirebaseAuth) {
-    showToast('Initializing authentication...', 'info');
+  const auth = await waitForFirebaseAuth();
+  if (!auth) {
+    showToast('Connecting to authentication server, please retry...', 'info');
     return;
   }
-  const res = await window.FirebaseAuth.signInWithGoogle();
+  const res = await auth.signInWithGoogle();
   if (res.success) {
     if (window.FirebaseSync && typeof window.FirebaseSync.syncUserProfile === 'function') {
       window.FirebaseSync.syncUserProfile(res.user.uid, {
@@ -1956,9 +1970,6 @@ checkWebappLoginState();
     </div>
   </div>
 </div>
-
-<!-- Firebase JS SDK Initialization & Analytics -->
-<script type="module" src="firebase-init.js"></script>
 </body>
 </html>
 

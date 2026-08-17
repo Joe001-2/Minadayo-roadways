@@ -9,6 +9,9 @@
   <!-- Telegram Web App SDK -->
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
+  <!-- Firebase JS SDK Initialization (Preloaded in Head) -->
+  <script type="module" src="firebase-init.js"></script>
+
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
 
@@ -2279,6 +2282,16 @@
     }
   }
 
+  async function waitForFirebaseAuth(maxMs = 3500) {
+    if (window.FirebaseAuth) return window.FirebaseAuth;
+    const start = Date.now();
+    while (Date.now() - start < maxMs) {
+      await new Promise(r => setTimeout(r, 100));
+      if (window.FirebaseAuth) return window.FirebaseAuth;
+    }
+    return window.FirebaseAuth || null;
+  }
+
   async function handleLoginGoogle() {
     const termsChecked = document.getElementById('login-terms-checkbox')?.checked;
     if (!termsChecked) {
@@ -2288,22 +2301,37 @@
       return;
     }
 
-    if (!window.FirebaseAuth) {
-      alert('Firebase Auth is initializing. Please try again in a moment.');
+    const auth = await waitForFirebaseAuth();
+    if (!auth) {
+      const notice = 'Firebase Auth is still connecting. In Telegram, you can tap "Continue with Telegram" for instant one-click login, or try again in a second.';
+      if (tg && tg.showAlert) tg.showAlert(notice);
+      else alert(notice);
       return;
     }
-    const res = await window.FirebaseAuth.signInWithGoogle();
-    if (res.success) {
-      firebaseUser = res.user;
-      firebaseToken = res.token;
-      localStorage.setItem('md_session_synced', 'true');
-      localStorage.setItem('md_terms_accepted', 'true');
-      await syncUserWithBackend(res.user);
-      goTo('home');
-      if (tg && tg.showAlert) tg.showAlert('Welcome, ' + (res.user.displayName || res.user.email) + '!');
-      else alert('Welcome, ' + (res.user.displayName || res.user.email) + '!');
-    } else {
-      alert('Google Sign-In notice: ' + (res.error || 'Please enable popups or try phone verification'));
+
+    try {
+      const res = await auth.signInWithGoogle();
+      if (res.success) {
+        firebaseUser = res.user;
+        firebaseToken = res.token;
+        localStorage.setItem('md_session_synced', 'true');
+        localStorage.setItem('md_terms_accepted', 'true');
+        await syncUserWithBackend(res.user);
+        goTo('home');
+        if (tg && tg.showAlert) tg.showAlert('Welcome, ' + (res.user.displayName || res.user.email) + '!');
+        else alert('Welcome, ' + (res.user.displayName || res.user.email) + '!');
+      } else {
+        let msg = res.error || 'Google Sign-In could not complete.';
+        if (tg && tg.initData && (res.code === 'auth/popup-blocked' || res.code === 'auth/popup-closed-by-user')) {
+          msg = 'Telegram mobile webviews do not support browser popup windows. Please tap the blue "Continue with Telegram" button for instant login, or use Phone SMS verification.';
+        }
+        if (tg && tg.showAlert) tg.showAlert(msg);
+        else alert(msg);
+      }
+    } catch (e) {
+      console.warn('Google login exception:', e);
+      if (tg && tg.showAlert) tg.showAlert('Google Sign-In notice: ' + (e.message || 'Please use Telegram SSO or Phone verification'));
+      else alert('Google Sign-In notice: ' + (e.message || 'Please use Telegram SSO or Phone verification'));
     }
   }
 
@@ -2456,11 +2484,13 @@
   }
 
   async function handleGoogleSignIn() {
-    if (!window.FirebaseAuth) {
-      alert('Firebase Auth is initializing. Please try again in a moment.');
+    const auth = await waitForFirebaseAuth();
+    if (!auth) {
+      if (tg && tg.showAlert) tg.showAlert('Firebase Auth is still connecting. Please try again in a moment or continue with Telegram.');
+      else alert('Firebase Auth is still connecting. Please try again in a moment or continue with Telegram.');
       return;
     }
-    const res = await window.FirebaseAuth.signInWithGoogle();
+    const res = await auth.signInWithGoogle();
     if (res.success) {
       firebaseUser = res.user;
       firebaseToken = res.token;
@@ -2469,7 +2499,8 @@
       if (tg && tg.showAlert) tg.showAlert('Signed in as ' + (res.user.email || res.user.displayName));
       else alert('Signed in as ' + (res.user.email || res.user.displayName));
     } else {
-      alert('Google Sign-In failed: ' + (res.error || 'Unknown error'));
+      if (tg && tg.showAlert) tg.showAlert('Google Sign-In notice: ' + (res.error || 'Please use Telegram or Phone verification'));
+      else alert('Google Sign-In notice: ' + (res.error || 'Please use Telegram or Phone verification'));
     }
   }
 
@@ -4518,9 +4549,6 @@
     }
   }
 </script>
-
-<!-- Firebase JS SDK Initialization & Analytics -->
-<script type="module" src="firebase-init.js"></script>
 </body>
 </html>
 
