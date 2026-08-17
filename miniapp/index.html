@@ -2209,6 +2209,23 @@
     goTo('home');
   }
 
+  function isUserAuthenticated() {
+    return !!(firebaseUser || localStorage.getItem('md_firebase_id_token') || (tg && tg.initData));
+  }
+
+  function requireAuthGuard(actionName = 'continue') {
+    if (!isUserAuthenticated()) {
+      if (tg && tg.showAlert) {
+        tg.showAlert(`Please sign in with Google or your phone to ${actionName}.`);
+      } else {
+        alert(`Please sign in with Google or your phone to ${actionName}.`);
+      }
+      openAuthModal();
+      return false;
+    }
+    return true;
+  }
+
   function openAuthModal() {
     const modal = document.getElementById('auth-modal');
     if (modal) modal.classList.remove('hidden');
@@ -2749,6 +2766,7 @@
 
   // ── Confirm Booking ────────────────────────────────────────
   function confirmBooking() {
+    if (!requireAuthGuard('book a ride and confirm your ticket')) return;
     if (!selectedTrip) {
       alert("Please select a trip first.");
       goTo('select-trip');
@@ -2765,6 +2783,7 @@
   let selectedPaymentMethod = null;
 
   function openPaymentPanel() {
+    if (!requireAuthGuard('proceed with payment')) return;
     selectedPaymentMethod = null;
     const panel = document.getElementById('payment-panel');
     const list = document.getElementById('payment-methods-list');
@@ -2777,7 +2796,7 @@
     list.innerHTML = '<div class="text-center py-6 text-on-surface-variant text-body-sm">Loading payment methods...</div>';
     panel.classList.remove('hidden');
 
-    fetch(`${API_BASE}/payments/methods`)
+    fetch(`${API_BASE}/payments/methods`, { headers: authHeaders() })
       .then(res => res.json())
       .then(data => {
         const methods = data.methods || [];
@@ -2860,6 +2879,7 @@
   }
 
   function payLater() {
+    if (!requireAuthGuard('book a ride')) return;
     if (!selectedTrip) return;
     if (!selectedSeatNum) {
       alert("Please select a seat first.");
@@ -2878,7 +2898,7 @@
 
     fetch(`${API_BASE}/bookings?user_telegram_id=${userId}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
       body: JSON.stringify(payload)
     })
     .then(res => res.json())
@@ -2901,6 +2921,7 @@
   }
 
   function submitBookingWithPayment() {
+    if (!requireAuthGuard('complete booking payment')) return;
     if (!selectedTrip || !selectedPaymentMethod) return;
     if (!selectedSeatNum) {
       alert("Please select a seat first.");
@@ -2921,7 +2942,7 @@
 
     fetch(`${API_BASE}/bookings?user_telegram_id=${userId}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
       body: JSON.stringify(payload)
     })
     .then(res => res.json())
@@ -2940,6 +2961,69 @@
         total_amount: selectedTrip.fare_price
       };
       showConfirmation(mockBooking);
+    });
+  }
+
+  // ── Personal Info Management ──────────────────────────────
+  function loadPersonalInfo() {
+    if (!requireAuthGuard('view and edit your personal information')) {
+      goTo('profile');
+      return;
+    }
+    fetch(`${API_BASE}/users/${userId}/profile`, { headers: authHeaders() })
+      .then(res => res.json())
+      .then(resp => {
+        const u = resp.user || resp;
+        const fn = document.getElementById('pi-first-name');
+        const ln = document.getElementById('pi-last-name');
+        const ph = document.getElementById('pi-phone');
+        const hm = document.getElementById('pi-home');
+        const wk = document.getElementById('pi-work');
+
+        if (fn) fn.value = u.first_name || '';
+        if (ln) ln.value = u.last_name || '';
+        if (ph) ph.value = u.phone_number || '';
+        if (hm) hm.value = typeof u.home_location === 'object' ? (u.home_location.destination || '') : (u.home_location || '');
+        if (wk) wk.value = typeof u.work_location === 'object' ? (u.work_location.destination || '') : (u.work_location || '');
+      })
+      .catch(() => {});
+  }
+
+  function savePersonalInfo() {
+    if (!requireAuthGuard('save changes to your profile')) return;
+    const fn = document.getElementById('pi-first-name')?.value?.trim();
+    const ln = document.getElementById('pi-last-name')?.value?.trim();
+    const ph = document.getElementById('pi-phone')?.value?.trim();
+    const hm = document.getElementById('pi-home')?.value?.trim();
+    const wk = document.getElementById('pi-work')?.value?.trim();
+
+    const payload = {
+      first_name: fn,
+      last_name: ln,
+      full_name: `${fn || ''} ${ln || ''}`.trim(),
+      phone_number: ph,
+      home_location: hm,
+      work_location: wk
+    };
+
+    fetch(`${API_BASE}/users/${userId}/profile`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
+      body: JSON.stringify(payload)
+    })
+    .then(res => res.json())
+    .then(data => {
+      if (data.success) {
+        if (tg && tg.showAlert) tg.showAlert('Profile saved successfully!');
+        else alert('Profile saved successfully!');
+        refreshSession();
+        goTo('profile');
+      } else {
+        alert('Failed to save profile: ' + (data.detail || 'Error'));
+      }
+    })
+    .catch(err => {
+      alert('Error updating profile: ' + err.message);
     });
   }
 

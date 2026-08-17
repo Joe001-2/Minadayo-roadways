@@ -91,3 +91,30 @@ def test_claim_developer_superadmin_endpoint_is_removed():
     """Verify that the insecure backdoor /claim_developer_superadmin is completely gone."""
     res = client.post("/api/v1/users/claim_developer_superadmin", json={"telegram_id": "attacker"})
     assert res.status_code in [404, 405]
+
+
+def test_unauthenticated_profile_update_rejected():
+    """Verify that unauthenticated callers cannot update profile without verified login."""
+    res = client.put(
+        "/api/v1/users/unauth_user/profile",
+        json={"first_name": "NewName", "last_name": "NewLast"}
+    )
+    assert res.status_code == 401
+    assert "Authentication required" in res.json().get("detail", "")
+
+
+def test_authenticated_profile_update_allowed():
+    """Verify that a verified Firebase user can update their profile."""
+    mock_decoded = {
+        "uid": "verified_traveler_123",
+        "email": "traveler@example.com",
+        "name": "Traveler One"
+    }
+    with patch("app.auth.fb_auth.verify_id_token", return_value=mock_decoded):
+        res = client.put(
+            "/api/v1/users/verified_traveler_123/profile",
+            json={"first_name": "Verified", "last_name": "Traveler"},
+            headers={"Authorization": "Bearer valid_traveler_token"}
+        )
+        assert res.status_code == 200
+        assert res.json().get("success") is True

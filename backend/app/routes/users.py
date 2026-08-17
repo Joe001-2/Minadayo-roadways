@@ -104,8 +104,17 @@ async def get_user_profile(telegram_id: str):
 
 
 @router.put("/{telegram_id}/profile")
-async def update_profile(telegram_id: str, profile_data: ProfileUpdate):
+async def update_profile(
+    telegram_id: str,
+    profile_data: ProfileUpdate,
+    session: dict = Depends(get_authenticated_session)
+):
     """Update user name and/or profile picture. Names should match their FAYDA ID."""
+    if not session.get("verified", False) and not session.get("role") in ["admin", "superadmin"]:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication required. Please sign in with Google or your phone to edit your profile."
+        )
     try:
         updates = profile_data.model_dump(exclude_none=True)
         if not updates:
@@ -125,7 +134,16 @@ async def update_profile(telegram_id: str, profile_data: ProfileUpdate):
 
 
 @router.put("/{telegram_id}/phone")
-async def update_phone(telegram_id: str, phone_number: str):
+async def update_phone(
+    telegram_id: str,
+    phone_number: str,
+    session: dict = Depends(get_authenticated_session)
+):
+    if not session.get("verified", False) and not session.get("role") in ["admin", "superadmin"]:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication required. Please sign in with Google or your phone to update your phone number."
+        )
     try:
         success = UserService.update_phone_number(telegram_id, phone_number)
         if not success:
@@ -138,8 +156,17 @@ async def update_phone(telegram_id: str, phone_number: str):
 
 
 @router.post("/{telegram_id}/fayda_id")
-async def submit_fayda_id(telegram_id: str, fayda_id_url: str = Body(..., embed=True)):
+async def submit_fayda_id(
+    telegram_id: str,
+    fayda_id_url: str = Body(..., embed=True),
+    session: dict = Depends(get_authenticated_session)
+):
     """Upload FAYDA ID image URL. Required for first-time users."""
+    if not session.get("verified", False) and not session.get("role") in ["admin", "superadmin"]:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication required. Please sign in with Google or your phone to submit your FAYDA ID."
+        )
     try:
         success = UserService.submit_fayda_id(telegram_id, fayda_id_url)
         if not success:

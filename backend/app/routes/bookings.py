@@ -1,16 +1,28 @@
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, status, Depends
 from app.services.booking_service import BookingService
 from app.services.telebirr_payment import TelebirrPaymentService
 from app.services.user_service import UserService
 from app.services.live_service import live_manager
 from app.models import BookingCreate, TeleBirrPayRequest
+from app.auth import get_authenticated_session
+from app.config import settings
 import asyncio
 
 router = APIRouter(prefix="/bookings", tags=["Bookings"])
 
 @router.post("", status_code=status.HTTP_201_CREATED)
-async def create_booking(user_telegram_id: str, booking_data: BookingCreate):
+async def create_booking(
+    user_telegram_id: str,
+    booking_data: BookingCreate,
+    session: dict = Depends(get_authenticated_session)
+):
+    if not session.get("verified", False) and not settings.DEBUG:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication required. Please sign in with Google or your phone to book a ride."
+        )
     try:
+        effective_user_id = session.get("user_id") if session.get("verified") else user_telegram_id
         data = {
             "trip_id": booking_data.trip_id,
             "seats_booked": booking_data.seats_booked,
@@ -19,7 +31,7 @@ async def create_booking(user_telegram_id: str, booking_data: BookingCreate):
             "telebirr_phone": booking_data.telebirr_phone,
             "telebirr_transaction_id": booking_data.telebirr_transaction_id or "",
         }
-        result = BookingService.create_booking(user_telegram_id, data)
+        result = BookingService.create_booking(effective_user_id, data)
         if not result["success"]:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=result.get("error", "Booking failed"))
         UserService.log_activity(user_telegram_id, "booking_created", f"Booked trip {booking_data.trip_id}, {booking_data.seats_booked} seat(s)")

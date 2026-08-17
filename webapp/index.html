@@ -1153,6 +1153,11 @@ function updateNavForRole() {
 
 // ===== SAVE PROFILE =====
 document.getElementById('saveProfileBtn').addEventListener('click', async () => {
+  if (!localStorage.getItem('md_firebase_id_token') && (!window.Telegram?.WebApp?.initData)) {
+    showToast('Please sign in with Google to edit your profile', 'error');
+    document.getElementById('authLoginOverlay')?.classList.add('active');
+    return;
+  }
   const user = getTelegramUser();
   const firstName = document.getElementById('editFirstName').value.trim();
   const lastName = document.getElementById('editLastName').value.trim();
@@ -1758,6 +1763,12 @@ async function openTrip(tripId) {
 
 document.addEventListener('click', async (e) => {
   if (e.target && e.target.id === 'joinTripBtn') {
+    if (!localStorage.getItem('md_firebase_id_token') && (!window.Telegram?.WebApp?.initData)) {
+      showToast('Please sign in with Google to book a seat', 'error');
+      document.getElementById('tripDetailModal')?.classList.remove('active');
+      document.getElementById('authLoginOverlay')?.classList.add('active');
+      return;
+    }
     const tripId = e.target.dataset.tripId;
     const user = getTelegramUser();
     const seats = parseInt(document.getElementById('joinSeats').value || '1');

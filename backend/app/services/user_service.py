@@ -78,7 +78,7 @@ class UserService:
         """Update user profile fields (name, picture, etc.)"""
         user = get_user(telegram_id)
         if not user:
-            return False
+            user = UserService.create_or_update_user(telegram_id, {"first_name": "User"})
         clean_updates = {k: v for k, v in updates.items() if v is not None}
         if clean_updates:
             get_db().child("users").child(telegram_id).update(clean_updates)
