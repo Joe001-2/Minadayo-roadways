@@ -3,6 +3,7 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import openpyxl
 import pytest
+from unittest.mock import patch
 from fastapi.testclient import TestClient
 from main import app
 from app.services.excel_service import ExcelService, EXCEL_FILE_PATH
@@ -70,22 +71,23 @@ def test_admin_search_and_history_endpoints():
         "last_name": "User",
         "role": "admin",
     })
-    headers = {"X-Telegram-ID": "admin_999", "X-User-ID": "admin_999"}
+    headers = {"Authorization": "Bearer admin_token_999"}
 
-    # Search query
-    res = client.get("/api/v1/admin/users/search?query=Haile", headers=headers)
-    assert res.status_code == 200
-    data = res.json()
-    assert data["success"] is True
-    assert any(u["telegram_id"] == "test_777666" for u in data["users"])
+    with patch("app.auth.verify_firebase_id_token", return_value={"uid": "admin_999", "email": "admin@example.com"}):
+        # Search query
+        res = client.get("/api/v1/admin/users/search?query=Haile", headers=headers)
+        assert res.status_code == 200
+        data = res.json()
+        assert data["success"] is True
+        assert any(u["telegram_id"] == "test_777666" for u in data["users"])
 
-    # User History lookup
-    history_res = client.get("/api/v1/admin/users/test_777666/history", headers=headers)
-    assert history_res.status_code == 200
-    hdata = history_res.json()
-    assert hdata["success"] is True
-    assert hdata["user"]["telegram_id"] == "test_777666"
-    assert hdata["excel_synced"] is True
+        # User History lookup
+        history_res = client.get("/api/v1/admin/users/test_777666/history", headers=headers)
+        assert history_res.status_code == 200
+        hdata = history_res.json()
+        assert hdata["success"] is True
+        assert hdata["user"]["telegram_id"] == "test_777666"
+        assert hdata["excel_synced"] is True
 
 def test_admin_excel_download_endpoint():
     UserService.create_or_update_user("admin_999", {
@@ -93,7 +95,9 @@ def test_admin_excel_download_endpoint():
         "last_name": "User",
         "role": "admin",
     })
-    headers = {"X-Telegram-ID": "admin_999", "X-User-ID": "admin_999"}
-    res = client.get("/api/v1/admin/users/excel/download", headers=headers)
-    assert res.status_code == 200
-    assert res.headers["content-type"] == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    headers = {"Authorization": "Bearer admin_token_999"}
+    with patch("app.auth.verify_firebase_id_token", return_value={"uid": "admin_999", "email": "admin@example.com"}):
+        res = client.get("/api/v1/admin/users/excel/download", headers=headers)
+        assert res.status_code == 200
+        assert res.headers["content-type"] == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+

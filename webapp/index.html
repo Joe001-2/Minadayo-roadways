@@ -784,10 +784,19 @@ function showToast(message, type = 'info') {
 // ===== API HELPER =====
 async function api(method, path, body = null) {
   const user = getTelegramUser();
-  const opts = {
-    method,
-    headers: { 'Content-Type': 'application/json', 'X-Telegram-ID': String(user.id) },
-  };
+  const headers = { 'Content-Type': 'application/json' };
+  const fbToken = localStorage.getItem('md_firebase_id_token') || (window.FirebaseAuth?.idToken);
+  if (fbToken) {
+    headers['Authorization'] = `Bearer ${fbToken}`;
+  }
+  if (tg && tg.initData) {
+    headers['X-Telegram-Init-Data'] = tg.initData;
+  }
+  if (user && user.id) {
+    headers['X-Telegram-ID'] = String(user.id);
+    headers['X-User-ID'] = String(user.id);
+  }
+  const opts = { method, headers };
   if (body) opts.body = JSON.stringify(body);
   try {
     const res = await fetch(`${API_BASE}${path}`, opts);
@@ -1011,9 +1020,17 @@ document.getElementById('workShortcut').addEventListener('click', () => {
 async function loadProfile() {
   try {
     const user = getTelegramUser();
+    let verifiedRole = 'user';
+    try {
+      const sess = await api('GET', '/users/session/me');
+      if (sess && sess.session) {
+        verifiedRole = sess.session.role || 'user';
+      }
+    } catch (e) {}
+
     const data = await api('GET', `/users/${user.id}/profile`);
     currentUser = data.user || data;
-    userRole = currentUser.role || 'user';
+    userRole = verifiedRole || currentUser.role || 'user';
 
     document.getElementById('profileName').textContent = currentUser.full_name || `${currentUser.first_name || ''} ${currentUser.last_name || ''}`.trim() || 'User';
     document.getElementById('profileRole').textContent = userRole.charAt(0).toUpperCase() + userRole.slice(1);

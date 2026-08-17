@@ -1,0 +1,32 @@
+{
+  "projectId": "minadayo-roadways",
+  "auth": {
+    "providers": {
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "Minadayo Roadways",
+        "supportEmail": "josemedia0314@gmail.com",
+        "authorizedRedirectUris": [
+          "https://minadayo-roadways.firebaseapp.com/__/auth/handler",
+          "http://localhost:8000",
+          "http://localhost:51887",
+          "http://127.0.0.1:8000",
+          "http://127.0.0.1:51887"
+        ]
+      },
+      "phone": {
+        "enabled": true
+      }
+    }
+  },
+  "database": {
+    "rules": "database.rules.json"
+  },
+  "hosting": {
+    "public": "miniapp",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ]
+  }
+}

@@ -24,8 +24,11 @@ class Settings(BaseSettings):
     TELEBIRR_MERCHANT_ID: str = os.getenv("TELEBIRR_MERCHANT_ID", "")
     TELEBIRR_CALLBACK_URL: str = os.getenv("TELEBIRR_CALLBACK_URL", "")
     
+    FIREBASE_PROJECT_ID: str = os.getenv("FIREBASE_PROJECT_ID", "minadayo-roadways")
     ADMIN_TELEGRAM_IDS: str = os.getenv("ADMIN_TELEGRAM_IDS", "")
-    SUPERADMIN_TELEGRAM_ID: str = os.getenv("SUPERADMIN_TELEGRAM_ID", "")
+    SUPERADMIN_TELEGRAM_ID: str = os.getenv("SUPERADMIN_TELEGRAM_ID", "@truth_0314")
+    SUPERADMIN_EMAIL: str = os.getenv("SUPERADMIN_EMAIL", "josemedia0314@gmail.com")
+    SUPERADMIN_PHONE: str = os.getenv("SUPERADMIN_PHONE", "")
     
     class Config:
         env_file = ".env"

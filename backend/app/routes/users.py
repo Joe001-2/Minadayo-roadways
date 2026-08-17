@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException, status, Depends, Body, Query
 from app.services.user_service import UserService
 from app.models import User, UserResponse
-from app.auth import require_admin, require_superadmin, get_current_user_role, _is_superadmin_identity
+from app.auth import require_admin, require_superadmin, get_current_user_role, get_authenticated_session, _is_superadmin_identity
 from app.firebase_db import get_user as _get_user_db, get_db
 from app.services.live_service import live_manager
 from uuid import uuid4
@@ -29,6 +29,43 @@ from typing import Optional
 router = APIRouter(prefix="/users", tags=["Users"])
 
 
+@router.get("/session/me")
+async def get_my_session(session: dict = Depends(get_authenticated_session)):
+    """Return currently authenticated user identity, verification status, and effective role."""
+    return {"success": True, "session": session}
+
+
+@router.post("/auth/sync")
+async def sync_authenticated_user(
+    profile_data: dict = Body(...),
+    session: dict = Depends(get_authenticated_session)
+):
+    """Sync authenticated Firebase or Telegram user profile into the database."""
+    if not session.get("verified", False):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication required. Please sign in via Google, Phone, or Telegram."
+        )
+
+    uid = session["user_id"]
+    existing = UserService.get_user_profile(uid) or {}
+    updates = {
+        "email": session.get("email") or profile_data.get("email") or existing.get("email", ""),
+        "phone_number": session.get("phone_number") or profile_data.get("phone_number") or existing.get("phone_number", ""),
+        "first_name": profile_data.get("first_name") or session.get("name") or existing.get("first_name", ""),
+        "last_name": profile_data.get("last_name") or existing.get("last_name", ""),
+        "username": session.get("username") or profile_data.get("username") or existing.get("username", ""),
+        "full_name": profile_data.get("full_name") or profile_data.get("first_name") or session.get("name") or existing.get("full_name", ""),
+        "role": session.get("role", "user")
+    }
+    if profile_data.get("profile_picture_url"):
+        updates["profile_picture_url"] = profile_data["profile_picture_url"]
+
+    user_profile = UserService.create_or_update_user(uid, updates)
+    UserService.log_activity(uid, "auth_sync", f"Synced profile via {session.get('auth_type')}")
+    return {"success": True, "user": user_profile, "role": session.get("role")}
+
+
 @router.post("/register", status_code=status.HTTP_200_OK)
 async def register_user(user: User):
     try:
@@ -51,7 +88,6 @@ async def get_user_profile(telegram_id: str):
     try:
         profile = UserService.get_user_profile(telegram_id)
         if not profile:
-            # Automatically create a minimal user record for first-time Telegram users.
             profile = UserService.create_or_update_user(telegram_id, {
                 "first_name": "",
                 "last_name": "",
@@ -60,28 +96,11 @@ async def get_user_profile(telegram_id: str):
                 "full_name": "",
             })
             UserService.log_activity(telegram_id, "auto_register", "Auto-created profile on first profile access")
-        # Inject effective role from auth system (superadmin is env-derived, not in DB)
-        try:
-            effective_role = await get_current_user_role(telegram_id=telegram_id)
-            # Auto-correct DB if superadmin role was accidentally overwritten
-            if effective_role == "superadmin" and profile.get("role") not in ("superadmin", "admin"):
-                UserService.update_profile(telegram_id, {"role": "superadmin"})
-            profile["role"] = effective_role
-        except Exception:
-            pass
         return {"success": True, "user": profile}
     except HTTPException:
         raise
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
-
-
-@router.get("/dev/validate")
-async def validate_dev_id(telegram_id: str):
-    """Validate that a given Telegram ID is the superadmin. Used by dev-mode ID switcher."""
-    user = _get_user_db(telegram_id)
-    is_super = _is_superadmin_identity(telegram_id, user)
-    return {"success": True, "is_superadmin": is_super}
 
 
 @router.put("/{telegram_id}/profile")
@@ -239,31 +258,6 @@ async def get_user_notifications(telegram_id: str):
         items = list(data.values()) if isinstance(data, dict) else []
         items.sort(key=lambda x: x.get("timestamp", ""), reverse=True)
         return {"success": True, "notifications": items}
-    except Exception as e:
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
-
-
-@router.post("/claim_developer_superadmin")
-async def claim_developer_superadmin(payload: dict | None = Body(None), telegram_id: str | None = Query(None)):
-    """Developer endpoint to immediately set role to superadmin"""
-    try:
-        resolved_telegram_id = (payload.get("telegram_id") if payload else None) or telegram_id
-        if not resolved_telegram_id:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="telegram_id is required")
-
-        user = UserService.get_user_profile(resolved_telegram_id)
-        if not user:
-            UserService.create_or_update_user(resolved_telegram_id, {
-                "first_name": "Developer", "last_name": "Admin", "username": "truth_0314",
-                "phone_number": "", "full_name": "Developer Admin", "role": "superadmin"
-            })
-        else:
-            UserService.update_profile(resolved_telegram_id, {"role": "superadmin"})
-
-        UserService.log_activity(resolved_telegram_id, "developer_superadmin", "Developer claimed SuperAdmin role")
-        return {"success": True, "message": "Developer SuperAdmin granted!", "role": "superadmin"}
-    except HTTPException:
-        raise
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
 

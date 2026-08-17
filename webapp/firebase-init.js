@@ -1,9 +1,18 @@
 // ═══════════════════════════════════════════════════════════
-//  FIREBASE SDK INITIALIZATION FOR MINADAYO ROADWAYS WEB APP
+//  FIREBASE SDK & AUTHENTICATION FOR MINADAYO ROADWAYS WEB APP
 // ═══════════════════════════════════════════════════════════
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getAnalytics, logEvent } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-analytics.js";
 import { getDatabase, ref, onValue, set, push, get } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+import {
+  getAuth,
+  GoogleAuthProvider,
+  signInWithPopup,
+  signInWithPhoneNumber,
+  RecaptchaVerifier,
+  onAuthStateChanged,
+  signOut
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
 export const firebaseConfig = {
   apiKey: "AIzaSyCc9rLe4QLNZK6EdxPC3iHxtqs2gGQzKrQ",
@@ -18,6 +27,10 @@ export const firebaseConfig = {
 
 // Initialize Firebase App
 export const app = initializeApp(firebaseConfig);
+
+// Initialize Auth
+export const auth = getAuth(app);
+export const googleProvider = new GoogleAuthProvider();
 
 // Initialize Analytics safely
 export let analytics = null;
@@ -35,6 +48,120 @@ try {
 } catch (e) {
   console.warn('Firebase Realtime Database init warning', e);
 }
+
+// Firebase Authentication Helper
+export const FirebaseAuth = {
+  auth: auth,
+  currentUser: null,
+  idToken: null,
+
+  init(onUserChange) {
+    onAuthStateChanged(auth, async (user) => {
+      this.currentUser = user;
+      if (user) {
+        try {
+          this.idToken = await user.getIdToken();
+          localStorage.setItem('md_firebase_id_token', this.idToken);
+          localStorage.setItem('md_auth_user', JSON.stringify({
+            uid: user.uid,
+            email: user.email,
+            phoneNumber: user.phoneNumber,
+            displayName: user.displayName,
+            photoURL: user.photoURL
+          }));
+        } catch (e) {
+          console.warn('Failed to get ID token:', e);
+        }
+      } else {
+        this.idToken = null;
+        localStorage.removeItem('md_firebase_id_token');
+        localStorage.removeItem('md_auth_user');
+      }
+      if (typeof onUserChange === 'function') {
+        onUserChange(user, this.idToken);
+      }
+    });
+  },
+
+  async getIdToken(forceRefresh = false) {
+    if (this.currentUser) {
+      try {
+        this.idToken = await this.currentUser.getIdToken(forceRefresh);
+        localStorage.setItem('md_firebase_id_token', this.idToken);
+        return this.idToken;
+      } catch (e) {
+        console.warn('Get token error:', e);
+      }
+    }
+    return localStorage.getItem('md_firebase_id_token') || null;
+  },
+
+  async signInWithGoogle() {
+    try {
+      const result = await signInWithPopup(auth, googleProvider);
+      this.currentUser = result.user;
+      this.idToken = await result.user.getIdToken();
+      localStorage.setItem('md_firebase_id_token', this.idToken);
+      return { success: true, user: result.user, token: this.idToken };
+    } catch (error) {
+      console.error('Google Sign-In Error:', error);
+      return { success: false, error: error.message || error.code };
+    }
+  },
+
+  setupRecaptcha(containerId = 'recaptcha-container') {
+    try {
+      if (!window.recaptchaVerifier) {
+        window.recaptchaVerifier = new RecaptchaVerifier(auth, containerId, {
+          size: 'invisible',
+          callback: () => {}
+        });
+      }
+      return window.recaptchaVerifier;
+    } catch (e) {
+      console.warn('Recaptcha setup error:', e);
+      return null;
+    }
+  },
+
+  async sendPhoneOtp(phoneNumber, appVerifier) {
+    try {
+      const confirmationResult = await signInWithPhoneNumber(auth, phoneNumber, appVerifier);
+      window.confirmationResult = confirmationResult;
+      return { success: true, confirmationResult };
+    } catch (error) {
+      console.error('Phone OTP Send Error:', error);
+      return { success: false, error: error.message || error.code };
+    }
+  },
+
+  async verifyPhoneOtp(confirmationResult, code) {
+    try {
+      const result = await confirmationResult.confirm(code);
+      this.currentUser = result.user;
+      this.idToken = await result.user.getIdToken();
+      localStorage.setItem('md_firebase_id_token', this.idToken);
+      return { success: true, user: result.user, token: this.idToken };
+    } catch (error) {
+      console.error('Phone OTP Verification Error:', error);
+      return { success: false, error: error.message || error.code };
+    }
+  },
+
+  async signOut() {
+    try {
+      await signOut(auth);
+      this.currentUser = null;
+      this.idToken = null;
+      localStorage.removeItem('md_firebase_id_token');
+      localStorage.removeItem('md_auth_user');
+      return { success: true };
+    } catch (error) {
+      console.error('Sign Out Error:', error);
+      return { success: false, error: error.message };
+    }
+  }
+};
 
 // Firebase Live Sync Helper for WebApp
 export const FirebaseSync = {
@@ -131,6 +258,8 @@ export const FirebaseSync = {
 // Expose globally on window for SPA access
 window.firebaseApp = app;
 window.firebaseConfig = firebaseConfig;
+window.firebaseAuth = auth;
+window.FirebaseAuth = FirebaseAuth;
 window.firebaseAnalytics = analytics;
 window.firebaseDb = db;
 window.FirebaseSync = FirebaseSync;
