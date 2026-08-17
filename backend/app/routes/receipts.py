@@ -1,6 +1,7 @@
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, status, Depends
 from app.models import ReceiptSubmission, ReceiptVerificationResponse
 from app.services.receipt_service import ReceiptService
+from app.auth import require_admin
 
 router = APIRouter(prefix="/receipts", tags=["Receipts"])
 
@@ -32,8 +33,8 @@ async def get_receipt_details(receipt_id: str):
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
 
 @router.post("/{receipt_id}/verify")
-async def verify_receipt(receipt_id: str, verified: bool, admin_telegram_id: str, notes: str = ""):
-    """Verify receipt (admin/driver only)"""
+async def verify_receipt(receipt_id: str, verified: bool, notes: str = "", admin_id: str = Depends(require_admin)):
+    """Verify receipt (authenticated admin only)"""
     try:
         success = ReceiptService.verify_receipt(receipt_id, verified, notes)
         if not success:

@@ -3048,6 +3048,43 @@
   let currentScreen = 'splash';
 
   function goTo(name) {
+    // ── Security & Route Guards ──
+    // 1. Guard against unauthenticated bypass from login screen to home
+    if (name === 'home' && currentScreen === 'login') {
+      const hasAuth = isUserAuthenticated() || localStorage.getItem('md_session_synced');
+      const isGuest = sessionStorage.getItem('md_guest_mode');
+      if (!hasAuth && !isGuest) {
+        console.warn('Navigation to home blocked: unauthenticated user on login screen');
+        return;
+      }
+    }
+
+    // 2. Guard admin screens against non-admin roles
+    if (name.startsWith('admin')) {
+      const isAdmin = (userRole === 'admin' || userRole === 'superadmin');
+      if (!isAdmin) {
+        const msg = 'Admin authorization required. Access denied.';
+        if (tg && tg.showAlert) tg.showAlert(msg);
+        else alert(msg);
+        goTo('profile');
+        return;
+      }
+    }
+
+    // 3. Guard sensitive user actions
+    if (name === 'select-seat' || name === 'confirmation') {
+      if (!isUserAuthenticated()) {
+        requireAuthGuard('book seats');
+        return;
+      }
+    }
+    if (name === 'personal-info') {
+      if (!isUserAuthenticated()) {
+        requireAuthGuard('edit your profile');
+        return;
+      }
+    }
+
     const prev = document.getElementById(screens[currentScreen]);
     const next = document.getElementById(screens[name]);
     if (!next) return;
@@ -3062,12 +3099,14 @@
       LiveMemoryManager.recordAction('navigate', `Viewed screen: ${name}`);
     }
 
-    // Telegram back button
-    if (tg) {
-      if (name === 'home' || name === 'splash') {
+    // Telegram native back button management
+    if (tg && tg.BackButton) {
+      if (name === 'home' || name === 'splash' || name === 'login') {
         tg.BackButton.hide();
+        try { tg.BackButton.offClick(); } catch(e){}
       } else {
         tg.BackButton.show();
+        try { tg.BackButton.offClick(); } catch(e){}
         tg.BackButton.onClick(() => {
           const backMap = {
             'select-trip': 'home',
@@ -3090,7 +3129,12 @@
             'admin-user-activity': 'admin-reports',
             'admin-user-search': 'admin',
           };
-          goTo(backMap[currentScreen] || 'home');
+          const target = backMap[currentScreen];
+          if (target && target !== 'login') {
+            goTo(target);
+          } else {
+            goTo('home');
+          }
         });
       }
     }

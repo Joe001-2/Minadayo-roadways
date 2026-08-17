@@ -1204,6 +1204,21 @@ async function api(method, path, body = null) {
 const pages = ['homePage', 'tripsPage', 'walletPage', 'profilePage', 'notificationsPage', 'adminPage', 'driverPage'];
 
 function navigateTo(pageId) {
+  if (pageId === 'adminPage') {
+    if (userRole !== 'admin' && userRole !== 'superadmin') {
+      showToast('Admin authorization required. Access denied.', 'error');
+      navigateTo('profilePage');
+      return;
+    }
+  }
+  if (pageId === 'driverPage') {
+    if (userRole !== 'driver' && userRole !== 'admin' && userRole !== 'superadmin') {
+      showToast('Driver authorization required.', 'error');
+      navigateTo('homePage');
+      return;
+    }
+  }
+
   pages.forEach(p => document.getElementById(p)?.classList.remove('active'));
   document.getElementById(pageId)?.classList.add('active');
 
