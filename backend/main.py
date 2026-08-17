@@ -35,7 +35,16 @@ app.include_router(payments.router, prefix=settings.API_PREFIX)
 app.include_router(admin_routes.router, prefix=settings.API_PREFIX)
 
 miniapp_dir = os.path.join(os.path.dirname(__file__), "..", "miniapp")
+webapp_dir = os.path.join(os.path.dirname(__file__), "..", "webapp")
 app.mount("/miniapp", StaticFiles(directory=miniapp_dir), name="miniapp")
+app.mount("/webapp", StaticFiles(directory=webapp_dir), name="webapp")
+
+@app.get("/firebase-init.js")
+async def serve_firebase_init():
+    js_path = os.path.join(os.path.dirname(__file__), "..", "miniapp", "firebase-init.js")
+    if os.path.exists(js_path):
+        return FileResponse(js_path, media_type="application/javascript")
+    return JSONResponse({"error": "Script not found"}, status_code=404)
 
 @app.get("/")
 async def root():
