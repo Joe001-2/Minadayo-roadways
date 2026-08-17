@@ -3,14 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <title>Minadayo Roadways</title>
   <meta name="description" content="Book shared bus seats easily. Browse trips, pay via TeleBirr, get your ticket." />
 
   <!-- Telegram Web App SDK -->
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
-  <!-- Firebase JS SDK Initialization (Preloaded in Head) -->
-  <script type="module" src="firebase-init.js"></script>
+  <!-- Firebase JS SDK Initialization (Preloaded in Head with cache buster) -->
+  <script type="module" src="firebase-init.js?v=2.6.0"></script>
 
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
