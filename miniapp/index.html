@@ -2298,6 +2298,21 @@
     }
   }
 
+  function formatEthiopianPhone(raw) {
+    if (!raw) return '';
+    let cleaned = raw.trim().replace(/[\s\-\(\)]/g, '');
+    if (cleaned.startsWith('+251')) {
+      return cleaned;
+    }
+    if (cleaned.startsWith('251')) {
+      return '+' + cleaned;
+    }
+    if (cleaned.startsWith('0')) {
+      cleaned = cleaned.substring(1);
+    }
+    return '+251' + cleaned;
+  }
+
   async function handleLoginSendOtp() {
     const termsChecked = document.getElementById('login-terms-checkbox')?.checked;
     if (!termsChecked) {
@@ -2308,27 +2323,51 @@
     }
 
     const phoneInput = document.getElementById('login-phone-num');
-    let phone = phoneInput?.value?.trim() || '';
-    if (!phone) {
-      alert('Please enter your phone number.');
+    let rawPhone = phoneInput?.value?.trim() || '';
+    if (!rawPhone) {
+      if (tg && tg.showAlert) tg.showAlert('Please enter your Ethiopian phone number (e.g. 911223344 or 0911223344).');
+      else alert('Please enter your Ethiopian phone number.');
       return;
     }
-    if (!phone.startsWith('+')) {
-      if (phone.startsWith('0')) phone = phone.substring(1);
-      phone = '+251' + phone;
+
+    const formattedPhone = formatEthiopianPhone(rawPhone);
+    if (formattedPhone.length < 13) {
+      if (tg && tg.showAlert) tg.showAlert('Please enter a valid 9-digit Ethiopian phone number (e.g. 911223344).');
+      else alert('Please enter a valid 9-digit Ethiopian phone number.');
+      return;
     }
+
     const btn = document.getElementById('login-send-otp-btn');
     if (btn) { btn.disabled = true; btn.textContent = 'Sending SMS...'; }
-    const appVerifier = window.FirebaseAuth?.setupRecaptcha('login-recaptcha-box');
-    const res = await window.FirebaseAuth?.sendPhoneOtp(phone, appVerifier);
+
+    // Wait for FirebaseAuth if still initializing
+    if (!window.FirebaseAuth) {
+      for (let i = 0; i < 10 && !window.FirebaseAuth; i++) {
+        await new Promise(r => setTimeout(r, 200));
+      }
+    }
+
+    if (!window.FirebaseAuth) {
+      if (btn) { btn.disabled = false; btn.innerHTML = '<span class="material-symbols-outlined" style="font-size:18px;">sms</span> Send SMS Code'; }
+      const fallbackMsg = 'Firebase Auth is still initializing. You can tap "Continue with Telegram" for instant one-click login, or try again in a moment.';
+      if (tg && tg.showAlert) tg.showAlert(fallbackMsg);
+      else alert(fallbackMsg);
+      return;
+    }
+
+    const appVerifier = window.FirebaseAuth.setupRecaptcha('login-recaptcha-box');
+    const res = await window.FirebaseAuth.sendPhoneOtp(formattedPhone, appVerifier);
     if (btn) { btn.disabled = false; btn.innerHTML = '<span class="material-symbols-outlined" style="font-size:18px;">sms</span> Send SMS Code'; }
     if (res && res.success) {
       const s1 = document.getElementById('login-phone-s1');
       const s2 = document.getElementById('login-phone-s2');
       if (s1) s1.classList.add('hidden');
       if (s2) s2.classList.remove('hidden');
+      if (tg && tg.showAlert) tg.showAlert(`SMS code sent to ${formattedPhone}!`);
     } else {
-      alert('Failed to send SMS code: ' + (res?.error || 'Check phone number format'));
+      const errMsg = res?.error || 'Failed to send SMS code. Please check your number or continue with Telegram.';
+      if (tg && tg.showAlert) tg.showAlert(errMsg);
+      else alert(errMsg);
     }
   }
 

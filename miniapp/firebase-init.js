@@ -105,18 +105,40 @@ export const FirebaseAuth = {
       return { success: true, user: result.user, token: this.idToken };
     } catch (error) {
       console.error('Google Sign-In Error:', error);
-      return { success: false, error: error.message || error.code };
+      let errMsg = error.message || error.code || 'Failed to sign in with Google';
+      if (error.code === 'auth/unauthorized-domain') {
+        errMsg = `Domain (${window.location.hostname}) is not authorized in Firebase Console. Please add ${window.location.hostname} to Authorized Domains in Firebase Console.`;
+      } else if (error.code === 'auth/popup-blocked') {
+        errMsg = 'Popup blocked by your browser/app. Please allow popups or use Telegram SSO.';
+      } else if (error.code === 'auth/popup-closed-by-user') {
+        errMsg = 'Sign-in popup was closed before completing.';
+      }
+      return { success: false, error: errMsg, code: error.code };
     }
   },
 
-  setupRecaptcha(containerId = 'recaptcha-container') {
+  setupRecaptcha(containerId = 'login-recaptcha-box') {
     try {
-      if (!window.recaptchaVerifier) {
-        window.recaptchaVerifier = new RecaptchaVerifier(auth, containerId, {
-          size: 'invisible',
-          callback: () => {}
-        });
+      const container = document.getElementById(containerId);
+      if (!container) {
+        console.warn('reCAPTCHA container element not found:', containerId);
+        return null;
       }
+      if (window.recaptchaVerifier) {
+        try {
+          window.recaptchaVerifier.clear();
+        } catch (err) {}
+        window.recaptchaVerifier = null;
+      }
+      window.recaptchaVerifier = new RecaptchaVerifier(auth, containerId, {
+        size: 'invisible',
+        callback: () => {
+          console.log('reCAPTCHA solved');
+        },
+        'expired-callback': () => {
+          console.warn('reCAPTCHA expired, please try again');
+        }
+      });
       return window.recaptchaVerifier;
     } catch (e) {
       console.warn('Recaptcha setup error:', e);
@@ -126,17 +148,41 @@ export const FirebaseAuth = {
 
   async sendPhoneOtp(phoneNumber, appVerifier) {
     try {
+      if (!appVerifier) {
+        appVerifier = this.setupRecaptcha('login-recaptcha-box');
+      }
+      if (!appVerifier) {
+        return {
+          success: false,
+          error: 'Security reCAPTCHA verification could not initialize. Please reload or use Telegram SSO.'
+        };
+      }
       const confirmationResult = await signInWithPhoneNumber(auth, phoneNumber, appVerifier);
       window.confirmationResult = confirmationResult;
       return { success: true, confirmationResult };
     } catch (error) {
       console.error('Phone OTP Send Error:', error);
-      return { success: false, error: error.message || error.code };
+      let errMsg = error.message || error.code || 'Failed to send SMS code';
+      if (error.code === 'auth/invalid-phone-number') {
+        errMsg = 'Invalid phone number format. Please enter a valid Ethiopian phone number (e.g. 911223344).';
+      } else if (error.code === 'auth/unauthorized-domain') {
+        errMsg = `Domain (${window.location.hostname}) is not authorized in Firebase Console. Please add ${window.location.hostname} to Authorized Domains in Firebase Console -> Authentication -> Settings -> Authorized Domains.`;
+      } else if (error.code === 'auth/operation-not-allowed') {
+        errMsg = 'Phone Authentication is not enabled in Firebase Console. Please enable "Phone" in Firebase Console -> Authentication -> Sign-in method.';
+      } else if (error.code === 'auth/quota-exceeded') {
+        errMsg = 'SMS quota exceeded for today. Please use Telegram SSO or Google Sign-In.';
+      } else if (error.code === 'auth/captcha-check-failed') {
+        errMsg = 'Security reCAPTCHA check failed. Please try again.';
+      }
+      return { success: false, error: errMsg, code: error.code };
     }
   },
 
   async verifyPhoneOtp(confirmationResult, code) {
     try {
+      if (!confirmationResult || typeof confirmationResult.confirm !== 'function') {
+        return { success: false, error: 'No SMS verification session active. Please request a new code.' };
+      }
       const result = await confirmationResult.confirm(code);
       this.currentUser = result.user;
       this.idToken = await result.user.getIdToken();
@@ -144,7 +190,13 @@ export const FirebaseAuth = {
       return { success: true, user: result.user, token: this.idToken };
     } catch (error) {
       console.error('Phone OTP Verification Error:', error);
-      return { success: false, error: error.message || error.code };
+      let errMsg = error.message || error.code || 'Invalid verification code';
+      if (error.code === 'auth/invalid-verification-code') {
+        errMsg = 'Invalid 6-digit SMS code. Please check and re-enter.';
+      } else if (error.code === 'auth/code-expired') {
+        errMsg = 'SMS code expired. Please request a new code.';
+      }
+      return { success: false, error: errMsg, code: error.code };
     }
   },
 

@@ -105,18 +105,36 @@ export const FirebaseAuth = {
       return { success: true, user: result.user, token: this.idToken };
     } catch (error) {
       console.error('Google Sign-In Error:', error);
-      return { success: false, error: error.message || error.code };
+      let errMsg = error.message || error.code || 'Failed to sign in with Google';
+      if (error.code === 'auth/unauthorized-domain') {
+        errMsg = `Domain (${window.location.hostname}) is not authorized in Firebase Console. Please add ${window.location.hostname} to Authorized Domains in Firebase Console.`;
+      } else if (error.code === 'auth/popup-blocked') {
+        errMsg = 'Popup blocked by your browser. Please allow popups or use phone verification.';
+      }
+      return { success: false, error: errMsg, code: error.code };
     }
   },
 
-  setupRecaptcha(containerId = 'recaptcha-container') {
+  setupRecaptcha(containerId = 'webappRecaptchaBox') {
     try {
-      if (!window.recaptchaVerifier) {
-        window.recaptchaVerifier = new RecaptchaVerifier(auth, containerId, {
-          size: 'invisible',
-          callback: () => {}
-        });
+      const container = document.getElementById(containerId);
+      if (!container) {
+        console.warn('reCAPTCHA container element not found:', containerId);
+        return null;
       }
+      if (window.recaptchaVerifier) {
+        try {
+          window.recaptchaVerifier.clear();
+        } catch (err) {}
+        window.recaptchaVerifier = null;
+      }
+      window.recaptchaVerifier = new RecaptchaVerifier(auth, containerId, {
+        size: 'invisible',
+        callback: () => {},
+        'expired-callback': () => {
+          console.warn('reCAPTCHA expired, please try again');
+        }
+      });
       return window.recaptchaVerifier;
     } catch (e) {
       console.warn('Recaptcha setup error:', e);
@@ -126,17 +144,35 @@ export const FirebaseAuth = {
 
   async sendPhoneOtp(phoneNumber, appVerifier) {
     try {
+      if (!appVerifier) {
+        appVerifier = this.setupRecaptcha('webappRecaptchaBox');
+      }
+      if (!appVerifier) {
+        return {
+          success: false,
+          error: 'Security reCAPTCHA verification could not initialize. Please reload the page.'
+        };
+      }
       const confirmationResult = await signInWithPhoneNumber(auth, phoneNumber, appVerifier);
       window.confirmationResult = confirmationResult;
       return { success: true, confirmationResult };
     } catch (error) {
       console.error('Phone OTP Send Error:', error);
-      return { success: false, error: error.message || error.code };
+      let errMsg = error.message || error.code || 'Failed to send SMS code';
+      if (error.code === 'auth/invalid-phone-number') {
+        errMsg = 'Invalid phone number format. Please enter a valid Ethiopian phone number (e.g. 911223344).';
+      } else if (error.code === 'auth/unauthorized-domain') {
+        errMsg = `Domain (${window.location.hostname}) is not authorized in Firebase Console. Please add ${window.location.hostname} to Authorized Domains in Firebase Console.`;
+      }
+      return { success: false, error: errMsg, code: error.code };
     }
   },
 
   async verifyPhoneOtp(confirmationResult, code) {
     try {
+      if (!confirmationResult || typeof confirmationResult.confirm !== 'function') {
+        return { success: false, error: 'No SMS verification session active. Please request a new code.' };
+      }
       const result = await confirmationResult.confirm(code);
       this.currentUser = result.user;
       this.idToken = await result.user.getIdToken();
@@ -144,7 +180,11 @@ export const FirebaseAuth = {
       return { success: true, user: result.user, token: this.idToken };
     } catch (error) {
       console.error('Phone OTP Verification Error:', error);
-      return { success: false, error: error.message || error.code };
+      let errMsg = error.message || error.code || 'Invalid verification code';
+      if (error.code === 'auth/invalid-verification-code') {
+        errMsg = 'Invalid 6-digit SMS code. Please check and re-enter.';
+      }
+      return { success: false, error: errMsg, code: error.code };
     }
   },
 
