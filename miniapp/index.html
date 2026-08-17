@@ -2249,6 +2249,15 @@
         accepted_terms: true
       };
 
+      if (window.FirebaseSync && typeof window.FirebaseSync.syncUserProfile === 'function' && u.id) {
+        window.FirebaseSync.syncUserProfile(u.id, {
+          ...payload,
+          telegram_id: String(u.id),
+          auth_provider: 'telegram'
+        });
+        window.FirebaseSync.logUserAction(u.id, 'telegram_sso_login', `Logged in as @${u.username || u.first_name || u.id}`);
+      }
+
       const res = await fetch(`${API_BASE}/users/auth/sync`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...authHeaders() },
@@ -2515,16 +2524,25 @@
 
   async function syncUserWithBackend(user) {
     try {
+      const uid = user?.uid || userId || tg?.initDataUnsafe?.user?.id;
+      const profileData = {
+        email: user?.email || '',
+        phone_number: user?.phoneNumber || '',
+        first_name: user?.displayName?.split(' ')[0] || user?.email?.split('@')[0] || 'User',
+        last_name: user?.displayName?.split(' ').slice(1).join(' ') || '',
+        full_name: user?.displayName || user?.email || 'User',
+        profile_picture_url: user?.photoURL || ''
+      };
+
+      if (window.FirebaseSync && typeof window.FirebaseSync.syncUserProfile === 'function') {
+        window.FirebaseSync.syncUserProfile(uid, profileData);
+        window.FirebaseSync.logUserAction(uid, 'user_login', `Logged in via Firebase Auth (${user?.email || user?.phoneNumber || 'user'})`);
+      }
+
       const res = await fetch(`${API_BASE}/users/auth/sync`, {
         method: 'POST',
         headers: authHeaders(),
-        body: JSON.stringify({
-          email: user?.email || '',
-          phone_number: user?.phoneNumber || '',
-          first_name: user?.displayName?.split(' ')[0] || user?.email?.split('@')[0] || 'User',
-          last_name: user?.displayName?.split(' ').slice(1).join(' ') || '',
-          profile_picture_url: user?.photoURL || ''
-        })
+        body: JSON.stringify(profileData)
       });
       const data = await res.json();
       if (data.success) {

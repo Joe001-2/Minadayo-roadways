@@ -220,6 +220,20 @@ export const FirebaseSync = {
   db: db,
   analytics: analytics,
 
+  syncUserProfile(userId, profileData) {
+    if (!db || !userId) return;
+    try {
+      const userRef = ref(db, `users/${userId}`);
+      set(userRef, {
+        ...profileData,
+        user_id: String(userId),
+        last_active: new Date().toISOString()
+      });
+    } catch (e) {
+      console.warn('FirebaseSync user profile error:', e);
+    }
+  },
+
   logUserAction(userId, action, details) {
     if (analytics) {
       try {
