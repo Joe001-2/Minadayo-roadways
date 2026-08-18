@@ -17,7 +17,11 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-analytics-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-check-compat.js"></script>
   <script>
+    // Enable Firebase App Check Debug Token (must be set before calling initializeAppCheck / activate)
+    self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+
     (function() {
       const firebaseConfig = {
         apiKey: "AIzaSyCc9rLe4QLNZK6EdxPC3iHxtqs2gGQzKrQ",
@@ -34,6 +38,7 @@
       let auth = null;
       let db = null;
       let analytics = null;
+      let appCheck = null;
 
       try {
         if (typeof firebase !== 'undefined') {
@@ -51,6 +56,20 @@
           if (typeof firebase.analytics === 'function') {
             try { analytics = firebase.analytics(); } catch (e) {}
           }
+          if (typeof firebase.appCheck === 'function') {
+            try {
+              appCheck = firebase.appCheck();
+              const siteKey = window.RECAPTCHA_V3_SITE_KEY || '6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI';
+              if (typeof firebase.appCheck.ReCaptchaV3Provider === 'function') {
+                appCheck.activate(new firebase.appCheck.ReCaptchaV3Provider(siteKey), true);
+              } else {
+                appCheck.activate(siteKey, true);
+              }
+              console.log('[Firebase AppCheck] Initialized in debug mode');
+            } catch (e) {
+              console.warn('[Firebase AppCheck] Init warning:', e);
+            }
+          }
         }
       } catch (e) {
         console.warn("Firebase inline init warning:", e);
@@ -58,6 +77,7 @@
 
       window.FirebaseAuth = {
         auth: auth,
+        appCheck: appCheck,
         currentUser: null,
         idToken: null,
 
@@ -653,29 +673,18 @@
   <!-- Auth options card -->
   <div class="w-full max-w-md mx-auto my-auto bg-surface-container-lowest border border-surface-variant rounded-3xl p-6 shadow-sm flex flex-col gap-4 animate-fade-in stagger-1">
     
-    <!-- Telegram Fast Sign-in (visible when inside Telegram) -->
-    <div id="login-tg-section" class="hidden">
+    <!-- Telegram Sign-in / Fast Auth -->
+    <div id="login-tg-section" class="flex flex-col gap-2">
       <button id="login-tg-btn" onclick="handleTelegramContinue()" class="w-full bg-[#2AABEE] text-white py-3.5 px-4 rounded-2xl text-label-md font-bold shadow-sm hover:brightness-105 active:scale-[0.98] transition-all flex items-center justify-center gap-2.5 cursor-pointer">
         <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.2.2 0 00-.05-.18c-.06-.05-.14-.03-.21-.02-.09.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.36-.01-1.04-.2-1.55-.37-.63-.2-1.12-.31-1.08-.66.02-.18.27-.36.75-.55 2.92-1.27 4.86-2.11 5.83-2.52 2.77-1.16 3.35-1.36 3.73-1.36.08 0 .27.02.39.12.1.08.13.19.14.27-.01.06.01.24 0 .37z"/></svg>
-        <span id="login-tg-label">Continue with Telegram</span>
+        <span id="login-tg-label">Continue with Telegram Profile</span>
       </button>
-      <div class="flex items-center gap-3 my-2">
+      <div class="flex items-center gap-3 my-1">
         <div class="flex-1 h-px bg-surface-variant"></div>
-        <span class="text-label-sm text-outline uppercase tracking-wider font-semibold text-[11px]">Or continue with</span>
+        <span class="text-label-sm text-outline uppercase tracking-wider font-semibold text-[11px]">Or sign in with phone</span>
         <div class="flex-1 h-px bg-surface-variant"></div>
       </div>
     </div>
-
-    <!-- Google Sign-in Button -->
-    <button onclick="handleLoginGoogle()" class="w-full bg-surface-container-low border border-surface-variant hover:border-primary/40 text-on-surface py-3.5 px-4 rounded-2xl text-label-md font-bold shadow-sm active:scale-[0.98] transition-all flex items-center justify-center gap-3 cursor-pointer">
-      <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24">
-        <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-        <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-        <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
-        <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
-      </svg>
-      <span>Continue with Google</span>
-    </button>
 
     <!-- Phone Number Auth Box -->
     <div id="login-phone-box" class="flex flex-col gap-2.5">
@@ -723,6 +732,7 @@
       <button onclick="continueAsGuest()" class="text-body-sm text-outline hover:text-primary font-medium transition-colors cursor-pointer bg-transparent border-none">
         Skip for now (Explore as Guest) →
       </button>
+    </div>
     </div>
   </div>
 
@@ -1316,6 +1326,21 @@
           <span class="material-symbols-outlined" style="font-size:16px;">contrast</span>
           Switch
         </span>
+      <!-- FAYDA National Digital ID Verification Card -->
+      <div onclick="goTo('fayda-verify'); openFaydaVerificationScreen();" class="profile-card bg-surface-container-lowest rounded-xl shadow-sm shadow-primary/10 p-4 flex items-center justify-between border border-primary/20 group cursor-pointer hover:border-primary transition-all">
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 rounded-full bg-emerald-500/10 flex items-center justify-center text-emerald-600 group-hover:bg-emerald-500 group-hover:text-white transition-colors">
+            <span class="material-symbols-outlined" id="fayda-profile-icon">badge</span>
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <h3 class="text-headline-sm text-on-surface">FAYDA Digital ID</h3>
+              <span id="fayda-profile-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-600 border border-amber-500/20">Not Verified</span>
+            </div>
+            <p class="text-body-sm text-on-surface-variant" id="fayda-profile-detail">Scan or upload your Ethiopian Fayda ID</p>
+          </div>
+        </div>
+        <span class="material-symbols-outlined text-secondary opacity-0 group-hover:opacity-100 transition-all duration-300 -translate-x-2 group-hover:translate-x-0">chevron_right</span>
       </div>
 
       <!-- Personal Info -->
@@ -1960,20 +1985,15 @@
       </button>
     </div>
 
-    <!-- Google Sign-In Button -->
-    <button onclick="handleGoogleSignIn()" class="w-full bg-white dark:bg-zinc-800 text-zinc-900 dark:text-white border border-zinc-300 dark:border-zinc-700 py-3.5 px-4 rounded-xl text-label-md font-bold flex items-center justify-center gap-3 shadow-sm hover:shadow active:scale-[0.98] transition-all mb-4">
-      <svg class="w-5 h-5" viewBox="0 0 24 24">
-        <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-        <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-        <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
-        <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
-      </svg>
-      Continue with Google
+    <!-- Telegram Sign-In Option -->
+    <button onclick="handleTelegramContinue(); closeAuthModal();" class="w-full bg-[#2AABEE] text-white py-3.5 px-4 rounded-xl text-label-md font-bold flex items-center justify-center gap-3 shadow-sm hover:brightness-105 active:scale-[0.98] transition-all mb-3 cursor-pointer">
+      <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.2.2 0 00-.05-.18c-.06-.05-.14-.03-.21-.02-.09.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.36-.01-1.04-.2-1.55-.37-.63-.2-1.12-.31-1.08-.66.02-.18.27-.36.75-.55 2.92-1.27 4.86-2.11 5.83-2.52 2.77-1.16 3.35-1.36 3.73-1.36.08 0 .27.02.39.12.1.08.13.19.14.27-.01.06.01.24 0 .37z"/></svg>
+      Continue with Telegram Profile
     </button>
 
-    <div class="flex items-center gap-3 my-4">
+    <div class="flex items-center gap-3 my-3">
       <div class="flex-1 h-px bg-outline-variant/40"></div>
-      <span class="text-xs text-on-surface-variant uppercase tracking-wider">or phone number</span>
+      <span class="text-xs text-on-surface-variant uppercase tracking-wider font-semibold">or Ethiopian Phone Number</span>
       <div class="flex-1 h-px bg-outline-variant/40"></div>
     </div>
 
@@ -2089,7 +2109,122 @@
         Close
       </button>
     </div>
-  </div>
+<!-- ═══════════════════════════════════════════════════════════
+     SCREEN: FAYDA NATIONAL DIGITAL ID SCANNER & VERIFICATION
+══════════════════════════════════════════════════════════════ -->
+<div id="screen-fayda-verify" class="screen bg-background flex flex-col justify-between">
+  <!-- Header -->
+  <header class="flex items-center px-5 py-4 bg-surface sticky top-0 z-10 shadow-sm border-b border-surface-variant">
+    <button onclick="goTo('profile')" class="p-2 -ml-2 rounded-full hover:bg-surface-container-low transition-colors duration-200 active:scale-95">
+      <span class="material-symbols-outlined text-on-surface">arrow_back</span>
+    </button>
+    <div class="ml-2">
+      <h1 class="text-headline-md text-on-surface font-bold">FAYDA Digital ID</h1>
+      <p class="text-[11px] text-outline">Ethiopian National Identity Verification</p>
+    </div>
+  </header>
+
+  <main class="flex-1 overflow-y-auto no-scrollbar px-5 py-6 pb-28">
+    <!-- Status Banner if already verified -->
+    <div id="fayda-verified-banner" class="hidden mb-5 p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 animate-fade-in">
+      <div class="flex items-center gap-3">
+        <span class="material-symbols-outlined text-3xl text-emerald-500">verified</span>
+        <div>
+          <h4 class="font-bold text-sm">Fayda ID Verified & Active</h4>
+          <p class="text-xs text-emerald-600 dark:text-emerald-400" id="fayda-verified-banner-desc">Your national identity is auto-verified with Minadayo.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scanner / Camera Card -->
+    <div class="bg-surface-container-lowest rounded-3xl p-5 border border-surface-variant shadow-sm mb-5">
+      <div class="flex items-center justify-between mb-3">
+        <span class="text-label-md font-bold text-on-surface flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-primary text-lg">document_scanner</span>
+          Scan ID Card / QR Code
+        </span>
+        <button id="fayda-camera-toggle-btn" onclick="toggleFaydaCameraScanner()" class="px-3 py-1 bg-primary/10 hover:bg-primary/20 text-primary text-xs font-semibold rounded-full flex items-center gap-1 transition-all cursor-pointer">
+          <span class="material-symbols-outlined text-sm">photo_camera</span>
+          <span id="fayda-camera-btn-text">Open Camera</span>
+        </button>
+      </div>
+
+      <!-- Live Video Viewfinder -->
+      <div id="fayda-video-container" class="hidden relative w-full h-56 bg-black rounded-2xl overflow-hidden mb-3 border-2 border-primary">
+        <video id="fayda-video" autoplay playsinline muted class="w-full h-full object-cover"></video>
+        <canvas id="fayda-canvas" class="hidden"></canvas>
+        
+        <!-- Framing overlay box -->
+        <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+          <div class="w-11/12 h-36 border-2 border-dashed border-primary rounded-xl relative animate-pulse flex items-center justify-center">
+            <span class="text-[11px] bg-black/70 text-white px-2.5 py-1 rounded-md font-mono">Align Fayda ID card or QR inside frame</span>
+          </div>
+        </div>
+
+        <div class="absolute bottom-3 inset-x-0 flex justify-center gap-3 z-10">
+          <button onclick="captureFaydaFrame()" class="px-4 py-2 bg-primary text-on-primary rounded-full text-xs font-bold shadow-lg flex items-center gap-1 active:scale-95 cursor-pointer">
+            <span class="material-symbols-outlined text-sm">camera</span>
+            Capture Card
+          </button>
+          <button onclick="stopFaydaCameraScanner()" class="px-3 py-2 bg-black/60 text-white rounded-full text-xs font-semibold backdrop-blur-sm cursor-pointer">
+            Cancel
+          </button>
+        </div>
+      </div>
+
+      <!-- Upload Photo Fallback / Card Preview Area -->
+      <div id="fayda-photo-area" onclick="document.getElementById('fayda-card-file-input').click()" class="relative border-2 border-dashed border-outline-variant/60 hover:border-primary/60 rounded-2xl p-6 text-center cursor-pointer transition-all bg-surface-container-low/50">
+        <input type="file" id="fayda-card-file-input" accept="image/*" class="hidden" onchange="onFaydaImageSelected(event)" />
+        
+        <!-- Preview image -->
+        <div id="fayda-image-preview-wrapper" class="hidden">
+          <img id="fayda-image-preview" src="" alt="Fayda ID Preview" class="w-full h-44 object-cover rounded-xl shadow-sm mb-2" />
+          <p class="text-xs text-primary font-bold">Tap to change image</p>
+        </div>
+
+        <!-- Prompt -->
+        <div id="fayda-upload-prompt">
+          <div class="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center text-primary mx-auto mb-2">
+            <span class="material-symbols-outlined text-2xl">badge</span>
+          </div>
+          <p class="text-sm font-bold text-on-surface">Upload or Take Photo of Fayda ID</p>
+          <p class="text-xs text-on-surface-variant mt-1">Supports Fayda Digital ID, Physical Card, or QR screenshot</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 12-Digit FIN Input & Details Card -->
+    <div class="bg-surface-container-lowest rounded-3xl p-5 border border-surface-variant shadow-sm mb-5">
+      <div class="mb-4">
+        <label class="text-label-md font-bold text-on-surface block mb-1">
+          Fayda Identification Number (FIN) <span class="text-error">*</span>
+        </label>
+        <div class="relative">
+          <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline">credit_card</span>
+          <input id="fayda-fin-input" type="tel" maxlength="14" placeholder="4582 9183 0192" oninput="formatFaydaFinInput(this)" class="w-full bg-surface-container-low border border-surface-variant rounded-xl py-3 pl-10 pr-4 text-headline-sm font-mono tracking-widest text-on-background focus:outline-none focus:ring-2 focus:ring-primary transition-all font-bold" />
+        </div>
+        <p class="text-[11px] text-outline mt-1.5">12-digit Ethiopian National Digital ID number.</p>
+      </div>
+
+      <div class="mb-4">
+        <label class="text-label-md font-bold text-on-surface block mb-1">Full Name (As on Fayda ID)</label>
+        <input id="fayda-name-input" type="text" placeholder="e.g. Abebe Bikila" class="w-full bg-surface-container-low border border-surface-variant rounded-xl py-3 px-4 text-body-md text-on-background focus:outline-none focus:ring-2 focus:ring-primary transition-all" />
+      </div>
+
+      <button id="fayda-submit-btn" onclick="handleFaydaAutoVerifySubmit()" class="w-full bg-primary text-on-primary py-4 rounded-2xl text-label-md font-bold shadow-sm active:scale-[0.98] transition-all flex items-center justify-center gap-2 cursor-pointer">
+        <span class="material-symbols-outlined" style="font-size:20px;">verified</span>
+        <span>Auto-Verify & Save Fayda ID</span>
+      </button>
+    </div>
+
+    <!-- Security & Trust Footer -->
+    <div class="p-4 rounded-2xl bg-surface-container/50 border border-surface-variant/40 text-center">
+      <p class="text-xs text-on-surface-variant flex items-center justify-center gap-1.5">
+        <span class="material-symbols-outlined text-sm text-emerald-600">lock</span>
+        <span>Verified directly against National ID checksum algorithms & encryption.</span>
+      </p>
+    </div>
+  </main>
 </div>
 
 <script>
@@ -2803,24 +2938,247 @@
     if (s2) s2.classList.add('hidden');
   }
 
-  async function handleGoogleSignIn() {
-    const auth = await waitForFirebaseAuth();
-    if (!auth) {
-      if (tg && tg.showAlert) tg.showAlert('Firebase Auth is still connecting. Please try again in a moment or continue with Telegram.');
-      else alert('Firebase Auth is still connecting. Please try again in a moment or continue with Telegram.');
+  // ═══════════════════════════════════════════════════════════
+  //  FAYDA NATIONAL DIGITAL ID SCANNER & AUTOMATIC VERIFICATION
+  // ═══════════════════════════════════════════════════════════
+  let faydaVideoStream = null;
+  let faydaCapturedImageData = null;
+
+  async function openFaydaVerificationScreen() {
+    stopFaydaCameraScanner();
+    const nameInput = document.getElementById('fayda-name-input');
+    const finInput = document.getElementById('fayda-fin-input');
+    const bannerEl = document.getElementById('fayda-verified-banner');
+    const submitBtn = document.getElementById('fayda-submit-btn');
+
+    try {
+      const res = await fetch(`${API_BASE}/users/session/me`, { headers: authHeaders() });
+      const data = await res.json();
+      if (data.success && data.session) {
+        const u = data.session.user || {};
+        if (nameInput && !nameInput.value) {
+          nameInput.value = data.session.name || u.full_name || `${u.first_name || ''} ${u.last_name || ''}`.trim() || '';
+        }
+        if (finInput && u.fayda_id_formatted) {
+          finInput.value = u.fayda_id_formatted;
+        } else if (finInput && u.fayda_id_number) {
+          finInput.value = formatFaydaFinString(u.fayda_id_number);
+        }
+
+        if (u.fayda_verified) {
+          if (bannerEl) bannerEl.classList.remove('hidden');
+          const desc = document.getElementById('fayda-verified-banner-desc');
+          if (desc) desc.textContent = `Verified FIN: ${u.fayda_id_formatted || u.fayda_id_number} (${u.fayda_verification_method || 'Automatic'})`;
+          if (submitBtn) {
+            submitBtn.innerHTML = '<span class="material-symbols-outlined text-sm">verified</span> Re-Verify Fayda ID';
+          }
+        } else {
+          if (bannerEl) bannerEl.classList.add('hidden');
+        }
+      }
+    } catch(e) {
+      console.warn('Could not prefill Fayda profile', e);
+    }
+  }
+
+  function formatFaydaFinString(str) {
+    if (!str) return '';
+    const digits = String(str).replace(/[^\d]/g, '').slice(0, 12);
+    const parts = [];
+    for (let i = 0; i < digits.length; i += 4) {
+      parts.push(digits.slice(i, i + 4));
+    }
+    return parts.join(' ');
+  }
+
+  function formatFaydaFinInput(el) {
+    if (!el) return;
+    const formatted = formatFaydaFinString(el.value);
+    el.value = formatted;
+  }
+
+  async function toggleFaydaCameraScanner() {
+    const container = document.getElementById('fayda-video-container');
+    const photoArea = document.getElementById('fayda-photo-area');
+    const btnText = document.getElementById('fayda-camera-btn-text');
+
+    if (faydaVideoStream) {
+      stopFaydaCameraScanner();
       return;
     }
-    const res = await auth.signInWithGoogle();
-    if (res.success) {
-      firebaseUser = res.user;
-      firebaseToken = res.token;
-      closeAuthModal();
-      await syncUserWithBackend(res.user);
-      if (tg && tg.showAlert) tg.showAlert('Signed in as ' + (res.user.email || res.user.displayName));
-      else alert('Signed in as ' + (res.user.email || res.user.displayName));
+
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw new Error('Camera access not supported on this browser. Please upload a photo instead.');
+      }
+      faydaVideoStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' } },
+        audio: false
+      });
+      const videoEl = document.getElementById('fayda-video');
+      if (videoEl) {
+        videoEl.srcObject = faydaVideoStream;
+        await videoEl.play();
+      }
+      if (container) container.classList.remove('hidden');
+      if (photoArea) photoArea.classList.add('hidden');
+      if (btnText) btnText.textContent = 'Close Camera';
+    } catch (err) {
+      console.warn('Camera open error:', err);
+      const msg = err.message || 'Could not open camera. Please use Photo Upload.';
+      if (tg && tg.showAlert) tg.showAlert(msg);
+      else alert(msg);
+      stopFaydaCameraScanner();
+    }
+  }
+
+  function stopFaydaCameraScanner() {
+    if (faydaVideoStream) {
+      faydaVideoStream.getTracks().forEach(t => t.stop());
+      faydaVideoStream = null;
+    }
+    const container = document.getElementById('fayda-video-container');
+    const photoArea = document.getElementById('fayda-photo-area');
+    const btnText = document.getElementById('fayda-camera-btn-text');
+    if (container) container.classList.add('hidden');
+    if (photoArea) photoArea.classList.remove('hidden');
+    if (btnText) btnText.textContent = 'Open Camera';
+  }
+
+  function captureFaydaFrame() {
+    const videoEl = document.getElementById('fayda-video');
+    const canvasEl = document.getElementById('fayda-canvas');
+    if (!videoEl || !canvasEl) return;
+
+    canvasEl.width = videoEl.videoWidth || 640;
+    canvasEl.height = videoEl.videoHeight || 480;
+    const ctx = canvasEl.getContext('2d');
+    ctx.drawImage(videoEl, 0, 0, canvasEl.width, canvasEl.height);
+
+    const dataUrl = canvasEl.toDataURL('image/jpeg', 0.85);
+    faydaCapturedImageData = dataUrl;
+
+    const previewImg = document.getElementById('fayda-image-preview');
+    const previewWrapper = document.getElementById('fayda-image-preview-wrapper');
+    const uploadPrompt = document.getElementById('fayda-upload-prompt');
+
+    if (previewImg) previewImg.src = dataUrl;
+    if (previewWrapper) previewWrapper.classList.remove('hidden');
+    if (uploadPrompt) uploadPrompt.classList.add('hidden');
+
+    stopFaydaCameraScanner();
+    if (tg && tg.showAlert) tg.showAlert('Fayda ID card captured!');
+  }
+
+  function onFaydaImageSelected(e) {
+    const file = e?.target?.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      faydaCapturedImageData = ev.target.result;
+      const previewImg = document.getElementById('fayda-image-preview');
+      const previewWrapper = document.getElementById('fayda-image-preview-wrapper');
+      const uploadPrompt = document.getElementById('fayda-upload-prompt');
+
+      if (previewImg) previewImg.src = faydaCapturedImageData;
+      if (previewWrapper) previewWrapper.classList.remove('hidden');
+      if (uploadPrompt) uploadPrompt.classList.add('hidden');
+    };
+    reader.readAsDataURL(file);
+  }
+
+  async function handleFaydaAutoVerifySubmit() {
+    const finInput = document.getElementById('fayda-fin-input');
+    const nameInput = document.getElementById('fayda-name-input');
+    const rawFin = finInput?.value?.trim() || '';
+    const cleanedFin = rawFin.replace(/[^\d]/g, '');
+    const fullName = nameInput?.value?.trim() || '';
+
+    if (!cleanedFin || (cleanedFin.length !== 12 && cleanedFin.length !== 16)) {
+      const msg = 'Please enter a valid 12-digit Ethiopian Fayda Identification Number (FIN).';
+      if (tg && tg.showAlert) tg.showAlert(msg);
+      else alert(msg);
+      finInput?.focus();
+      return;
+    }
+
+    const submitBtn = document.getElementById('fayda-submit-btn');
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<span class="material-symbols-outlined animate-spin text-lg">sync</span> Verifying Validity with Server...';
+    }
+
+    try {
+      const payload = {
+        fayda_id_number: cleanedFin,
+        fayda_image: faydaCapturedImageData || 'https://minadayo.com/assets/fayda_card_scan.jpg',
+        full_name: fullName
+      };
+
+      const res = await fetch(`${API_BASE}/users/${userId}/fayda/verify_and_save`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...authHeaders() },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+
+      if (res.ok && data.success) {
+        localStorage.setItem('md_fayda_verified', 'true');
+        const bannerEl = document.getElementById('fayda-verified-banner');
+        if (bannerEl) bannerEl.classList.remove('hidden');
+        const desc = document.getElementById('fayda-verified-banner-desc');
+        if (desc) desc.textContent = `Verified FIN: ${data.fayda_id_formatted || cleanedFin} (Automatic Check Passed)`;
+
+        updateFaydaProfileUI({
+          fayda_verified: true,
+          fayda_id_formatted: data.fayda_id_formatted || cleanedFin
+        });
+
+        if (window.LiveMemoryManager) {
+          LiveMemoryManager.recordAction('fayda_verified', `Fayda ID verified: ${data.fayda_id_formatted || cleanedFin}`);
+        }
+
+        const successMsg = `🎉 FAYDA ID Verified Successfully!\n\nFIN: ${data.fayda_id_formatted || cleanedFin}\nValidity check passed. Your account is now marked as FAYDA Verified.`;
+        if (tg && tg.showAlert) tg.showAlert(successMsg);
+        else alert(successMsg);
+
+        setTimeout(() => goTo('profile'), 1200);
+      } else {
+        const errMsg = data.detail || data.error || 'Fayda ID verification failed. Please ensure the 12-digit FIN is correct.';
+        if (tg && tg.showAlert) tg.showAlert(`❌ Verification Error:\n${errMsg}`);
+        else alert(`Verification Error: ${errMsg}`);
+      }
+    } catch (e) {
+      console.error('Fayda verification exception:', e);
+      const msg = 'Network error during verification. Please check your connection and try again.';
+      if (tg && tg.showAlert) tg.showAlert(msg);
+      else alert(msg);
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<span class="material-symbols-outlined" style="font-size:20px;">verified</span> Auto-Verify & Save Fayda ID';
+      }
+    }
+  }
+
+  function updateFaydaProfileUI(user) {
+    const badgeEl = document.getElementById('fayda-profile-badge');
+    const detailEl = document.getElementById('fayda-profile-detail');
+    const iconEl = document.getElementById('fayda-profile-icon');
+
+    if (!badgeEl || !detailEl) return;
+
+    if (user && user.fayda_verified) {
+      badgeEl.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20';
+      badgeEl.textContent = 'Verified';
+      detailEl.textContent = `FIN: ${user.fayda_id_formatted || user.fayda_id_number || '•••• •••• ••••'}`;
+      if (iconEl) iconEl.textContent = 'verified';
     } else {
-      if (tg && tg.showAlert) tg.showAlert('Google Sign-In notice: ' + (res.error || 'Please use Telegram or Phone verification'));
-      else alert('Google Sign-In notice: ' + (res.error || 'Please use Telegram or Phone verification'));
+      badgeEl.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-600 border border-amber-500/20';
+      badgeEl.textContent = 'Not Verified';
+      detailEl.textContent = 'Scan or upload your Ethiopian Fayda ID';
+      if (iconEl) iconEl.textContent = 'badge';
     }
   }
 
@@ -2914,6 +3272,10 @@
         userRole = s.role || 'user';
         applyRoleUI(s.role);
         updateProfileAuthBadge(s);
+
+        if (s.user) {
+          updateFaydaProfileUI(s.user);
+        }
 
         if (s.name) {
           const profileNameEl = document.getElementById('profile-name');
@@ -3039,10 +3401,9 @@
     'admin-create-trip':       'screen-admin-create-trip',
     'admin-verify-receipts':   'screen-admin-verify-receipts',
     'admin-requests':          'screen-admin-requests',
-    'admin-trips':             'screen-admin-trips',
-    'admin-reports':           'screen-admin-reports',
-    'admin-user-activity':     'screen-admin-user-activity',
+    'admin-user-activity': 'screen-admin-user-activity',
     'admin-user-search':       'screen-admin-user-search',
+    'fayda-verify':            'screen-fayda-verify',
   };
 
   let currentScreen = 'splash';
@@ -3121,6 +3482,7 @@
             'payment-methods': 'profile',
             'ride-history': 'profile',
             'help-support': 'profile',
+            'fayda-verify': 'profile',
             'admin-create-trip': 'admin',
             'admin-verify-receipts': 'admin',
             'admin-requests': 'admin',

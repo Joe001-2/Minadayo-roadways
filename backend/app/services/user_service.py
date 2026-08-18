@@ -38,7 +38,11 @@ class UserService:
             "role": user_data.get("role", existing_user.get("role", "user") if existing_user else "user"),
             "profile_picture_url": user_data.get("profile_picture_url", existing_user.get("profile_picture_url", "") if existing_user else ""),
             "fayda_id_url": user_data.get("fayda_id_url", existing_user.get("fayda_id_url", "") if existing_user else ""),
+            "fayda_id_number": user_data.get("fayda_id_number", existing_user.get("fayda_id_number", "") if existing_user else ""),
+            "fayda_id_formatted": user_data.get("fayda_id_formatted", existing_user.get("fayda_id_formatted", "") if existing_user else ""),
             "fayda_verified": user_data.get("fayda_verified", existing_user.get("fayda_verified", False) if existing_user else False),
+            "fayda_verified_at": user_data.get("fayda_verified_at", existing_user.get("fayda_verified_at", "") if existing_user else ""),
+            "fayda_verification_method": user_data.get("fayda_verification_method", existing_user.get("fayda_verification_method", "") if existing_user else ""),
             "is_banned": user_data.get("is_banned", existing_user.get("is_banned", False) if existing_user else False),
             "full_name": user_data.get("full_name", existing_user.get("full_name", "") if existing_user else ""),
         }
@@ -69,7 +73,11 @@ class UserService:
             "role": user.get("role", "user"),
             "profile_picture_url": user.get("profile_picture_url", ""),
             "fayda_id_url": user.get("fayda_id_url", ""),
+            "fayda_id_number": user.get("fayda_id_number", ""),
+            "fayda_id_formatted": user.get("fayda_id_formatted", ""),
             "fayda_verified": user.get("fayda_verified", False),
+            "fayda_verified_at": user.get("fayda_verified_at", ""),
+            "fayda_verification_method": user.get("fayda_verification_method", ""),
             "is_banned": user.get("is_banned", False),
         }
 

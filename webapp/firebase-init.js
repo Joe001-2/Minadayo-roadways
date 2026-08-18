@@ -1,6 +1,6 @@
-// ═══════════════════════════════════════════════════════════
-//  FIREBASE SDK & AUTHENTICATION FOR MINADAYO ROADWAYS WEBAPP
-// ═══════════════════════════════════════════════════════════
+// Enable Firebase App Check Debug Token (must be set before calling initializeAppCheck / activate)
+self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+
 (function() {
   const firebaseConfig = {
     apiKey: "AIzaSyCc9rLe4QLNZK6EdxPC3iHxtqs2gGQzKrQ",
@@ -17,6 +17,7 @@
   let auth = null;
   let db = null;
   let analytics = null;
+  let appCheck = null;
 
   try {
     if (typeof firebase !== 'undefined') {
@@ -34,6 +35,20 @@
       if (typeof firebase.analytics === 'function') {
         try { analytics = firebase.analytics(); } catch (e) {}
       }
+      if (typeof firebase.appCheck === 'function') {
+        try {
+          appCheck = firebase.appCheck();
+          const siteKey = window.RECAPTCHA_V3_SITE_KEY || '6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI';
+          if (typeof firebase.appCheck.ReCaptchaV3Provider === 'function') {
+            appCheck.activate(new firebase.appCheck.ReCaptchaV3Provider(siteKey), true);
+          } else {
+            appCheck.activate(siteKey, true);
+          }
+          console.log('[Firebase AppCheck] Initialized in debug mode');
+        } catch (e) {
+          console.warn('[Firebase AppCheck] Init warning:', e);
+        }
+      }
     }
   } catch (e) {
     console.warn("Firebase webapp core init warning:", e);
@@ -41,6 +56,7 @@
 
   const FirebaseAuth = {
     auth: auth,
+    appCheck: appCheck,
     currentUser: null,
     idToken: null,
 

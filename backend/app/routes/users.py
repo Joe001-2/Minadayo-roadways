@@ -1,6 +1,7 @@
 from fastapi import APIRouter, HTTPException, status, Depends, Body, Query
 from app.services.user_service import UserService
-from app.models import User, UserResponse
+from app.services.fayda_service import FaydaVerificationService
+from app.models import User, UserResponse, FaydaVerificationRequest
 from app.auth import require_admin, require_superadmin, get_current_user_role, get_authenticated_session, _is_superadmin_identity
 from app.firebase_db import get_user as _get_user_db, get_db
 from app.services.live_service import live_manager
@@ -155,26 +156,75 @@ async def update_phone(
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
 
 
+@router.post("/{telegram_id}/fayda/verify_and_save")
+async def verify_and_save_fayda(
+    telegram_id: str,
+    req: FaydaVerificationRequest,
+    session: dict = Depends(get_authenticated_session)
+):
+    """
+    Automatically validate and save a user's Ethiopian Fayda National Digital ID (FIN).
+    Checks FIN format, checksum, uniqueness, and marks user as FAYDA Verified immediately upon passing.
+    """
+    try:
+        image_data = req.fayda_image or req.fayda_id_url or ""
+        res = FaydaVerificationService.verify_and_save_fayda(
+            telegram_id=telegram_id,
+            fayda_number=req.fayda_id_number,
+            fayda_image=image_data,
+            full_name=req.full_name,
+            qr_data=req.qr_data
+        )
+        if not res.get("success"):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=res.get("error", "Fayda ID verification failed.")
+            )
+        return res
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
+
 @router.post("/{telegram_id}/fayda_id")
 async def submit_fayda_id(
     telegram_id: str,
-    fayda_id_url: str = Body(..., embed=True),
+    payload: dict = Body(...),
     session: dict = Depends(get_authenticated_session)
 ):
-    """Upload FAYDA ID image URL. Required for first-time users."""
-    if not session.get("verified", False) and not session.get("role") in ["admin", "superadmin"]:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication required. Please sign in with Google or your phone to submit your FAYDA ID."
-        )
+    """
+    Upload and verify FAYDA ID.
+    If fayda_id_number is provided, executes automatic validity verification.
+    """
     try:
+        fayda_id_url = payload.get("fayda_id_url") or payload.get("fayda_image") or ""
+        fayda_number = payload.get("fayda_id_number") or payload.get("fayda_number") or ""
+        full_name = payload.get("full_name") or ""
+        qr_data = payload.get("qr_data") or ""
+
+        if fayda_number:
+            res = FaydaVerificationService.verify_and_save_fayda(
+                telegram_id=telegram_id,
+                fayda_number=fayda_number,
+                fayda_image=fayda_id_url,
+                full_name=full_name,
+                qr_data=qr_data
+            )
+            if not res.get("success"):
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=res.get("error", "Fayda ID verification failed.")
+                )
+            return res
+
         success = UserService.submit_fayda_id(telegram_id, fayda_id_url)
         if not success:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
         UserService.log_activity(telegram_id, "fayda_id_submitted", "FAYDA ID uploaded for verification")
         return {
             "success": True,
-            "message": "FAYDA ID submitted for verification. Your name will be taken from your FAYDA ID."
+            "message": "FAYDA ID submitted for verification."
         }
     except HTTPException:
         raise
@@ -184,7 +234,7 @@ async def submit_fayda_id(
 
 @router.post("/{telegram_id}/fayda_id/verify")
 async def verify_fayda_id(telegram_id: str, admin_id: str = Depends(require_admin)):
-    """Admin verifies a user's FAYDA ID"""
+    """Admin verifies a user's FAYDA ID manually if needed"""
     try:
         success = UserService.verify_fayda(telegram_id)
         if not success:

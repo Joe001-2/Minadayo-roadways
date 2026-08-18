@@ -140,7 +140,7 @@ async def export_activity_report(admin_id: str = Depends(require_admin)):
 
         user_headers = [
             "Telegram ID", "First Name", "Last Name", "Username", "Phone",
-            "Role", "Rides Completed", "Rating", "FAYDA Verified", "Banned",
+            "Role", "FAYDA ID Number", "FAYDA Verified", "Rides Completed", "Rating", "Banned",
             "Member Since"
         ]
         for col, header in enumerate(user_headers, 1):
@@ -159,9 +159,10 @@ async def export_activity_report(admin_id: str = Depends(require_admin)):
                 user.get("username", ""),
                 user.get("phone_number", ""),
                 user.get("role", "user"),
+                user.get("fayda_id_formatted") or user.get("fayda_id_number", ""),
+                str(user.get("fayda_verified", False)),
                 user.get("rides_completed", 0),
                 user.get("rating", 0),
-                str(user.get("fayda_verified", False)),
                 str(user.get("is_banned", False)),
                 user.get("created_at", ""),
             ]

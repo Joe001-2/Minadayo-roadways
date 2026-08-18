@@ -13,7 +13,11 @@ class User(BaseModel):
     role: str = "user"  # "user", "admin_pending", "admin", "superadmin", "driver"
     profile_picture_url: Optional[str] = ""
     fayda_id_url: Optional[str] = ""
+    fayda_id_number: Optional[str] = ""
+    fayda_id_formatted: Optional[str] = ""
     fayda_verified: bool = False
+    fayda_verified_at: Optional[str] = ""
+    fayda_verification_method: Optional[str] = ""
     is_banned: bool = False
 
 class UserResponse(BaseModel):
@@ -27,9 +31,20 @@ class UserResponse(BaseModel):
     rating: float = 0.0
     role: str = "user"
     profile_picture_url: Optional[str] = ""
+    fayda_id_number: Optional[str] = ""
+    fayda_id_formatted: Optional[str] = ""
     fayda_verified: bool = False
+    fayda_verified_at: Optional[str] = ""
+    fayda_verification_method: Optional[str] = ""
     is_banned: bool = False
     member_since: Optional[str] = ""
+
+class FaydaVerificationRequest(BaseModel):
+    fayda_id_number: str
+    fayda_id_url: Optional[str] = ""
+    fayda_image: Optional[str] = ""
+    full_name: Optional[str] = ""
+    qr_data: Optional[str] = ""
 
 class ProfileUpdate(BaseModel):
     first_name: Optional[str] = None
@@ -38,6 +53,7 @@ class ProfileUpdate(BaseModel):
     profile_picture_url: Optional[str] = None
     home_location: Optional[str] = None
     work_location: Optional[str] = None
+    fayda_id_number: Optional[str] = None
     phone_number: Optional[str] = None
 
 class Trip(BaseModel):
