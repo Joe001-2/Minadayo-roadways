@@ -1296,12 +1296,12 @@
       <!-- Account & Auth Status Card -->
       <div class="profile-card bg-surface-container-lowest rounded-xl shadow-sm shadow-primary/10 p-4 flex items-center justify-between border border-outline-variant/30">
         <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary">
+          <div class="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary">
             <span class="material-symbols-outlined" id="profile-auth-icon">verified_user</span>
           </div>
           <div>
             <div class="flex items-center gap-1.5">
-              <span class="text-label-md font-bold text-on-surface" id="profile-auth-provider">Identity Verified</span>
+              <span class="text-headline-sm font-bold text-on-surface" id="profile-auth-provider">Identity Verified</span>
               <span class="inline-block w-2 h-2 rounded-full bg-emerald-500" id="profile-auth-dot"></span>
             </div>
             <p class="text-body-sm text-on-surface-variant text-xs" id="profile-auth-detail">Checking session...</p>
@@ -1313,21 +1313,25 @@
       </div>
 
       <!-- Theme Switcher -->
-      <div onclick="toggleTheme()" class="profile-card bg-surface-container-lowest rounded-xl shadow-sm shadow-primary/10 p-4 flex items-center gap-4 group cursor-pointer border border-outline-variant/20">
-        <div class="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-on-primary transition-colors">
-          <span class="material-symbols-outlined theme-icon-sun">light_mode</span>
-          <span class="material-symbols-outlined theme-icon-moon hidden">dark_mode</span>
-        </div>
-        <div class="flex-1">
-          <h3 class="text-headline-sm text-on-surface">Appearance & Theme</h3>
-          <p class="text-body-sm text-on-surface-variant">Toggle between Light and Dark Mode</p>
+      <div onclick="toggleTheme()" class="profile-card bg-surface-container-lowest rounded-xl shadow-sm shadow-primary/10 p-4 flex items-center justify-between group cursor-pointer border border-outline-variant/20">
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-on-primary transition-colors">
+            <span class="material-symbols-outlined theme-icon-sun">light_mode</span>
+            <span class="material-symbols-outlined theme-icon-moon hidden">dark_mode</span>
+          </div>
+          <div>
+            <h3 class="text-headline-sm text-on-surface">Appearance & Theme</h3>
+            <p class="text-body-sm text-on-surface-variant">Toggle between Light and Dark Mode</p>
+          </div>
         </div>
         <span class="px-3 py-1.5 rounded-lg bg-surface-container text-label-md font-semibold text-primary flex items-center gap-1">
           <span class="material-symbols-outlined" style="font-size:16px;">contrast</span>
           Switch
         </span>
+      </div>
+
       <!-- FAYDA National Digital ID Verification Card -->
-      <div onclick="goTo('fayda-verify'); openFaydaVerificationScreen();" class="profile-card bg-surface-container-lowest rounded-xl shadow-sm shadow-primary/10 p-4 flex items-center justify-between border border-primary/20 group cursor-pointer hover:border-primary transition-all">
+      <div onclick="goTo('fayda-verify'); openFaydaVerificationScreen();" class="profile-card bg-surface-container-lowest rounded-xl shadow-sm shadow-primary/10 p-4 flex items-center justify-between border border-emerald-500/30 group cursor-pointer hover:border-emerald-500 transition-all">
         <div class="flex items-center gap-3">
           <div class="w-12 h-12 rounded-full bg-emerald-500/10 flex items-center justify-center text-emerald-600 group-hover:bg-emerald-500 group-hover:text-white transition-colors">
             <span class="material-symbols-outlined" id="fayda-profile-icon">badge</span>
@@ -1340,7 +1344,7 @@
             <p class="text-body-sm text-on-surface-variant" id="fayda-profile-detail">Scan or upload your Ethiopian Fayda ID</p>
           </div>
         </div>
-        <span class="material-symbols-outlined text-secondary opacity-0 group-hover:opacity-100 transition-all duration-300 -translate-x-2 group-hover:translate-x-0">chevron_right</span>
+        <span class="material-symbols-outlined text-emerald-600 opacity-60 group-hover:opacity-100 transition-all duration-300 -translate-x-1 group-hover:translate-x-0">chevron_right</span>
       </div>
 
       <!-- Personal Info -->
