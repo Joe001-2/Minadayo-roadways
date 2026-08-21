@@ -38,7 +38,8 @@ if not allowed_origins:
         "http://localhost:3000",
         "http://localhost:5173",
         "https://minadayo-roadways.web.app",
-        "https://minadayo-roadways.firebaseapp.com"
+        "https://minadayo-roadways.firebaseapp.com",
+        "https://appassets.androidplatform.net",
     ]
 
 app.add_middleware(

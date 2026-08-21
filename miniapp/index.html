@@ -2960,8 +2960,11 @@
 
 <script>
   // ── API Configuration ──────────────────────────────────────
-  const API_BASE = window.location.origin.includes('localhost') || window.location.origin.includes('127.0.0.1')
-    ? 'http://localhost:8000/api/v1' 
+  // Android WebView (appassets origin): hit the host machine via emulator loopback.
+  const API_BASE = window.location.origin.includes('appassets.androidplatform.net')
+    ? 'http://10.0.2.2:8000/api/v1'
+    : window.location.origin.includes('localhost') || window.location.origin.includes('127.0.0.1')
+    ? 'http://localhost:8000/api/v1'
     : '/api/v1';
 
   // ═══════════════════════════════════════════════════════════

@@ -36,7 +36,7 @@ class Settings(BaseSettings):
     
     ALLOWED_ORIGINS: str = os.getenv(
         "ALLOWED_ORIGINS",
-        "http://localhost:8000,http://localhost:3000,http://localhost:5173,https://minadayo-roadways.web.app,https://minadayo-roadways.firebaseapp.com"
+        "http://localhost:8000,http://localhost:3000,http://localhost:5173,https://minadayo-roadways.web.app,https://minadayo-roadways.firebaseapp.com,https://appassets.androidplatform.net"
     )
     TELEGRAM_WEBHOOK_SECRET: str = os.getenv("TELEGRAM_WEBHOOK_SECRET", "")
     
