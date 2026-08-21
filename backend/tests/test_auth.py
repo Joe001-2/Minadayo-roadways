@@ -12,9 +12,18 @@ from app.auth import verify_telegram_init_data, verify_firebase_id_token
 from app.services.user_service import UserService
 from app.services.booking_service import BookingService
 from app.config import settings
+from app.firebase_db import get_linked_uid_for_telegram
 
 client = TestClient(app)
 BOT_TOKEN = settings.TELEGRAM_BOT_TOKEN or "8438043227:AAHJ9D4jC7iotNf3Dpzv85LodFYdYQlC2D0"
+
+
+def _reset_rate_limiter():
+    try:
+        from app.limiter import limiter
+        limiter.reset()
+    except Exception:
+        pass
 
 
 def generate_tg_init_data(user_dict, auth_date=None, bot_token=BOT_TOKEN):
@@ -362,8 +371,8 @@ def test_account_linking_merges_records():
         "booked_at": "2026-08-15T09:00:00"
     })
 
-    # Perform account linking
-    res = UserService.link_telegram_account(fb_uid, tg_id)
+    # Perform account linking (verified Telegram identity required)
+    res = UserService.link_telegram_account(fb_uid, tg_id, verified_tg_id=tg_id)
     assert res["success"] is True
 
     # Check merged profile on canonical Firebase UID
@@ -376,3 +385,147 @@ def test_account_linking_merges_records():
     # Check that ride history is accessible under canonical Firebase UID
     rides_res = UserService.get_user_rides(fb_uid)
     assert any(r["ride_id"] == "tg_standalone_ride" for r in rides_res["rides"])
+
+    # Unverified linking attempts must be refused (hijack protection)
+    res_unverified = UserService.link_telegram_account("fb_attacker_xyz", "111222333")
+    assert res_unverified.get("success") is False
+    assert get_linked_uid_for_telegram("111222333") != "fb_attacker_xyz"
+
+
+# ── 13. Telegram Link Hijack Protection ───────────────────────────────────────
+
+def test_firebase_user_cannot_claim_foreign_telegram_id():
+    """A Firebase-session user must NOT be able to link someone else's Telegram ID."""
+    _reset_rate_limiter()
+    victim_tg = "777001122"
+    attacker_uid = "fb_hijacker_1"
+
+    UserService.create_or_update_user(victim_tg, {"first_name": "Victim", "fayda_verified": True})
+
+    with patch("app.auth.fb_auth.verify_id_token",
+               return_value={"uid": attacker_uid, "email": "attacker@example.com"}):
+        res = client.put(
+            "/api/v1/users/me/profile",
+            json={"telegram_id": victim_tg},
+            headers={"Authorization": "Bearer attacker_token"}
+        )
+        assert res.status_code == 403
+
+        # Same via auth/sync
+        res_sync = client.post(
+            "/api/v1/users/auth/sync",
+            json={"first_name": "Attacker", "telegram_id": victim_tg},
+            headers={"Authorization": "Bearer attacker_token"}
+        )
+        assert res_sync.status_code == 403
+
+    # The victim's link must remain untouched
+    assert get_linked_uid_for_telegram(victim_tg) != attacker_uid
+    profile = UserService.get_user_profile(attacker_uid)
+    assert not profile or profile.get("telegram_id") != victim_tg
+
+
+def test_sync_rejects_unverified_telegram_claim():
+    """auth/sync with a body telegram_id but no verified initData => 403."""
+    _reset_rate_limiter()
+    foreign_tg = "555000999"
+    uid = "fb_sync_claimer"
+
+    with patch("app.auth.fb_auth.verify_id_token",
+               return_value={"uid": uid, "email": "claimer@example.com"}):
+        res = client.post(
+            "/api/v1/users/auth/sync",
+            json={"first_name": "Claimer", "telegram_id": foreign_tg},
+            headers={"Authorization": "Bearer claimer_token"}
+        )
+        assert res.status_code == 403
+        assert get_linked_uid_for_telegram(foreign_tg) != uid
+
+
+def test_telegram_session_links_own_verified_id():
+    """A signed Telegram session may link its OWN telegram ID (legit SSO flow)."""
+    own_tg = "700885544"
+    tg_user = {"id": int(own_tg), "first_name": "Owner"}
+    init_data = generate_tg_init_data(tg_user)
+
+    with patch("app.auth.fb_auth.verify_id_token",
+               return_value={"uid": "fb_owner_link", "email": "owner@example.com"}):
+        res = client.put(
+            "/api/v1/users/me/profile",
+            json={"telegram_id": own_tg},
+            headers={
+                "Authorization": "Bearer owner_token",
+                "X-Telegram-Init-Data": init_data,
+            }
+        )
+        assert res.status_code == 200
+        assert get_linked_uid_for_telegram(own_tg) == "fb_owner_link"
+
+
+def test_seat_map_strips_passenger_pii():
+    """/bookings/trip/{id} must never expose passenger names/IDs/payment data publicly."""
+    trip_id = "trip_pii_check"
+    from app.firebase_db import bookings_ref
+    bookings_ref().child("bk_pii_1").set({
+        "booking_id": "bk_pii_1",
+        "trip_id": trip_id,
+        "user_telegram_id": "314159265",
+        "passenger_name": "Secret Passenger",
+        "phone_number": "+251911999888",
+        "total_amount": 250.0,
+        "payment_status": "confirmed",
+        "seat_number": "03",
+        "booking_status": "confirmed",
+    })
+
+    res = client.get(f"/api/v1/bookings/trip/{trip_id}")
+    assert res.status_code == 200
+    for b in res.json()["bookings"]:
+        assert set(b.keys()) <= {"booking_id", "seat_number", "booking_status"}
+        assert "user_telegram_id" not in b
+        assert "passenger_name" not in b
+
+
+def test_sse_requires_authentication():
+    """The live events stream must reject unauthenticated connections."""
+    # No credentials at all => 401
+    with client.stream("GET", "/api/v1/live/events") as res:
+        assert res.status_code == 401
+
+    # Garbage token => 401
+    with client.stream("GET", "/api/v1/live/events?token=not_a_real_token") as res:
+        assert res.status_code == 401
+
+
+def test_sse_accepts_valid_token_and_masks_pii():
+    """Valid Firebase token connects; broadcast payloads mask user IDs."""
+    import asyncio
+    from unittest.mock import patch as _patch
+    from main import live_events_sse, _mask_pii_in_payload
+
+    async def _first_chunk():
+        resp = await live_events_sse(
+            authorization="Bearer sse_valid_token",
+            x_telegram_init_data=None,
+            token=None,
+            init_data=None,
+        )
+        assert resp.status_code == 200
+        agen = resp.body_iterator
+        try:
+            return await agen.__anext__()
+        finally:
+            await agen.aclose()
+
+    with _patch("main.verify_firebase_id_token", return_value={"uid": "sse_valid_user"}):
+        first = asyncio.run(_first_chunk())
+    assert '"connected"' in first
+
+    # PII masking helper behavior
+    masked = _mask_pii_in_payload({
+        "type": "seat_cancelled",
+        "payload": {"user_telegram_id": "314159265", "refund_amount": 25}
+    })
+    assert masked["payload"]["user_telegram_id"].startswith("***")
+    assert masked["payload"]["user_telegram_id"] != "314159265"
+    assert masked["payload"]["refund_amount"] == 25

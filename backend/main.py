@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Request, Header
+from fastapi import FastAPI, Request, Header, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -7,6 +7,7 @@ from slowapi.errors import RateLimitExceeded
 
 from app.config import settings
 from app.limiter import limiter
+from app.auth import verify_firebase_id_token, verify_telegram_init_data
 from app.routes import users, trips, bookings, tickets, payments
 from app.routes import admin as admin_routes
 from app.services.live_service import live_manager
@@ -94,9 +95,46 @@ async def root():
         return FileResponse(html_path)
     return {"error": "Frontend not found"}
 
+def _mask_pii_in_payload(data):
+    """Recursively mask direct user identifiers in live event payloads."""
+    if isinstance(data, dict):
+        masked = {}
+        for k, v in data.items():
+            if k in ("user_telegram_id", "user_id", "telegram_id") and v:
+                s = str(v)
+                masked[k] = f"***{s[-2:]}" if len(s) > 2 else "***"
+            else:
+                masked[k] = _mask_pii_in_payload(v)
+        return masked
+    if isinstance(data, list):
+        return [_mask_pii_in_payload(i) for i in data]
+    return data
+
+
 @app.get(f"{settings.API_PREFIX}/live/events")
-async def live_events_sse():
-    """SSE endpoint broadcasting live updates (seat reservations, profile changes, trip updates)"""
+async def live_events_sse(
+    authorization: Optional[str] = Header(None),
+    x_telegram_init_data: Optional[str] = Header(None, alias="X-Telegram-Init-Data"),
+    token: Optional[str] = Query(None, description="Firebase ID token (EventSource fallback)"),
+    init_data: Optional[str] = Query(None, description="Signed Telegram initData (EventSource fallback)"),
+):
+    """SSE endpoint broadcasting live updates (seat reservations, profile changes, trip updates).
+    Requires an authenticated session: Authorization header, X-Telegram-Init-Data header,
+    or ?token= / ?init_data= query params (browsers cannot send headers via EventSource)."""
+    authenticated = False
+    auth_str = authorization.strip() if authorization else ""
+    if auth_str.startswith("Bearer ") and verify_firebase_id_token(auth_str[7:].strip()):
+        authenticated = True
+    elif x_telegram_init_data and verify_telegram_init_data(x_telegram_init_data.strip()):
+        authenticated = True
+    elif token and verify_firebase_id_token(token.strip()):
+        authenticated = True
+    elif init_data and verify_telegram_init_data(init_data.strip()):
+        authenticated = True
+
+    if not authenticated:
+        return JSONResponse({"error": "Authentication required for live events."}, status_code=401)
+
     async def event_generator():
         q = live_manager.subscribe()
         try:
@@ -105,6 +143,7 @@ async def live_events_sse():
             while True:
                 try:
                     data = await asyncio.wait_for(q.get(), timeout=20.0)
+                    data = _mask_pii_in_payload(data)
                     yield f"data: {data}\n\n"
                 except asyncio.TimeoutError:
                     yield "data: {\"type\": \"ping\", \"payload\": {}}\n\n"
@@ -193,6 +232,12 @@ async def telebirr_callback(data: dict):
 async def startup_event():
     logger.info(f"Starting {settings.APP_NAME} v{settings.APP_VERSION}...")
     logger.info(f"Prefix: {settings.API_PREFIX}")
+    if not settings.DEBUG and not settings.TELEGRAM_WEBHOOK_SECRET:
+        logger.warning(
+            "SECURITY WARNING: DEBUG=False but TELEGRAM_WEBHOOK_SECRET is not set. "
+            "The Telegram webhook endpoint will accept UNAUTHENTICATED requests. "
+            "Set TELEGRAM_WEBHOOK_SECRET in .env and configure it via the Bot API setWebhook secret_token parameter."
+        )
     # Auto-expire past trips on startup
     try:
         from app.services.trip_service import expire_past_trips

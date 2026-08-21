@@ -183,16 +183,32 @@ class UserService:
         return True
 
     @staticmethod
-    def link_telegram_account(uid: str, telegram_id: str, telegram_data: dict | None = None) -> dict:
+    def link_telegram_account(
+        uid: str,
+        telegram_id: str,
+        telegram_data: dict | None = None,
+        verified_tg_id: str | None = None,
+    ) -> dict:
         """
         Link a Telegram account to a canonical Firebase UID.
         Merges existing standalone records without losing bookings or ride history.
+
+        SECURITY: verified_tg_id must equal telegram_id and must originate from a
+        cryptographically verified Telegram session (signed initData). This prevents
+        an attacker from claiming someone else's Telegram identity by simply
+        submitting their ID in a profile update.
         """
         if not uid or not telegram_id:
             return {"success": False, "error": "Both uid and telegram_id are required"}
 
         str_tg_id = str(telegram_id)
         str_uid = str(uid)
+
+        if not verified_tg_id or str(verified_tg_id) != str_tg_id:
+            return {
+                "success": False,
+                "error": "Telegram linking requires a verified Telegram session for that account.",
+            }
 
         # 1. Update reverse index
         set_telegram_link(str_tg_id, str_uid)

@@ -130,10 +130,20 @@ async def confirm_booking_payment(
 
 @router.get("/trip/{trip_id}")
 async def get_trip_bookings(trip_id: str):
-    """Public/passenger visibility for seat availability map on a specific trip."""
+    """Public/passenger visibility for seat availability map on a specific trip.
+    Returns ONLY non-identifying fields (no passenger names, IDs, or payment data)."""
     try:
         bookings = BookingService.get_trip_bookings(trip_id)
-        return {"success": True, "bookings": bookings}
+        safe_bookings = [
+            {
+                "booking_id": b.get("booking_id", ""),
+                "seat_number": b.get("seat_number", ""),
+                "booking_status": b.get("booking_status", ""),
+            }
+            for b in bookings
+            if isinstance(b, dict)
+        ]
+        return {"success": True, "bookings": safe_bookings}
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
 

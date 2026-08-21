@@ -4,11 +4,27 @@
  */
 
 (function() {
-  const SUPABASE_URL = "https://ifqoiobpoioiodhxuxei.supabase.co";
-  const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlmcW9pb2Jwb2lvaW9kaHh1eGVpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODcyOTg3NDgsImV4cCI6MjEwMjg3NDc0OH0.S3H2MGb_pwf4QIt6e3PrBQ0Q7T_Mish7eEvbzbB9N8M";
+  // Supabase config is injected at runtime (NOT hardcoded in source).
+  // Priority: window.__SUPABASE_CONFIG__ > localStorage > disabled with a clear error.
+  const injected = window.__SUPABASE_CONFIG__ || {};
+  const SUPABASE_URL = injected.url
+    || localStorage.getItem('md_supabase_url')
+    || "";
+  const SUPABASE_ANON_KEY = injected.anonKey
+    || localStorage.getItem('md_supabase_anon_key')
+    || "";
+
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+    console.error(
+      '[SupabaseSync] Supabase is not configured. Set md_supabase_url and ' +
+      'md_supabase_anon_key in localStorage, or define window.__SUPABASE_CONFIG__ ' +
+      '= { url: "...", anonKey: "..." } before this script runs. ' +
+      'Supabase features are DISABLED.'
+    );
+  }
 
   let client = null;
-  if (typeof supabase !== 'undefined' && typeof supabase.createClient === 'function') {
+  if (SUPABASE_URL && SUPABASE_ANON_KEY && typeof supabase !== 'undefined' && typeof supabase.createClient === 'function') {
     try {
       client = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
         auth: {
@@ -30,6 +46,10 @@
 
   // REST Headers helper for fallback fetch calls
   function getRestHeaders(extra = {}) {
+    if (!SUPABASE_ANON_KEY) {
+      console.warn('[SupabaseSync] REST call skipped: Supabase anon key not configured.');
+      return { ...extra, 'Content-Type': 'application/json' };
+    }
     return {
       'apikey': SUPABASE_ANON_KEY,
       'Authorization': `Bearer ${localStorage.getItem('md_supabase_token') || SUPABASE_ANON_KEY}`,

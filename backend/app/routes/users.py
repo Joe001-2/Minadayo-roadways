@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException, status, Depends, Body, Query, Request
+from fastapi import APIRouter, HTTPException, status, Depends, Body, Query, Request, Header
 from typing import Optional, Dict, Any, List
 from uuid import uuid4
 from datetime import datetime
@@ -14,12 +14,68 @@ from app.models import (
 )
 from app.auth import (
     require_admin, require_superadmin, get_current_user,
-    get_authenticated_session, require_user_access, _is_superadmin_identity
+    get_authenticated_session, require_user_access, _is_superadmin_identity,
+    verify_telegram_init_data
 )
-from app.firebase_db import get_user as _get_user_db, get_db, add_admin_audit_log
+from app.firebase_db import (
+    get_user as _get_user_db, get_db, add_admin_audit_log,
+    get_linked_uid_for_telegram
+)
 from app.limiter import limiter
 
 router = APIRouter(prefix="/users", tags=["Users"])
+
+
+def _resolve_verified_telegram_link(
+    session: dict,
+    requested_tg_id: Any,
+    init_data_header: Optional[str],
+) -> Optional[str]:
+    """
+    Determine which Telegram ID the caller is allowed to link to their account.
+
+    A Telegram ID may ONLY be linked when its ownership has been proven by a
+    cryptographically verified signature, i.e. either:
+      - the current session IS a verified Telegram session (signed initData), or
+      - the request carries a valid X-Telegram-Init-Data header for that ID, or
+      - the caller's account already owns that telegram_link entry (re-sync).
+
+    Returns the verified Telegram ID to link, or None if nothing to link.
+    Raises 403 if an unverified/foreign claim is attempted.
+    """
+    uid = str(session.get("user_id", ""))
+
+    # 1. Establish what Telegram identity (if any) is proven for this caller.
+    verified_tg: Optional[str] = None
+    if session.get("auth_type") == "telegram" and session.get("telegram_id"):
+        verified_tg = str(session["telegram_id"])
+    elif init_data_header:
+        parsed = verify_telegram_init_data(init_data_header)
+        if parsed:
+            verified_tg = str(parsed["telegram_id"])
+
+    target = str(requested_tg_id).strip() if requested_tg_id else None
+
+    # 2. Implicit self-link during auth/sync from a Telegram session.
+    if session.get("auth_type") == "telegram" and not target and verified_tg:
+        return verified_tg
+
+    if not target:
+        return None
+
+    # 3. Direct proof of ownership.
+    if verified_tg == target:
+        return target
+
+    # 4. Re-affirming a link this account already owns (idempotent re-sync).
+    existing_owner = get_linked_uid_for_telegram(target)
+    if existing_owner and existing_owner == uid:
+        return target
+
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="Telegram linking requires signing in from Telegram with that account.",
+    )
 
 
 @router.get("/session/me")
@@ -37,6 +93,7 @@ async def get_my_session(session: dict = Depends(get_authenticated_session)):
 async def sync_authenticated_user(
     request: Request,
     profile_data: dict = Body(...),
+    x_telegram_init_data: Optional[str] = Header(None, alias="X-Telegram-Init-Data"),
     session: dict = Depends(get_current_user)
 ):
     """Sync authenticated Firebase or Telegram user profile into the database with optional account linking."""
@@ -56,11 +113,22 @@ async def sync_authenticated_user(
     if profile_data.get("profile_picture_url"):
         updates["profile_picture_url"] = profile_data["profile_picture_url"]
 
-    # Check for account linking request if telegram_id is provided
-    provided_tg_id = profile_data.get("telegram_id") or session.get("telegram_id")
-    if provided_tg_id and session.get("auth_type") == "firebase":
-        UserService.link_telegram_account(uid, str(provided_tg_id), profile_data)
-        updates["telegram_id"] = str(provided_tg_id)
+    # Account linking: only when ownership of the Telegram ID is cryptographically proven.
+    tg_to_link = _resolve_verified_telegram_link(
+        session,
+        profile_data.get("telegram_id"),
+        x_telegram_init_data,
+    )
+    if tg_to_link:
+        link_result = UserService.link_telegram_account(
+            uid, tg_to_link, telegram_data=profile_data, verified_tg_id=tg_to_link
+        )
+        if not link_result.get("success"):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=link_result.get("error", "Telegram linking failed.")
+            )
+        updates["telegram_id"] = tg_to_link
 
     user_profile = UserService.create_or_update_user(uid, updates)
     UserService.log_activity(uid, "auth_sync", f"Synced profile via {session.get('auth_type')}")
@@ -86,6 +154,7 @@ async def get_my_profile(session: dict = Depends(get_current_user)):
 @router.put("/me/profile")
 async def update_my_profile(
     profile_data: ProfileUpdate,
+    x_telegram_init_data: Optional[str] = Header(None, alias="X-Telegram-Init-Data"),
     session: dict = Depends(get_current_user)
 ):
     """Update current user's profile."""
@@ -94,9 +163,17 @@ async def update_my_profile(
     if not updates:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="No fields to update")
 
-    # If telegram_id was supplied and user is on firebase auth, link it
-    if "telegram_id" in updates and updates["telegram_id"]:
-        UserService.link_telegram_account(uid, str(updates["telegram_id"]))
+    # Telegram linking: only when ownership of that Telegram ID is proven.
+    requested_tg = updates.pop("telegram_id", None)
+    tg_to_link = _resolve_verified_telegram_link(session, requested_tg, x_telegram_init_data)
+    if tg_to_link:
+        link_result = UserService.link_telegram_account(uid, tg_to_link, verified_tg_id=tg_to_link)
+        if not link_result.get("success"):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=link_result.get("error", "Telegram linking failed.")
+            )
+        updates["telegram_id"] = tg_to_link
 
     UserService.update_profile(uid, updates)
     UserService.log_activity(uid, "profile_update", str(updates))
