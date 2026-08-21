@@ -12,10 +12,12 @@ client = TestClient(app)
 BOT_TOKEN = "8438043227:AAHJ9D4jC7iotNf3Dpzv85LodFYdYQlC2D0"
 
 
-def generate_valid_telegram_init_data(user_dict, bot_token=BOT_TOKEN):
+import time
+
+def generate_valid_telegram_init_data(user_dict, bot_token=BOT_TOKEN, auth_date=None):
     user_str = json.dumps(user_dict, separators=(",", ":"))
     params = {
-        "auth_date": "1723872000",
+        "auth_date": str(auth_date if auth_date is not None else int(time.time())),
         "query_id": "AAHdF6IQAAAAAN0XohD123",
         "user": user_str
     }

@@ -1,28 +1,27 @@
 from fastapi import APIRouter, HTTPException, status, Depends
+from typing import Optional
+import asyncio
+
 from app.services.booking_service import BookingService
 from app.services.telebirr_payment import TelebirrPaymentService
 from app.services.user_service import UserService
 from app.services.live_service import live_manager
 from app.models import BookingCreate, TeleBirrPayRequest
-from app.auth import get_authenticated_session
+from app.auth import get_current_user, require_admin
 from app.config import settings
-import asyncio
 
 router = APIRouter(prefix="/bookings", tags=["Bookings"])
 
+
 @router.post("", status_code=status.HTTP_201_CREATED)
 async def create_booking(
-    user_telegram_id: str,
     booking_data: BookingCreate,
-    session: dict = Depends(get_authenticated_session)
+    user_telegram_id: Optional[str] = None,
+    session: dict = Depends(get_current_user)
 ):
-    if not session.get("verified", False) and not settings.DEBUG:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication required. Please sign in with Google or your phone to book a ride."
-        )
+    """Create a new trip seat booking. Authenticated user only."""
     try:
-        effective_user_id = session.get("user_id") if session.get("verified") else user_telegram_id
+        effective_user_id = session["user_id"]
         data = {
             "trip_id": booking_data.trip_id,
             "seats_booked": booking_data.seats_booked,
@@ -34,14 +33,15 @@ async def create_booking(
         result = BookingService.create_booking(effective_user_id, data)
         if not result["success"]:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=result.get("error", "Booking failed"))
-        UserService.log_activity(user_telegram_id, "booking_created", f"Booked trip {booking_data.trip_id}, {booking_data.seats_booked} seat(s)")
+        
+        UserService.log_activity(effective_user_id, "booking_created", f"Booked trip {booking_data.trip_id}, {booking_data.seats_booked} seat(s)")
         
         # Broadcast seat reservation update to all active clients
         asyncio.create_task(live_manager.broadcast("seat_reserved", {
             "trip_id": booking_data.trip_id,
             "seat_number": booking_data.seat_number or "",
             "seats_booked": booking_data.seats_booked,
-            "user_telegram_id": user_telegram_id
+            "user_telegram_id": effective_user_id
         }))
         
         # Check if car is fully booked
@@ -53,7 +53,7 @@ async def create_booking(
             destination = trip_info.get("destination", "")
 
             # Log driver & admin notifications
-            UserService.log_activity(user_telegram_id, "car_fully_booked", f"🚗 CAR FULLY BOOKED! Trip {booking_data.trip_id} ({origin} → {destination}) is full. Driver notified: {driver_name} ({driver_phone})")
+            UserService.log_activity(effective_user_id, "car_fully_booked", f"🚗 CAR FULLY BOOKED! Trip {booking_data.trip_id} ({origin} → {destination}) is full. Driver notified: {driver_name} ({driver_phone})")
             
             # Broadcast car_fully_booked event to active devices and admin dashboards
             asyncio.create_task(live_manager.broadcast("car_fully_booked", {
@@ -71,12 +71,23 @@ async def create_booking(
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
 
+
 @router.post("/{booking_id}/pay")
-async def initiate_payment(booking_id: str, pay_request: TeleBirrPayRequest):
+async def initiate_payment(
+    booking_id: str,
+    pay_request: TeleBirrPayRequest,
+    session: dict = Depends(get_current_user)
+):
     try:
         booking = BookingService.get_booking(booking_id)
         if not booking:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Booking not found")
+        
+        # IDOR protection
+        is_admin = session.get("role") in ["admin", "superadmin"]
+        if not is_admin and str(booking.get("user_telegram_id", "")) not in (session.get("user_id"), session.get("telegram_id"), session.get("uid")):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden: You do not own this booking.")
+
         if booking.get("payment_status") == "paid":
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Already paid")
         
@@ -91,9 +102,22 @@ async def initiate_payment(booking_id: str, pay_request: TeleBirrPayRequest):
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
 
+
 @router.post("/{booking_id}/confirm")
-async def confirm_booking_payment(booking_id: str, telebirr_transaction_id: str):
+async def confirm_booking_payment(
+    booking_id: str,
+    telebirr_transaction_id: str,
+    session: dict = Depends(get_current_user)
+):
     try:
+        booking = BookingService.get_booking(booking_id)
+        if not booking:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Booking not found")
+
+        is_admin = session.get("role") in ["admin", "superadmin"]
+        if not is_admin and str(booking.get("user_telegram_id", "")) not in (session.get("user_id"), session.get("telegram_id"), session.get("uid")):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden: You do not own this booking.")
+
         result = BookingService.confirm_payment(booking_id, telebirr_transaction_id)
         if not result["success"]:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=result.get("error", "Confirmation failed"))
@@ -103,38 +127,71 @@ async def confirm_booking_payment(booking_id: str, telebirr_transaction_id: str)
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
 
+
 @router.get("/trip/{trip_id}")
 async def get_trip_bookings(trip_id: str):
+    """Public/passenger visibility for seat availability map on a specific trip."""
     try:
         bookings = BookingService.get_trip_bookings(trip_id)
         return {"success": True, "bookings": bookings}
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
 
+
 @router.get("/{booking_id}")
-async def get_booking(booking_id: str):
+async def get_booking(booking_id: str, session: dict = Depends(get_current_user)):
+    """Get single booking details (Guarded against IDOR)."""
     try:
         booking = BookingService.get_booking(booking_id)
         if not booking:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Booking not found")
+        
+        is_admin = session.get("role") in ["admin", "superadmin"]
+        if not is_admin and str(booking.get("user_telegram_id", "")) not in (session.get("user_id"), session.get("telegram_id"), session.get("uid")):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden: You do not own this booking.")
+
         return {"success": True, "booking": booking}
     except HTTPException:
         raise
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
 
+
 @router.post("/{booking_id}/cancel")
-async def cancel_booking(booking_id: str, user_telegram_id: str):
+async def cancel_booking(
+    booking_id: str,
+    user_telegram_id: Optional[str] = None,
+    session: dict = Depends(get_current_user)
+):
+    """Cancel booking (Owner or Admin only)."""
     try:
-        result = BookingService.cancel_booking(booking_id, user_telegram_id)
+        is_admin = session.get("role") in ["admin", "superadmin"]
+        effective_id = session["user_id"]
+        
+        result = BookingService.cancel_booking(booking_id, effective_id, is_admin=is_admin)
         if not result["success"]:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=result.get("error"))
-        UserService.log_activity(user_telegram_id, "booking_cancelled", f"Cancelled booking {booking_id}")
+            
+        UserService.log_activity(
+            effective_id,
+            "booking_cancelled",
+            f"Cancelled booking {booking_id}. Policy: {result.get('policy_reason')}"
+        )
         asyncio.create_task(live_manager.broadcast("seat_cancelled", {
             "booking_id": booking_id,
-            "user_telegram_id": user_telegram_id
+            "user_telegram_id": effective_id,
+            "cancellation_fee": result.get("cancellation_fee", 0),
+            "refund_amount": result.get("refund_amount", 0),
+            "is_admin": is_admin
         }))
-        return {"success": True, "message": result["message"]}
+        return {
+            "success": True,
+            "message": result["message"],
+            "cancellation_fee": result.get("cancellation_fee", 0),
+            "cancellation_fee_percentage": result.get("cancellation_fee_percentage", 0),
+            "refund_amount": result.get("refund_amount", 0),
+            "policy_reason": result.get("policy_reason", "")
+        }
     except HTTPException:
         raise
     except Exception as e:
@@ -142,9 +199,12 @@ async def cancel_booking(booking_id: str, user_telegram_id: str):
 
 
 @router.post("/{booking_id}/verify")
-async def verify_booking_payment(booking_id: str, admin_id: str):
+async def verify_booking_payment(
+    booking_id: str,
+    admin_id: str = Depends(require_admin)
+):
+    """Admin verifies booking payment manually."""
     try:
-        from app.auth import require_admin
         booking = BookingService.get_booking(booking_id)
         if not booking:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Booking not found")

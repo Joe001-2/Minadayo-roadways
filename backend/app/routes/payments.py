@@ -1,6 +1,6 @@
 from fastapi import APIRouter, HTTPException, status, Depends
 from app.models import PaymentMethodCreate, PaymentMethod, ReceiptSubmission
-from app.auth import require_admin, get_current_user_role
+from app.auth import require_admin, get_current_user
 from app.firebase_db import get_db
 import uuid
 
@@ -35,16 +35,24 @@ async def delete_payment_method(method_id: str, admin_id: str = Depends(require_
     return {"success": True, "message": "Payment method deactivated"}
 
 @router.post("/bookings/{booking_id}/receipt", status_code=status.HTTP_200_OK)
-async def submit_receipt(booking_id: str, receipt: ReceiptSubmission):
+async def submit_receipt(
+    booking_id: str,
+    receipt: ReceiptSubmission,
+    session: dict = Depends(get_current_user)
+):
     # Retrieve booking
     booking = get_db().child("bookings").child(booking_id).get().val()
     if not booking:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Booking not found")
         
+    is_admin = session.get("role") in ["admin", "superadmin"]
+    if not is_admin and str(booking.get("user_telegram_id", "")) not in (session.get("user_id"), session.get("telegram_id"), session.get("uid")):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden: You do not own this booking.")
+
     # Update booking with transaction ID
     get_db().child("bookings").child(booking_id).update({
         "payment_status": "pending_verification",
-        "telebirr_transaction_id": receipt.transaction_id, # Can be used for any provider
+        "telebirr_transaction_id": receipt.transaction_id,
         "receipt_submitted": True
     })
     

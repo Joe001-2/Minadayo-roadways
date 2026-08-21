@@ -6,11 +6,30 @@ from datetime import datetime
 from fastapi import APIRouter, HTTPException, status, Depends, Body
 from fastapi.responses import StreamingResponse, FileResponse
 from app.auth import require_admin, require_superadmin
-from app.firebase_db import get_db
+from app.firebase_db import get_db, add_admin_audit_log
 from app.services.user_service import UserService
 from app.services.booking_service import BookingService
+from app.models import AdminNotificationCreate
+from app.config import settings
+import aiohttp
+import asyncio
+import logging
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/admin", tags=["Admin"])
+
+
+async def send_telegram_push(telegram_id: str, title: str, message: str):
+    if not settings.TELEGRAM_BOT_TOKEN or not telegram_id:
+        return
+    try:
+        url = f"https://api.telegram.org/bot{settings.TELEGRAM_BOT_TOKEN}/sendMessage"
+        text = f"📢 *{title}*\n\n{message}"
+        async with aiohttp.ClientSession() as session:
+            await session.post(url, json={"chat_id": telegram_id, "text": text, "parse_mode": "Markdown"}, timeout=aiohttp.ClientTimeout(total=5))
+    except Exception as e:
+        logger.warning(f"Telegram notification push warning for {telegram_id}: {e}")
 
 
 @router.get("/config/pricing")
@@ -522,4 +541,76 @@ async def download_auto_excel_file(admin_id: str = Depends(require_admin)):
         )
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
+
+@router.post("/notifications")
+async def send_admin_notification(
+    notif_req: AdminNotificationCreate,
+    admin_id: str = Depends(require_admin)
+):
+    """
+    Admin sends targeted or broadcast notification.
+    target: 'all' | 'user' | 'segment'
+    Writes to notifications/{uid}/{notification_id} and appends to admin_audit_log.
+    Best-effort telegram message if recipient has a linked telegram_id.
+    """
+    try:
+        all_users = UserService.get_all_users()
+        recipients = []
+
+        if notif_req.target == "user":
+            if not notif_req.user_id:
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="user_id is required when target is 'user'")
+            recipients = [u for u in all_users if u.get("uid") == notif_req.user_id or u.get("telegram_id") == notif_req.user_id or str(u.get("user_id")) == notif_req.user_id]
+            if not recipients:
+                recipients = [{"uid": notif_req.user_id, "telegram_id": notif_req.user_id if str(notif_req.user_id).isdigit() else ""}]
+        elif notif_req.target == "segment":
+            segment = notif_req.segment or {}
+            for u in all_users:
+                match = True
+                if "fayda_verified" in segment and u.get("fayda_verified") != segment["fayda_verified"]:
+                    match = False
+                if "has_telegram" in segment:
+                    has_tg = bool(u.get("telegram_id"))
+                    if has_tg != segment["has_telegram"]:
+                        match = False
+                if match:
+                    recipients.append(u)
+        else:  # "all"
+            recipients = all_users
+
+        count = 0
+        for r in recipients:
+            uid = r.get("uid") or r.get("telegram_id") or r.get("user_id")
+            if not uid:
+                continue
+            UserService.add_notification(str(uid), {
+                "type": "admin_broadcast",
+                "title": notif_req.title,
+                "message": notif_req.message,
+                "sender": admin_id,
+                "created_at": datetime.now().isoformat()
+            })
+            tg_id = r.get("telegram_id")
+            if tg_id:
+                asyncio.create_task(send_telegram_push(str(tg_id), notif_req.title, notif_req.message))
+            count += 1
+
+        add_admin_audit_log(
+            admin_id,
+            "send_notification",
+            notif_req.user_id or notif_req.target,
+            f"Sent notification '{notif_req.title}' to {count} recipient(s) (target: {notif_req.target})"
+        )
+
+        return {
+            "success": True,
+            "message": f"Notification dispatched to {count} recipient(s).",
+            "recipients_count": count
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
 

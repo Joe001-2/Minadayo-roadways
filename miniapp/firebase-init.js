@@ -335,6 +335,50 @@ self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
           });
         }
       } catch (e) {}
+    },
+
+    recordTripRequest(requestData) {
+      if (!db && typeof firebase !== 'undefined' && typeof firebase.database === 'function') {
+        db = firebase.database();
+        this.db = db;
+      }
+      if (!db || !requestData || !requestData.request_id) return;
+      try {
+        db.ref(`trip_requests/${requestData.request_id}`).set({
+          ...requestData,
+          status: 'pending',
+          created_at: new Date().toISOString()
+        });
+      } catch (e) {
+        console.warn('FirebaseSync recordTripRequest error:', e);
+      }
+    },
+
+    listenToTripRequests(callback) {
+      if (!db && typeof firebase !== 'undefined' && typeof firebase.database === 'function') {
+        db = firebase.database();
+        this.db = db;
+      }
+      if (!db) return;
+      try {
+        db.ref('trip_requests').on('value', (snapshot) => {
+          const data = snapshot.val();
+          if (typeof callback === 'function') {
+            callback(data ? Object.values(data) : []);
+          }
+        });
+      } catch (e) {}
+    },
+
+    deleteTripRequest(requestId) {
+      if (!db && typeof firebase !== 'undefined' && typeof firebase.database === 'function') {
+        db = firebase.database();
+        this.db = db;
+      }
+      if (!db || !requestId) return;
+      try {
+        db.ref(`trip_requests/${requestId}`).remove();
+      } catch (e) {}
     }
   };
 

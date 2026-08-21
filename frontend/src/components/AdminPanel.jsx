@@ -206,20 +206,60 @@ function AdminPanel() {
         <h3>User moderation</h3>
         <div className="list-block">
           {users.map((user) => (
-            <div key={user.telegram_id} className="list-item">
+            <div key={user.telegram_id || user.uid} className="list-item">
               <div>
-                <strong>{user.first_name || user.telegram_id}</strong>
+                <strong>{user.full_name || user.first_name || user.telegram_id || user.uid}</strong>
                 <p>{user.role} • {user.is_banned ? 'Banned' : 'Active'}</p>
               </div>
-              <button onClick={() => toggleBan(user.telegram_id, user.is_banned)}>
+              <button onClick={() => toggleBan(user.telegram_id || user.uid, user.is_banned)}>
                 {user.is_banned ? 'Unban' : 'Ban'}
               </button>
             </div>
           ))}
         </div>
       </section>
+
+      <section className="admin-panel__section">
+        <h3>Targeted & Broadcast Notifications</h3>
+        <form onSubmit={async (e) => {
+          e.preventDefault();
+          const target = e.target.target.value;
+          const user_id = e.target.user_id?.value;
+          const title = e.target.title.value;
+          const messageText = e.target.message.value;
+          try {
+            const res = await adminAPI.sendNotification({ target, user_id, title, message: messageText });
+            setMessage(res.data.message || 'Notification dispatched!');
+            e.target.reset();
+          } catch (err) {
+            setMessage(err?.response?.data?.detail || 'Failed to send notification');
+          }
+        }} className="form-grid">
+          <label>
+            Target Audience
+            <select name="target" defaultValue="all">
+              <option value="all">Broadcast to All Users</option>
+              <option value="user">Specific User ID</option>
+            </select>
+          </label>
+          <label>
+            User ID (Optional if All)
+            <input type="text" name="user_id" placeholder="Firebase UID or Telegram ID" />
+          </label>
+          <label>
+            Notification Title
+            <input type="text" name="title" placeholder="e.g. Schedule Update" required />
+          </label>
+          <label>
+            Notification Message
+            <textarea name="message" placeholder="Message content..." rows="3" required style={{ width: '100%', padding: '8px', borderRadius: '4px' }} />
+          </label>
+          <button type="submit">Dispatch Notification</button>
+        </form>
+      </section>
     </div>
   );
 }
 
 export default AdminPanel;
+

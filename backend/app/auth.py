@@ -3,12 +3,13 @@ import hashlib
 import urllib.parse
 import json
 import time
+from datetime import datetime
 from typing import Optional, Dict, Any
 from fastapi import HTTPException, Header, Depends, status
 import firebase_admin
 from firebase_admin import auth as fb_auth
 
-from app.firebase_db import get_user, get_db
+from app.firebase_db import get_user, get_db, get_linked_uid_for_telegram
 from app.config import settings
 
 SUPERADMIN_TELEGRAM_ID = settings.SUPERADMIN_TELEGRAM_ID.strip().lstrip("@").lower()
@@ -21,6 +22,7 @@ def verify_telegram_init_data(init_data_raw: str) -> Optional[Dict[str, Any]]:
     """
     Cryptographically verify Telegram WebApp initData string using HMAC-SHA256.
     Ensures that user info cannot be forged by malicious clients.
+    Rejects replayed initData older than 24 hours.
     """
     if not init_data_raw or not BOT_TOKEN:
         return None
@@ -46,6 +48,16 @@ def verify_telegram_init_data(init_data_raw: str) -> Optional[Dict[str, Any]]:
         if not hmac.compare_digest(calculated_hash, received_hash):
             return None
 
+        # Validate auth_date against replay attacks (within 24 hours = 86400s)
+        auth_date_raw = parsed.get("auth_date", [None])[0]
+        if not auth_date_raw:
+            return None
+        auth_date = int(auth_date_raw)
+        current_time = int(time.time())
+        if auth_date <= 0 or (current_time - auth_date > 86400) or (auth_date - current_time > 300):
+            print(f"Telegram initData rejected: auth_date expired or invalid ({auth_date} vs {current_time})")
+            return None
+
         # Extract user JSON object
         user_json = parsed.get("user", [None])[0]
         if not user_json:
@@ -57,7 +69,7 @@ def verify_telegram_init_data(init_data_raw: str) -> Optional[Dict[str, Any]]:
             "username": user_data.get("username", "").lstrip("@").lower(),
             "first_name": user_data.get("first_name", ""),
             "last_name": user_data.get("last_name", ""),
-            "auth_date": int(parsed.get("auth_date", [0])[0]),
+            "auth_date": auth_date,
             "auth_type": "telegram"
         }
     except Exception as e:
@@ -89,7 +101,6 @@ def verify_firebase_id_token(id_token: str) -> Optional[Dict[str, Any]]:
             "auth_type": "firebase"
         }
     except Exception as e:
-        # If running in local mock mode or token invalid
         print(f"Firebase ID token verification failed: {e}")
         return None
 
@@ -132,19 +143,16 @@ def _clean_param(val: Any) -> Optional[str]:
 async def get_authenticated_session(
     authorization: Optional[str] = Header(None, alias="Authorization"),
     x_telegram_init_data: Optional[str] = Header(None, alias="X-Telegram-Init-Data"),
-    header_telegram_id: Optional[str] = Header(None, alias="X-Telegram-ID"),
-    header_x_user_id: Optional[str] = Header(None, alias="X-User-ID"),
-    telegram_id: Optional[str] = None,
-    x_user_id: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
     Authenticate the current request.
-    Verifies either Firebase Bearer token OR Telegram WebApp signed initData.
+    Verifies ONLY either:
+      (a) Firebase Bearer token (Authorization: Bearer <token>)
+      (b) Telegram WebApp signed initData (X-Telegram-Init-Data: <data>)
+    Bare unverified headers (X-Telegram-ID / X-User-ID) are strictly ignored.
     """
     auth_str = _clean_param(authorization)
     tg_init_str = _clean_param(x_telegram_init_data)
-    tg_id_str = _clean_param(header_telegram_id) or _clean_param(telegram_id)
-    user_id_str = _clean_param(header_x_user_id) or _clean_param(x_user_id)
 
     # 1. Try Firebase Auth (Bearer token)
     if auth_str and auth_str.startswith("Bearer "):
@@ -164,8 +172,18 @@ async def get_authenticated_session(
             )
             
             role = "superadmin" if is_super else db_user.get("role", "user")
+
+            # Update last_login_at
+            try:
+                now_iso = datetime.now().isoformat()
+                get_db().child("users").child(uid).update({"last_login_at": now_iso})
+            except Exception:
+                pass
+
             return {
                 "user_id": uid,
+                "uid": uid,
+                "telegram_id": db_user.get("telegram_id"),
                 "role": role,
                 "email": fb_user.get("email"),
                 "phone_number": fb_user.get("phone_number"),
@@ -179,20 +197,32 @@ async def get_authenticated_session(
     if tg_init_str:
         tg_user = verify_telegram_init_data(tg_init_str)
         if tg_user:
-            uid = tg_user["telegram_id"]
-            db_user = get_user(uid) or {}
+            tg_id = tg_user["telegram_id"]
+            # Check if this telegram_id is linked to a canonical Firebase UID
+            linked_uid = get_linked_uid_for_telegram(tg_id)
+            effective_user_id = linked_uid if linked_uid else tg_id
+            db_user = get_user(effective_user_id) or {}
             
             is_super = (
                 (tg_user["username"] and tg_user["username"] == SUPERADMIN_TELEGRAM_ID) or
                 (tg_user["telegram_id"] == SUPERADMIN_TELEGRAM_ID) or
-                _is_superadmin_identity(uid, db_user) or
+                _is_superadmin_identity(effective_user_id, db_user) or
                 db_user.get("role") == "superadmin"
             )
             
             role = "superadmin" if is_super else db_user.get("role", "user")
+
+            # Update last_login_at
+            try:
+                now_iso = datetime.now().isoformat()
+                get_db().child("users").child(effective_user_id).update({"last_login_at": now_iso})
+            except Exception:
+                pass
+
             return {
-                "user_id": uid,
-                "telegram_id": uid,
+                "user_id": effective_user_id,
+                "uid": linked_uid,
+                "telegram_id": tg_id,
                 "username": tg_user.get("username"),
                 "role": role,
                 "name": (tg_user.get("first_name", "") + " " + tg_user.get("last_name", "")).strip(),
@@ -201,22 +231,7 @@ async def get_authenticated_session(
                 "user": db_user
             }
 
-    # 3. Fallback for unverified client headers
-    raw_id = tg_id_str or user_id_str
-    if raw_id:
-        db_user = get_user(raw_id) or {}
-        role = db_user.get("role", "user")
-        if _is_superadmin_identity(raw_id, db_user):
-            role = "superadmin"
-        return {
-            "user_id": raw_id,
-            "telegram_id": raw_id,
-            "role": role,
-            "auth_type": "unverified_header",
-            "verified": False,
-            "user": db_user
-        }
-
+    # 3. Unauthenticated / Guest request
     return {
         "user_id": "anonymous",
         "role": "guest",
@@ -226,78 +241,98 @@ async def get_authenticated_session(
     }
 
 
-async def get_current_user_role(
-    telegram_id: Optional[str] = None,
-    x_user_id: Optional[str] = None,
-    header_telegram_id: Optional[str] = Header(None, alias="X-Telegram-ID"),
-    header_x_user_id: Optional[str] = Header(None, alias="X-User-ID"),
-    authorization: Optional[str] = Header(None, alias="Authorization"),
-    x_telegram_init_data: Optional[str] = Header(None, alias="X-Telegram-Init-Data"),
-) -> str:
-    session = await get_authenticated_session(
-        authorization=authorization,
-        x_telegram_init_data=x_telegram_init_data,
-        header_telegram_id=header_telegram_id,
-        header_x_user_id=header_x_user_id,
-        telegram_id=telegram_id,
-        x_user_id=x_user_id
-    )
-    return session.get("role", "user")
-
-
-async def require_admin(
-    authorization: Optional[str] = Header(None, alias="Authorization"),
-    x_telegram_init_data: Optional[str] = Header(None, alias="X-Telegram-Init-Data"),
-    header_telegram_id: Optional[str] = Header(None, alias="X-Telegram-ID"),
-    header_x_user_id: Optional[str] = Header(None, alias="X-User-ID"),
-) -> str:
-    session = await get_authenticated_session(
-        authorization=authorization,
-        x_telegram_init_data=x_telegram_init_data,
-        header_telegram_id=header_telegram_id,
-        header_x_user_id=header_x_user_id,
-    )
-
+async def get_current_user(
+    session: dict = Depends(get_authenticated_session)
+) -> dict:
+    """
+    FastAPI dependency that enforces authentication.
+    Raises 401 UNAUTHORIZED if request does not have a verified Firebase or Telegram session.
+    Raises 403 FORBIDDEN if user is banned.
+    """
     if not session.get("verified", False):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Authentication required. Please sign in via Google, Phone, or Telegram."
         )
 
+    user_obj = session.get("user") or {}
+    if user_obj.get("is_banned") or user_obj.get("banned"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Forbidden: Account is banned. Please contact support."
+        )
+
+    return session
+
+
+from fastapi import Request
+
+async def require_user_access(
+    request: Request,
+    session: dict = Depends(get_current_user)
+) -> dict:
+    """
+    Check if the authenticated user has authorization to access/modify resources for path_user_id.
+    Prevents Insecure Direct Object References (IDOR).
+    Allowed if session user_id or linked telegram_id/uid matches path_user_id, OR if user is admin/superadmin.
+    """
+    path_user_id = (
+        request.path_params.get("telegram_id")
+        or request.path_params.get("user_id")
+        or request.path_params.get("uid")
+        or request.path_params.get("id")
+    )
+    if not path_user_id:
+        return session
+
+    role = session.get("role", "user")
+    if role in ["admin", "superadmin"]:
+        return session
+
+    current_user_id = session.get("user_id")
+    telegram_id = session.get("telegram_id")
+    uid = session.get("uid")
+
+    if str(path_user_id) in (str(current_user_id), str(telegram_id), str(uid)):
+        return session
+
+    # Check reverse link in database
+    linked_uid = get_linked_uid_for_telegram(str(path_user_id))
+    if linked_uid and linked_uid in (str(current_user_id), str(uid)):
+        return session
+
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="Forbidden: You do not have permission to access this resource."
+    )
+
+
+
+async def get_current_user_role(
+    session: dict = Depends(get_authenticated_session)
+) -> str:
+    return session.get("role", "user")
+
+
+async def require_admin(
+    session: dict = Depends(get_current_user)
+) -> str:
     role = session.get("role")
     if role not in ["admin", "superadmin"]:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Forbidden: Admin privileges required."
         )
-
     return session["user_id"]
 
 
 async def require_superadmin(
-    authorization: Optional[str] = Header(None, alias="Authorization"),
-    x_telegram_init_data: Optional[str] = Header(None, alias="X-Telegram-Init-Data"),
-    header_telegram_id: Optional[str] = Header(None, alias="X-Telegram-ID"),
-    header_x_user_id: Optional[str] = Header(None, alias="X-User-ID"),
+    session: dict = Depends(get_current_user)
 ) -> str:
-    session = await get_authenticated_session(
-        authorization=authorization,
-        x_telegram_init_data=x_telegram_init_data,
-        header_telegram_id=header_telegram_id,
-        header_x_user_id=header_x_user_id,
-    )
-
-    if not session.get("verified", False):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication required. Please sign in via Google, Phone, or Telegram."
-        )
-
     role = session.get("role")
     if role != "superadmin":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Forbidden: SuperAdmin privileges required."
         )
-
     return session["user_id"]

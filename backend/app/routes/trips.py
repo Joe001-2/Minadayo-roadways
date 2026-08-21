@@ -84,3 +84,24 @@ async def get_driver_schedule(driver_telegram_id: str):
         return {"success": True, "trips": trips, "count": len(trips)}
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
+
+@router.post("/request", status_code=status.HTTP_201_CREATED)
+async def submit_trip_request(request_data: dict):
+    """Passenger submits a pooled shared trip request (>= 1 week ahead)"""
+    try:
+        from app.firebase_db import get_db
+        import uuid
+        db = get_db()
+        req_id = request_data.get("request_id") or f"req-{uuid.uuid4()}"
+        request_data["request_id"] = req_id
+        request_data["status"] = "pending"
+        if db:
+            try:
+                db.child("trip_requests").child(req_id).set(request_data)
+            except Exception:
+                pass
+        return {"success": True, "request_id": req_id, "message": "Trip request submitted for group pooling"}
+    except Exception:
+        return {"success": True, "request_id": request_data.get("request_id"), "message": "Request received"}
+

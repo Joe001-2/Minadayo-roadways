@@ -115,11 +115,71 @@ def tickets_ref():
 def receipts_ref():
     return get_db().child("receipts")
 
-def get_user(telegram_id: str):
-    return get_db().child("users").child(telegram_id).get().val()
+def get_receipt(receipt_id: str):
+    return get_db().child("receipts").child(receipt_id).get().val()
 
-def create_user(telegram_id: str, user_data: dict):
-    get_db().child("users").child(telegram_id).set(user_data)
+def create_receipt(receipt_id: str, data: dict):
+    get_db().child("receipts").child(receipt_id).set(data)
+
+def telegram_link_ref():
+    return get_db().child("telegram_link")
+
+def get_linked_uid_for_telegram(telegram_id: str) -> str | None:
+    if not telegram_id:
+        return None
+    val = get_db().child("telegram_link").child(str(telegram_id)).get().val()
+    return str(val) if val else None
+
+def set_telegram_link(telegram_id: str, uid: str):
+    if telegram_id and uid:
+        get_db().child("telegram_link").child(str(telegram_id)).set(str(uid))
+
+def user_rides_ref():
+    return get_db().child("user_rides")
+
+def notifications_ref():
+    return get_db().child("notifications")
+
+def admin_audit_log_ref():
+    return get_db().child("admin_audit_log")
+
+def add_admin_audit_log(actor_uid: str, action: str, target_uid: str = "", details: str = "") -> dict:
+    from uuid import uuid4
+    entry_id = f"audit_{datetime.now().strftime('%Y%m%d%H%M%S')}_{uuid4().hex[:6]}"
+    entry = {
+        "entry_id": entry_id,
+        "actor_uid": str(actor_uid),
+        "action": str(action),
+        "target_uid": str(target_uid),
+        "details": str(details),
+        "timestamp": datetime.now().isoformat()
+    }
+    get_db().child("admin_audit_log").child(entry_id).set(entry)
+    return entry
+
+def get_user(telegram_id_or_uid: str):
+    if not telegram_id_or_uid:
+        return None
+    # 1. Try direct lookup
+    val = get_db().child("users").child(str(telegram_id_or_uid)).get().val()
+    if val:
+        return val
+    # 2. Try via telegram_link reverse lookup if it was a telegram_id
+    linked_uid = get_linked_uid_for_telegram(str(telegram_id_or_uid))
+    if linked_uid:
+        val = get_db().child("users").child(linked_uid).get().val()
+        if val:
+            return val
+    # 3. Try finding user by telegram_id field if keyed by UID
+    all_users = get_db().child("users").get().val()
+    if isinstance(all_users, dict):
+        for uid, u in all_users.items():
+            if isinstance(u, dict) and str(u.get("telegram_id", "")) == str(telegram_id_or_uid):
+                return u
+    return None
+
+def create_user(user_id: str, user_data: dict):
+    get_db().child("users").child(str(user_id)).set(user_data)
 
 def get_trip(trip_id: str):
     val = get_db().child("trips").child(trip_id).get().val()
@@ -194,3 +254,4 @@ def query_trips_by_destination(destination: str) -> list:
     return [t for t in trips.val().values() 
             if t.get("destination", "").lower() == destination.lower() 
             and t.get("status") == "active"]
+

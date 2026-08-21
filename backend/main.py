@@ -1,14 +1,20 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, Header
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+
 from app.config import settings
+from app.limiter import limiter
 from app.routes import users, trips, bookings, tickets, payments
 from app.routes import admin as admin_routes
 from app.services.live_service import live_manager
 import asyncio
 import logging
+import time
 import os
+from typing import Optional
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -19,13 +25,45 @@ app = FastAPI(
     description="API for shared taxi booking with TeleBirr payment",
 )
 
+# SlowAPI Rate Limiter
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
+# CORS Configuration with Explicit Allowlist
+allowed_origins = [o.strip() for o in settings.ALLOWED_ORIGINS.split(",") if o.strip()]
+if not allowed_origins:
+    allowed_origins = [
+        "http://localhost:8000",
+        "http://localhost:3000",
+        "http://localhost:5173",
+        "https://minadayo-roadways.web.app",
+        "https://minadayo-roadways.firebaseapp.com"
+    ]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+@app.middleware("http")
+async def log_requests(request: Request, call_next):
+    start_time = time.time()
+    path = request.url.path
+    method = request.method
+    client_ip = request.client.host if request.client else "unknown"
+    logger.info(f"[HTTP] ==> {method} {path} from {client_ip}")
+    try:
+        response = await call_next(request)
+        process_time = (time.time() - start_time) * 1000
+        logger.info(f"[HTTP] <== {method} {path} - {response.status_code} ({process_time:.1f}ms)")
+        return response
+    except Exception as e:
+        process_time = (time.time() - start_time) * 1000
+        logger.error(f"[HTTP] <== {method} {path} - EXCEPTION: {e} ({process_time:.1f}ms)")
+        raise
 
 app.include_router(users.router, prefix=settings.API_PREFIX)
 app.include_router(trips.router, prefix=settings.API_PREFIX)
@@ -36,8 +74,10 @@ app.include_router(admin_routes.router, prefix=settings.API_PREFIX)
 
 miniapp_dir = os.path.join(os.path.dirname(__file__), "..", "miniapp")
 webapp_dir = os.path.join(os.path.dirname(__file__), "..", "webapp")
-app.mount("/miniapp", StaticFiles(directory=miniapp_dir), name="miniapp")
-app.mount("/webapp", StaticFiles(directory=webapp_dir), name="webapp")
+if os.path.exists(miniapp_dir):
+    app.mount("/miniapp", StaticFiles(directory=miniapp_dir), name="miniapp")
+if os.path.exists(webapp_dir):
+    app.mount("/webapp", StaticFiles(directory=webapp_dir), name="webapp")
 
 @app.get("/firebase-init.js")
 async def serve_firebase_init():
@@ -89,8 +129,19 @@ async def health_check():
     return {"status": "healthy", "service": "minadayo-api"}
 
 @app.post(f"{settings.API_PREFIX}/telegram/webhook")
-async def telegram_webhook(update: dict):
+@limiter.limit("10/minute")
+async def telegram_webhook(
+    request: Request,
+    update: dict,
+    x_telegram_bot_api_secret_token: Optional[str] = Header(None, alias="X-Telegram-Bot-Api-Secret-Token")
+):
     try:
+        # Validate secret token if configured
+        if settings.TELEGRAM_WEBHOOK_SECRET:
+            if x_telegram_bot_api_secret_token != settings.TELEGRAM_WEBHOOK_SECRET:
+                logger.warning("Telegram webhook rejected: invalid X-Telegram-Bot-Api-Secret-Token")
+                return JSONResponse({"ok": False, "error": "Unauthorized webhook"}, status_code=403)
+
         logger.info(f"Telegram update received: {update.get('message', {}).get('text', 'N/A')}")
         return JSONResponse({"ok": True})
     except Exception as e:

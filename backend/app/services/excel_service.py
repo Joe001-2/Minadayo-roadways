@@ -145,12 +145,13 @@ class ExcelService:
                     "username": ws.cell(row=row, column=5).value or "",
                     "phone_number": ws.cell(row=row, column=6).value or "",
                     "role": ws.cell(row=row, column=7).value or "user",
-                    "fayda_verified": ws.cell(row=row, column=8).value == "Yes",
-                    "rides_completed": ws.cell(row=row, column=9).value or 0,
-                    "rating": ws.cell(row=row, column=10).value or 0,
-                    "is_banned": ws.cell(row=row, column=11).value == "Yes",
-                    "member_since": ws.cell(row=row, column=12).value or "",
-                    "last_updated": ws.cell(row=row, column=13).value or "",
+                    "fayda_id_number": ws.cell(row=row, column=8).value or "",
+                    "fayda_verified": ws.cell(row=row, column=9).value == "Yes",
+                    "rides_completed": ws.cell(row=row, column=10).value or 0,
+                    "rating": ws.cell(row=row, column=11).value or 0,
+                    "is_banned": ws.cell(row=row, column=12).value == "Yes",
+                    "member_since": ws.cell(row=row, column=13).value or "",
+                    "last_updated": ws.cell(row=row, column=14).value or "",
                 })
             return profiles
         except Exception as e:

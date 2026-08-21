@@ -1,14 +1,25 @@
 from pydantic import BaseModel, Field
 from datetime import datetime
-from typing import Optional, List
+from typing import Optional, List, Dict, Any, Literal
+
+class UserPreferences(BaseModel):
+    home_location: Optional[str] = ""
+    work_location: Optional[str] = ""
+    preferred_payment_method: Optional[Literal["telebirr", "cbe", "cash", "bank_transfer", "any"]] = "telebirr"
+    notify_new_rides: bool = True
+    notify_promotions: bool = True
+    preferred_departure_window: Optional[Literal["morning", "afternoon", "evening", "any"]] = "any"
 
 class User(BaseModel):
-    telegram_id: str
+    uid: Optional[str] = ""
+    telegram_id: Optional[str] = ""
+    email: Optional[str] = ""
     first_name: str
     last_name: Optional[str] = ""
     username: Optional[str] = ""
     phone_number: Optional[str] = ""
-    created_at: datetime
+    created_at: Optional[str] = ""
+    last_login_at: Optional[str] = ""
     full_name: Optional[str] = ""
     role: str = "user"  # "user", "admin_pending", "admin", "superadmin", "driver"
     profile_picture_url: Optional[str] = ""
@@ -19,9 +30,12 @@ class User(BaseModel):
     fayda_verified_at: Optional[str] = ""
     fayda_verification_method: Optional[str] = ""
     is_banned: bool = False
+    preferences: Optional[UserPreferences] = Field(default_factory=UserPreferences)
 
 class UserResponse(BaseModel):
-    telegram_id: str
+    uid: Optional[str] = ""
+    telegram_id: Optional[str] = ""
+    email: Optional[str] = ""
     first_name: str
     last_name: Optional[str] = ""
     username: Optional[str] = ""
@@ -38,6 +52,9 @@ class UserResponse(BaseModel):
     fayda_verification_method: Optional[str] = ""
     is_banned: bool = False
     member_since: Optional[str] = ""
+    created_at: Optional[str] = ""
+    last_login_at: Optional[str] = ""
+    preferences: Optional[UserPreferences] = None
 
 class FaydaVerificationRequest(BaseModel):
     fayda_id_number: str
@@ -55,6 +72,19 @@ class ProfileUpdate(BaseModel):
     work_location: Optional[str] = None
     fayda_id_number: Optional[str] = None
     phone_number: Optional[str] = None
+    telegram_id: Optional[str] = None
+    preferences: Optional[UserPreferences] = None
+
+class AdminNotificationCreate(BaseModel):
+    target: Literal["all", "user", "segment"] = "all"
+    user_id: Optional[str] = None
+    segment: Optional[Dict[str, Any]] = None  # e.g., {"fayda_verified": True, "has_telegram": True}
+    title: str
+    message: str
+
+class NotificationReadRequest(BaseModel):
+    notification_id: Optional[str] = None
+    all: Optional[bool] = False
 
 class Trip(BaseModel):
     trip_id: str
@@ -178,6 +208,44 @@ class PaymentMethodCreate(BaseModel):
 
 class ReceiptSubmission(BaseModel):
     transaction_id: str
+
+class ReceiptVerificationResponse(BaseModel):
+    success: bool
+    message: str
+    receipt_id: Optional[str] = None
+
+class RideRequest(BaseModel):
+    origin: str
+    destination: str
+    departure_time: str
+    total_seats: int = 4
+    fare_price: float = 35.0
+    notes: Optional[str] = ""
+
+class RideResponse(BaseModel):
+    ride_id: str
+    creator_id: str
+    origin: str
+    destination: str
+    departure_time: str
+    fare_price: float
+    available_seats: int
+    total_seats: int
+    passengers: List[str] = []
+    status: str = "active"
+
+class Ride(BaseModel):
+    ride_id: str
+    creator_id: str
+    origin: str
+    destination: str
+    departure_time: str
+    fare_price: float
+    available_seats: int
+    total_seats: int
+    passengers: List[str] = []
+    status: str = "active"
+    created_at: str
 
 class ActivityLog(BaseModel):
     user_telegram_id: str

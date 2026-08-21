@@ -40,7 +40,7 @@ def test_excel_service_sync_and_read():
             found = True
             assert ws.cell(row=row, column=2).value == "Abebe Bikila"
             assert ws.cell(row=row, column=6).value == "+251911223344"
-            assert ws.cell(row=row, column=8).value == "Yes"
+            assert ws.cell(row=row, column=9).value == "Yes"
             break
     assert found is True
 

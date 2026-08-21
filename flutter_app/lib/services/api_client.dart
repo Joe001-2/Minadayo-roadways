@@ -18,9 +18,9 @@ class ApiClient {
 
     _dio.interceptors.add(InterceptorsWrapper(
       onRequest: (options, handler) {
-        final telegramUser = TelegramWebApp().user;
-        if (telegramUser != null && telegramUser.telegramId != null) {
-          options.headers['X-User-ID'] = telegramUser.telegramId!;
+        final initData = TelegramWebApp().initData;
+        if (initData != null && initData.isNotEmpty) {
+          options.headers['X-Telegram-Init-Data'] = initData;
         }
         return handler.next(options);
       },

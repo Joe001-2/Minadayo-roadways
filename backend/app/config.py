@@ -25,13 +25,24 @@ class Settings(BaseSettings):
     TELEBIRR_CALLBACK_URL: str = os.getenv("TELEBIRR_CALLBACK_URL", "")
     
     FIREBASE_PROJECT_ID: str = os.getenv("FIREBASE_PROJECT_ID", "minadayo-roadways")
+    
+    SUPABASE_URL: str = os.getenv("SUPABASE_URL", "")
+    SUPABASE_ANON_KEY: str = os.getenv("SUPABASE_ANON_KEY", "")
+
     ADMIN_TELEGRAM_IDS: str = os.getenv("ADMIN_TELEGRAM_IDS", "")
     SUPERADMIN_TELEGRAM_ID: str = os.getenv("SUPERADMIN_TELEGRAM_ID", "@truth_0314")
     SUPERADMIN_EMAIL: str = os.getenv("SUPERADMIN_EMAIL", "josemedia0314@gmail.com")
     SUPERADMIN_PHONE: str = os.getenv("SUPERADMIN_PHONE", "")
     
+    ALLOWED_ORIGINS: str = os.getenv(
+        "ALLOWED_ORIGINS",
+        "http://localhost:8000,http://localhost:3000,http://localhost:5173,https://minadayo-roadways.web.app,https://minadayo-roadways.firebaseapp.com"
+    )
+    TELEGRAM_WEBHOOK_SECRET: str = os.getenv("TELEGRAM_WEBHOOK_SECRET", "")
+    
     class Config:
         env_file = ".env"
         case_sensitive = True
+        extra = "ignore"
 
 settings = Settings()
