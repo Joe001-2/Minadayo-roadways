@@ -46,6 +46,35 @@ def _load_credentials():
     return None
 
 
+def _probe_database_url():
+    """Verify the RTDB instance actually exists and answers reads.
+
+    initialize_app() succeeds even when the database URL points at a
+    non-existent instance; the failure only shows up later as cryptic
+    404s on data calls. Probe once so the real cause is logged loudly
+    at startup instead.
+    """
+    try:
+        db.reference("_minadayo_health").get()
+    except Exception as e:
+        code = getattr(e, "code", "") or type(e).__name__
+        logger.error("=" * 70)
+        logger.error("FIREBASE DATABASE UNREACHABLE AT: %s", settings.FIREBASE_DATABASE_URL)
+        logger.error("Probe result (%s): %s", code, e)
+        logger.error(
+            "Most likely causes:\n"
+            "  1. No Realtime Database has been created in the project yet.\n"
+            "     Fix: Firebase Console -> Build -> Realtime Database -> Create Database.\n"
+            "     (Make sure it is REALTIME Database, not Cloud Firestore.)\n"
+            "  2. FIREBASE_DATABASE_URL does not match the URL shown in the console.\n"
+            "     Regional instances look like:\n"
+            "     https://<name>-default-rtdb.<region>.firebasedatabase.app"
+        )
+        logger.error("=" * 70)
+        return
+    logger.info("Firebase initialized successfully against %s", settings.FIREBASE_DATABASE_URL)
+
+
 if not settings.FIREBASE_DATABASE_URL:
     _warn_fallback("FIREBASE_DATABASE_URL is not set.")
     USE_FALLBACK = True
@@ -60,7 +89,7 @@ else:
         firebase_admin.initialize_app(cred, {
             'databaseURL': settings.FIREBASE_DATABASE_URL,
         })
-        logger.info("Firebase initialized successfully against %s", settings.FIREBASE_DATABASE_URL)
+        _probe_database_url()
     except Exception as e:
         _warn_fallback(f"Firebase init failed: {e}")
         USE_FALLBACK = True
