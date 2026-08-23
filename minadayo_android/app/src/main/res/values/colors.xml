@@ -1,0 +1,20 @@
+<resources>
+    <!-- Brand colors -->
+    <color name="brand_primary">#10B981</color>
+    <color name="brand_primary_dark">#059669</color>
+    <color name="brand_secondary">#6366F1</color>
+    <color name="brand_dark">#0F172A</color>
+    <color name="brand_accent">#F59E0B</color>
+
+    <!-- Telebirr signature color -->
+    <color name="telebirr_blue">#005BAC</color>
+    <color name="telebirr_cyan">#00A3E0</color>
+
+    <color name="white">#FFFFFFFF</color>
+    <color name="black">#FF000000</color>
+    <color name="gray_50">#FFF8FAFC</color>
+    <color name="gray_100">#FFF1F5F9</color>
+    <color name="gray_200">#FFE2E8F0</color>
+    <color name="gray_800">#FF1E293B</color>
+    <color name="gray_900">#FF0F172A</color>
+</resources>

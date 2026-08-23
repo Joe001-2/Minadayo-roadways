@@ -6,6 +6,7 @@ class Settings(BaseSettings):
     TELEGRAM_WEBHOOK_URL: str = os.getenv("TELEGRAM_WEBHOOK_URL", "")
     
     FIREBASE_CREDENTIALS_PATH: str = os.getenv("FIREBASE_CREDENTIALS_PATH", "firebase-credentials.json")
+    FIREBASE_CREDENTIALS_JSON: str = os.getenv("FIREBASE_CREDENTIALS_JSON", "")
     FIREBASE_DATABASE_URL: str = os.getenv("FIREBASE_DATABASE_URL", "")
     
     API_HOST: str = os.getenv("API_HOST", "0.0.0.0")
@@ -14,7 +15,7 @@ class Settings(BaseSettings):
     
     APP_NAME: str = "Minadayo Roadways"
     APP_VERSION: str = "2.0.0"
-    DEBUG: bool = os.getenv("DEBUG", "True").lower() == "true"
+    DEBUG: bool = os.getenv("DEBUG", "False").lower() == "true"
     
     MINI_APP_URL: str = os.getenv("MINI_APP_URL", "")
     

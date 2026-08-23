@@ -8,17 +8,61 @@ from app.config import settings
 USE_FALLBACK = False
 FALLBACK_FILE = "db_fallback.json"
 
-if not settings.FIREBASE_DATABASE_URL or not os.path.exists(settings.FIREBASE_CREDENTIALS_PATH):
-    print("Firebase config missing or credentials file not found. Using local JSON database fallback.")
+import logging
+
+logger = logging.getLogger("minadayo.db")
+
+
+def _warn_fallback(reason: str):
+    logger.warning("=" * 70)
+    logger.warning("WARNING: RUNNING ON LOCAL JSON FALLBACK DATABASE - DATA IS EPHEMERAL")
+    logger.warning("Reason: %s", reason)
+    logger.warning(
+        "Fix: set FIREBASE_DATABASE_URL and provide credentials via "
+        "FIREBASE_CREDENTIALS_JSON (raw JSON) or FIREBASE_CREDENTIALS_PATH."
+    )
+    logger.warning("Bookings made in this mode are LOST on restart/redeploy.")
+    logger.warning("=" * 70)
+
+
+def _load_credentials():
+    """Load service-account credentials from env var (raw JSON) or file path."""
+    raw = settings.FIREBASE_CREDENTIALS_JSON
+    if raw:
+        try:
+            data = json.loads(raw)
+        except json.JSONDecodeError as e:
+            raise ValueError(f"FIREBASE_CREDENTIALS_JSON is not valid JSON: {e}")
+        if not isinstance(data, dict) or data.get("type") != "service_account":
+            raise ValueError(
+                'FIREBASE_CREDENTIALS_JSON must be a service account key '
+                '(JSON with "type": "service_account").'
+            )
+        return credentials.Certificate(data)
+
+    path = settings.FIREBASE_CREDENTIALS_PATH
+    if path and os.path.exists(path):
+        return credentials.Certificate(path)
+    return None
+
+
+if not settings.FIREBASE_DATABASE_URL:
+    _warn_fallback("FIREBASE_DATABASE_URL is not set.")
     USE_FALLBACK = True
 else:
     try:
-        cred = credentials.Certificate(settings.FIREBASE_CREDENTIALS_PATH)
+        cred = _load_credentials()
+        if cred is None:
+            raise ValueError(
+                f"Credentials not found (path: {settings.FIREBASE_CREDENTIALS_PATH}, "
+                "env: FIREBASE_CREDENTIALS_JSON empty)."
+            )
         firebase_admin.initialize_app(cred, {
             'databaseURL': settings.FIREBASE_DATABASE_URL,
         })
+        logger.info("Firebase initialized successfully against %s", settings.FIREBASE_DATABASE_URL)
     except Exception as e:
-        print(f"Firebase init failed: {e}. Falling back to local JSON database.")
+        _warn_fallback(f"Firebase init failed: {e}")
         USE_FALLBACK = True
 
 # --- Local JSON Fallback Database ---

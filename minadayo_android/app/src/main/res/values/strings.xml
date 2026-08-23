@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">Minadayo Roadways</string>
+    <string name="app_tagline">Fast, Reliable Shared Bus &amp; Taxi Booking</string>
+    <string name="search_trips_hint">Where would you like to travel?</string>
+    <string name="origin_label">Departure City</string>
+    <string name="destination_label">Destination City</string>
+    <string name="date_label">Departure Date</string>
+    <string name="seats_selected">Seats Selected</string>
+    <string name="total_fare">Total Fare</string>
+    <string name="proceed_to_payment">Proceed to Payment</string>
+    <string name="pay_with_telebirr">Pay with TeleBirr</string>
+    <string name="digital_ticket">Digital Ticket</string>
+    <string name="my_tickets">My Tickets</string>
+    <string name="fayda_verification">Fayda ID Verification</string>
+    <string name="verify_now">Verify Fayda ID</string>
+    <string name="driver_scan_ticket">Scan Passenger Ticket</string>
+    <string name="currency_symbol">ETB</string>
+</resources>

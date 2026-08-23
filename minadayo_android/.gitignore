@@ -1,0 +1,8 @@
+# Android local secrets & build artifacts
+keystore.properties
+*.jks
+*.keystore
+
+.gradle/
+build/
+local.properties

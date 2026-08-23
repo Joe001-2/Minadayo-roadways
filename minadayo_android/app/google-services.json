@@ -1,0 +1,49 @@
+{
+  "project_info": {
+    "project_number": "283613838457",
+    "project_id": "minadayo-roadways",
+    "storage_bucket": "minadayo-roadways.firebasestorage.app",
+    "firebase_url": "https://minadayo-roadways-default-rtdb.firebaseio.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:283613838457:android:4e752a5568cd5fe78728a8",
+        "android_client_info": {
+          "package_name": "com.minadayo.roadways"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCc9rLe4QLNZK6EdxPC3iHxtqs2gGQzKrQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:283613838457:android:4e752a5568cd5fe78728a8",
+        "android_client_info": {
+          "package_name": "com.minadayo.roadways.debug"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCc9rLe4QLNZK6EdxPC3iHxtqs2gGQzKrQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

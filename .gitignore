@@ -9,3 +9,8 @@ node_modules/
 *.sqlite3
 db_fallback.json
 user_profiles.xlsx
+
+# Firebase service account private keys - NEVER commit these
+firebase-credentials.json
+firebase crendentials .json
+*credentials*.json

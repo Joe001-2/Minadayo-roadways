@@ -1,5 +1,9 @@
-// Enable Firebase App Check Debug Token (must be set before calling initializeAppCheck / activate)
-self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+// App Check debug token: DEBUG BUILDS ONLY (flag injected via runtime-config.js).
+// Release builds must use a real reCAPTCHA site key (window.RECAPTCHA_V3_SITE_KEY)
+// registered in Firebase Console -> App Check.
+if (window.__APP_CONFIG__ && window.__APP_CONFIG__.debugBuild) {
+  self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+}
 
 (function() {
   const firebaseConfig = {
@@ -37,14 +41,33 @@ self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
       }
       if (typeof firebase.appCheck === 'function') {
         try {
-          appCheck = firebase.appCheck();
-          const siteKey = window.RECAPTCHA_V3_SITE_KEY || '6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI';
-          if (typeof firebase.appCheck.ReCaptchaV3Provider === 'function') {
-            appCheck.activate(new firebase.appCheck.ReCaptchaV3Provider(siteKey), true);
+          const debugBuild = !!(window.__APP_CONFIG__ && window.__APP_CONFIG__.debugBuild);
+          const debugTokenActive = typeof self.FIREBASE_APPCHECK_DEBUG_TOKEN !== 'undefined'
+            && self.FIREBASE_APPCHECK_DEBUG_TOKEN === true;
+          // Google's public TEST reCAPTCHA key - never use outside local/debug builds.
+          const testSiteKey = '6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI';
+          if (debugTokenActive) {
+            appCheck = firebase.appCheck();
+            if (typeof firebase.appCheck.ReCaptchaV3Provider === 'function') {
+              appCheck.activate(new firebase.appCheck.ReCaptchaV3Provider(testSiteKey), true);
+            } else {
+              appCheck.activate(testSiteKey, true);
+            }
+            console.log('[Firebase AppCheck] Initialized in DEBUG mode (debug token active)');
           } else {
-            appCheck.activate(siteKey, true);
+            const siteKey = window.RECAPTCHA_V3_SITE_KEY || '';
+            if (!siteKey) {
+              console.warn('[Firebase AppCheck] Skipped: no window.RECAPTCHA_V3_SITE_KEY configured for release. Set it in Firebase Console -> App Check.');
+            } else {
+              appCheck = firebase.appCheck();
+              if (typeof firebase.appCheck.ReCaptchaV3Provider === 'function') {
+                appCheck.activate(new firebase.appCheck.ReCaptchaV3Provider(siteKey), false);
+              } else {
+                appCheck.activate(siteKey, false);
+              }
+              console.log('[Firebase AppCheck] Initialized with reCAPTCHA v3 provider');
+            }
           }
-          console.log('[Firebase AppCheck] Initialized in debug mode');
         } catch (e) {
           console.warn('[Firebase AppCheck] Init warning:', e);
         }
