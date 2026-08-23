@@ -168,10 +168,50 @@ class MockDbRef:
         ref[target].update(updates)
         self._write_db(data)
 
+class _Snapshot:
+    """Mimics pyrebase-style snapshot: .get() returns an object with .val()."""
+    def __init__(self, value):
+        self._value = value
+
+    def val(self):
+        return self._value
+
+
+class RealDbRef:
+    """Adapter over firebase_admin.db.Reference exposing the same interface
+    as MockDbRef (.child / .get()->snapshot / .set / .update).
+
+    The codebase was written against a pyrebase-style API where ref.get()
+    returns a snapshot; firebase_admin returns plain values instead. This
+    adapter keeps every call site working unchanged on live Firebase.
+    """
+    def __init__(self, path=None):
+        self._path = "/".join(str(p) for p in path) if path else ""
+
+    def _ref(self):
+        return db.reference(self._path)
+
+    def child(self, name):
+        parts = self._path.split("/") if self._path else []
+        return RealDbRef(parts + [str(name)])
+
+    def get(self):
+        return _Snapshot(self._ref().get())
+
+    def set(self, value):
+        self._ref().set(value)
+
+    def update(self, updates):
+        self._ref().update(updates)
+
+    def delete(self):
+        self._ref().delete()
+
+
 def get_db():
     if USE_FALLBACK:
         return MockDbRef()
-    return db.reference()
+    return RealDbRef()
 
 def users_ref():
     return get_db().child("users")
