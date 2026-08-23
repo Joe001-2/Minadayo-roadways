@@ -1,6 +1,52 @@
 {
   "rules": {
-    ".read": true,
-    ".write": true
+    ".read": false,
+    ".write": false,
+
+    "trips": {
+      ".read": true,
+      "$tripId": {
+        ".write": true,
+        ".validate": "!newData.exists() || newData.hasChildren(['trip_id'])"
+      }
+    },
+
+    "bookings": {
+      ".read": true,
+      "$bookingId": {
+        ".write": true,
+        ".validate": "!newData.exists() || newData.hasChildren(['booking_id', 'trip_id'])"
+      }
+    },
+
+    "users": {
+      ".read": true,
+      "$userId": {
+        ".write": true
+      }
+    },
+
+    "activity_logs": {
+      "$userId": {
+        ".read": true,
+        "$logId": {
+          ".write": true,
+          ".validate": "newData.hasChildren(['action', 'timestamp'])"
+        }
+      }
+    },
+
+    "trip_requests": {
+      ".read": true,
+      "$requestId": {
+        ".write": true,
+        ".validate": "!newData.exists() || newData.hasChildren(['request_id'])"
+      }
+    },
+
+    "_minadayo_health": {
+      ".read": false,
+      ".write": false
+    }
   }
 }
