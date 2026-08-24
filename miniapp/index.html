@@ -407,22 +407,33 @@
           }
           if (!db || !tripId) return;
           try {
-            const seatNumInt = parseInt(seatNumber, 10);
+            const seatNums = String(seatNumber).split(',').map(s => parseInt(s.trim(), 10)).filter(n => !isNaN(n));
             const tripRef = db.ref(`trips/${tripId}`);
             tripRef.once('value').then((snapshot) => {
               const trip = snapshot.val() || {};
               const currentSeats = Array.isArray(trip.booked_seats_list) ? [...trip.booked_seats_list] : [];
-              if (seatNumInt && !currentSeats.includes(seatNumInt)) {
-                currentSeats.push(seatNumInt);
-                const currentAvail = trip.available_seats !== undefined ? trip.available_seats : 14;
-                const newAvail = Math.max(0, currentAvail - 1);
-                tripRef.update({
-                  trip_id: tripId,
-                  booked_seats_list: currentSeats,
-                  available_seats: newAvail,
-                  status: newAvail <= 0 ? 'fully_booked' : (trip.status || 'active')
-                });
+              seatNums.forEach(num => {
+                if (num && !currentSeats.includes(num)) {
+                  currentSeats.push(num);
+                }
+              });
+              const totalSeats = trip.total_seats || trip.seats_total || 14;
+              const newAvail = Math.max(0, totalSeats - currentSeats.length);
+              const updatePayload = {
+                trip_id: tripId,
+                booked_seats_list: currentSeats,
+                available_seats: newAvail,
+                total_seats: totalSeats,
+                status: newAvail <= 0 ? 'fully_booked' : (trip.status || 'active')
+              };
+              if (!trip.origin && bookingData && bookingData.origin) {
+                updatePayload.origin = bookingData.origin;
+                updatePayload.destination = bookingData.destination || '';
+                updatePayload.departure_date = bookingData.departure_date || '';
+                updatePayload.departure_time = bookingData.departure_time || '';
+                updatePayload.fare_price = bookingData.fare_price || 35;
               }
+              tripRef.update(updatePayload);
             }).catch(() => {});
 
             if (bookingData && bookingData.booking_id) {
@@ -430,6 +441,7 @@
                 ...bookingData,
                 trip_id: tripId,
                 seat_number: String(seatNumber),
+                seats_booked: seatNums.length || 1,
                 created_at: new Date().toISOString()
               });
             }
@@ -706,12 +718,11 @@
       color: #000000 !important;
       border: 3px solid #e2e8f0 !important;
     }
-    .qr-card *,
-    .qr-code-box *,
-    .qr-canvas-container *,
-    .qr-code-surface * {
-      color: #000000 !important;
+    .qr-pixel-dark {
       fill: #000000 !important;
+    }
+    .qr-pixel-light {
+      fill: #ffffff !important;
     }
 
     /* ── Dark Mode High-Contrast Overrides ── */
@@ -790,12 +801,11 @@
       border: 3px solid #38bdf8 !important;
       box-shadow: 0 0 24px rgba(56, 189, 248, 0.3) !important;
     }
-    html.dark .qr-card *,
-    html.dark .qr-code-box *,
-    html.dark .qr-canvas-container *,
-    html.dark .qr-code-surface * {
-      color: #000000 !important;
+    html.dark .qr-pixel-dark {
       fill: #000000 !important;
+    }
+    html.dark .qr-pixel-light {
+      fill: #ffffff !important;
     }
 
     /* High contrast text tokens for buttons, icons, and labels */
@@ -1077,22 +1087,22 @@
 
     <!-- Quick Shortcuts -->
     <section class="px-5 mt-4 flex gap-3 animate-fade-in stagger-2">
-      <button onclick="selectSavedRoute('home')" class="flex-1 bg-surface-container-lowest border border-surface-variant rounded-xl p-4 flex items-center gap-3 shadow-sm hover:bg-surface-container-low hover:border-primary/30 active:scale-[0.97] transition-all duration-200">
-        <div class="w-10 h-10 rounded-full bg-primary-container/20 flex items-center justify-center text-primary shrink-0">
+      <button onclick="selectSavedRoute('home')" class="flex-1 min-w-0 bg-surface-container-lowest border border-surface-variant rounded-2xl p-3.5 flex items-center gap-3 shadow-sm hover:bg-surface-container-low hover:border-primary/30 active:scale-[0.97] transition-all duration-200 cursor-pointer">
+        <div class="w-10 h-10 rounded-full bg-primary-container/30 flex items-center justify-center text-primary shrink-0">
           <span class="material-symbols-outlined fill" style="font-size:20px;">home</span>
         </div>
-        <div class="text-left">
-          <span id="home-shortcut-route" class="block text-headline-sm text-on-surface">Home</span>
-          <span class="block text-body-sm text-on-surface-variant" id="home-shortcut-eta">25 mins</span>
+        <div class="text-left min-w-0 flex-1">
+          <span id="home-shortcut-route" class="block text-headline-sm text-on-surface font-bold truncate">Home</span>
+          <span class="block text-body-sm text-on-surface-variant truncate" id="home-shortcut-eta">25 mins</span>
         </div>
       </button>
-      <button onclick="selectSavedRoute('work')" class="flex-1 bg-surface-container-lowest border border-surface-variant rounded-xl p-4 flex items-center gap-3 shadow-sm hover:bg-surface-container-low hover:border-secondary/30 active:scale-[0.97] transition-all duration-200">
-        <div class="w-10 h-10 rounded-full bg-secondary-container/20 flex items-center justify-center text-secondary shrink-0">
+      <button onclick="selectSavedRoute('work')" class="flex-1 min-w-0 bg-surface-container-lowest border border-surface-variant rounded-2xl p-3.5 flex items-center gap-3 shadow-sm hover:bg-surface-container-low hover:border-secondary/30 active:scale-[0.97] transition-all duration-200 cursor-pointer">
+        <div class="w-10 h-10 rounded-full bg-secondary-container/30 flex items-center justify-center text-secondary shrink-0">
           <span class="material-symbols-outlined fill" style="font-size:20px;">work</span>
         </div>
-        <div class="text-left">
-          <span id="work-shortcut-route" class="block text-headline-sm text-on-surface">Work</span>
-          <span class="block text-body-sm text-on-surface-variant" id="work-shortcut-eta">45 mins</span>
+        <div class="text-left min-w-0 flex-1">
+          <span id="work-shortcut-route" class="block text-headline-sm text-on-surface font-bold truncate">Work</span>
+          <span class="block text-body-sm text-on-surface-variant truncate" id="work-shortcut-eta">45 mins</span>
         </div>
       </button>
     </section>
@@ -1354,77 +1364,87 @@
 <!-- ═══════════════════════════════════════════════════════════
      SCREEN 4: SELECT SEAT
 ═══════════════════════════════════════════════════════════════ -->
-<div id="screen-select-seat" class="screen bg-surface pb-36">
+<div id="screen-select-seat" class="screen bg-surface flex flex-col h-full overflow-hidden">
   <!-- Sub-page Header -->
-  <header class="flex items-center px-5 py-4 bg-surface sticky top-0 z-10 shadow-sm shadow-[0_4px_12px_rgba(0,54,55,0.03)]">
+  <header class="flex items-center px-5 py-4 bg-surface sticky top-0 z-10 shadow-sm shrink-0">
     <button onclick="goTo('select-trip')" class="p-2 -ml-2 rounded-full hover:bg-surface-container-low transition-colors duration-200 active:scale-95">
       <span class="material-symbols-outlined text-on-surface">arrow_back</span>
     </button>
     <h1 class="text-headline-md text-on-surface ml-2 font-bold">Select Seat</h1>
   </header>
 
-  <!-- Context -->
-  <section class="px-5 pt-5 pb-3">
-    <div class="flex justify-between items-end border-b border-surface-variant pb-4 animate-fade-in">
-      <div>
-        <p id="seat-route-label" class="text-label-md text-on-surface-variant uppercase tracking-wider mb-1">Express Route</p>
-        <p id="seat-vehicle-label" class="text-body-md text-on-surface font-semibold">14-Seater Minibus</p>
-      </div>
-      <div class="text-right">
-        <span id="seat-available-badge" class="text-label-md text-primary bg-primary-fixed-dim/30 px-3 py-1 rounded-full inline-block font-bold">
-          14 Seats Available
-        </span>
-      </div>
-    </div>
-  </section>
-
-  <!-- Legend -->
-  <section class="px-5 py-4 flex justify-center gap-6 flex-wrap animate-fade-in stagger-1">
-    <div class="flex items-center gap-2">
-      <div class="w-5 h-5 rounded-lg bg-surface-container-lowest border-2 border-primary"></div>
-      <span class="text-label-md text-on-surface-variant">Available</span>
-    </div>
-    <div class="flex items-center gap-2">
-      <div class="w-5 h-5 rounded-lg bg-error text-white flex items-center justify-center text-[10px] font-bold">✕</div>
-      <span class="text-label-md text-on-surface-variant">Occupied</span>
-    </div>
-    <div class="flex items-center gap-2">
-      <div class="w-5 h-5 rounded-lg bg-secondary border-2 border-secondary shadow-[0_2px_8px_rgba(140,79,16,0.3)]"></div>
-      <span class="text-label-md text-on-surface-variant">Selected</span>
-    </div>
-  </section>
-
-  <!-- Bus Canvas -->
-  <main class="flex justify-center px-5 pb-8 animate-scale-in stagger-2">
-    <div class="bg-surface-container-low border-[3px] border-surface-variant rounded-[48px] p-6 w-[280px] shadow-[inset_0_4px_16px_rgba(0,0,0,0.02)] relative flex flex-col items-center" style="border-top-left-radius: 64px; border-top-right-radius: 64px;">
-      <!-- Driver -->
-      <div class="w-full flex justify-between items-start mb-8 px-2 border-b-2 border-surface-variant/50 pb-4">
-        <span class="material-symbols-outlined text-outline-variant" style="font-size:32px;">steering</span>
-        <div class="w-12 h-12 rounded-xl bg-surface-variant/50 flex items-center justify-center">
-          <span class="material-symbols-outlined text-outline-variant">person</span>
+  <!-- Scrollable Bus Cabin Container -->
+  <div class="flex-1 overflow-y-auto pb-52 px-5 no-scrollbar">
+    <!-- Context -->
+    <section class="pt-3 pb-3">
+      <div class="flex justify-between items-end border-b border-surface-variant pb-3 animate-fade-in">
+        <div>
+          <p id="seat-route-label" class="text-label-md text-on-surface-variant uppercase tracking-wider mb-1">Express Route</p>
+          <p id="seat-vehicle-label" class="text-body-md text-on-surface font-semibold">14-Seater Minibus</p>
+        </div>
+        <div class="text-right">
+          <span id="seat-available-badge" class="text-label-md text-primary bg-primary-fixed-dim/30 px-3 py-1 rounded-full inline-block font-bold">
+            14 Seats Available
+          </span>
         </div>
       </div>
-      <!-- Seat Grid (rendered by JS) -->
-      <div class="grid grid-cols-4 gap-x-4 gap-y-6 w-full" id="seat-grid"></div>
-    </div>
-  </main>
+    </section>
+
+    <!-- Legend -->
+    <section class="py-3 flex justify-center gap-5 flex-wrap animate-fade-in stagger-1">
+      <div class="flex items-center gap-2">
+        <div class="w-5 h-5 rounded-lg bg-surface-container-lowest border-2 border-primary"></div>
+        <span class="text-label-md text-on-surface-variant">Available</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <div class="w-5 h-5 rounded-lg bg-error text-white flex items-center justify-center text-[10px] font-bold">✕</div>
+        <span class="text-label-md text-on-surface-variant">Occupied</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <div class="w-5 h-5 rounded-lg bg-secondary border-2 border-secondary shadow-[0_2px_8px_rgba(140,79,16,0.3)]"></div>
+        <span class="text-label-md text-on-surface-variant">Selected</span>
+      </div>
+    </section>
+
+    <!-- Bus Canvas -->
+    <main class="flex justify-center pt-2 pb-6 animate-scale-in stagger-2">
+      <div class="bg-surface-container-low border-[3px] border-surface-variant rounded-[48px] p-5 w-full max-w-[300px] shadow-[inset_0_4px_16px_rgba(0,0,0,0.02)] relative flex flex-col items-center" style="border-top-left-radius: 64px; border-top-right-radius: 64px;">
+        <!-- Driver Row -->
+        <div class="w-full flex justify-between items-center mb-6 px-3 border-b-2 border-surface-variant/50 pb-3">
+          <div class="flex items-center gap-1.5 text-outline-variant">
+            <span class="material-symbols-outlined" style="font-size:28px;">steering</span>
+            <span class="text-[11px] font-bold uppercase tracking-wider">Front</span>
+          </div>
+          <div class="w-10 h-10 rounded-xl bg-surface-variant/60 flex items-center justify-center">
+            <span class="material-symbols-outlined text-outline-variant" style="font-size:20px;">person</span>
+          </div>
+        </div>
+        <!-- Seat Grid (rendered by JS) -->
+        <div class="grid grid-cols-4 gap-3 w-full justify-items-center" id="seat-grid"></div>
+        <!-- Rear Indicator -->
+        <div class="w-full text-center mt-6 pt-3 border-t border-surface-variant/40">
+          <span class="text-[10px] uppercase font-bold text-outline tracking-widest">Back of Bus</span>
+        </div>
+      </div>
+    </main>
+  </div>
 
   <!-- Fixed Bottom Action Bar -->
-  <div class="fixed bottom-0 w-full bg-surface border-t border-surface-variant px-5 pt-4 pb-8 z-20" style="box-shadow: 0 -8px 24px rgba(0,54,55,0.06);">
-    <div class="flex justify-between items-end mb-4 px-2">
+  <div class="fixed bottom-0 w-full bg-surface border-t border-surface-variant px-5 pt-3 pb-7 z-20 shadow-[0_-8px_24px_rgba(0,54,55,0.08)]">
+    <div class="flex justify-between items-end mb-3 px-1">
       <div>
-        <p class="text-label-md text-on-surface-variant mb-0.5">Selected Seat</p>
-        <p class="text-headline-lg-mobile text-on-surface font-bold" id="selected-seat-label">--</p>
+        <p class="text-label-md text-on-surface-variant mb-0.5">Selected Seats</p>
+        <p class="text-headline-sm text-on-surface font-bold truncate max-w-[180px]" id="selected-seat-label">--</p>
         <p class="text-[11px] text-outline" id="seat-selection-status">Tap any seat to select</p>
       </div>
       <div class="text-right">
-        <p class="text-label-md text-on-surface-variant mb-0.5">Total Price</p>
+        <p class="text-label-md text-on-surface-variant mb-0.5">Total Amount</p>
         <p class="text-headline-lg-mobile text-secondary font-bold" id="seat-price-label">35 ETB</p>
-        <p class="text-[11px] text-emerald-600 font-semibold" id="seat-live-tag">● Live Rate</p>
+        <p class="text-[11px] text-emerald-600 font-semibold" id="seat-live-tag">● Full Upfront</p>
       </div>
     </div>
-    <button onclick="confirmBooking()" class="w-full bg-secondary text-on-secondary text-headline-sm py-4 rounded-xl shadow-[0_4px_16px_rgba(140,79,16,0.2)] transition-all duration-200 active:scale-[0.95] flex justify-center items-center gap-2 cursor-pointer">
-      <span>Confirm Seat</span>
+    <button id="confirm-seat-btn" onclick="confirmBooking()" class="w-full bg-secondary text-on-secondary text-headline-sm py-3.5 rounded-2xl shadow-[0_4px_16px_rgba(140,79,16,0.2)] transition-all duration-200 active:scale-[0.97] flex justify-center items-center gap-2 cursor-pointer font-bold">
+      <span>Confirm & Pay Seats</span>
       <span class="material-symbols-outlined">arrow_forward</span>
     </button>
   </div>
@@ -1515,42 +1535,42 @@
             <div id="ticket-qr-container" class="w-full h-full flex flex-col items-center justify-center bg-white rounded-xl">
               <svg viewBox="0 0 100 100" class="w-36 h-36" style="shape-rendering: crispEdges;">
                 <!-- QR Position Detection Patterns -->
-                <rect width="100" height="100" fill="#ffffff"/>
+                <rect class="qr-pixel-light" width="100" height="100" fill="#ffffff"/>
                 <!-- Top-Left Marker -->
-                <rect x="10" y="10" width="26" height="26" fill="#000000"/>
-                <rect x="14" y="14" width="18" height="18" fill="#ffffff"/>
-                <rect x="18" y="18" width="10" height="10" fill="#000000"/>
+                <rect class="qr-pixel-dark" x="10" y="10" width="26" height="26" fill="#000000"/>
+                <rect class="qr-pixel-light" x="14" y="14" width="18" height="18" fill="#ffffff"/>
+                <rect class="qr-pixel-dark" x="18" y="18" width="10" height="10" fill="#000000"/>
                 <!-- Top-Right Marker -->
-                <rect x="64" y="10" width="26" height="26" fill="#000000"/>
-                <rect x="68" y="14" width="18" height="18" fill="#ffffff"/>
-                <rect x="72" y="18" width="10" height="10" fill="#000000"/>
+                <rect class="qr-pixel-dark" x="64" y="10" width="26" height="26" fill="#000000"/>
+                <rect class="qr-pixel-light" x="68" y="14" width="18" height="18" fill="#ffffff"/>
+                <rect class="qr-pixel-dark" x="72" y="18" width="10" height="10" fill="#000000"/>
                 <!-- Bottom-Left Marker -->
-                <rect x="10" y="64" width="26" height="26" fill="#000000"/>
-                <rect x="14" y="68" width="18" height="18" fill="#ffffff"/>
-                <rect x="18" y="72" width="10" height="10" fill="#000000"/>
+                <rect class="qr-pixel-dark" x="10" y="64" width="26" height="26" fill="#000000"/>
+                <rect class="qr-pixel-light" x="14" y="68" width="18" height="18" fill="#ffffff"/>
+                <rect class="qr-pixel-dark" x="18" y="72" width="10" height="10" fill="#000000"/>
                 <!-- Timing & Data Blocks -->
-                <rect x="42" y="12" width="6" height="6" fill="#000000"/>
-                <rect x="52" y="12" width="6" height="6" fill="#000000"/>
-                <rect x="42" y="24" width="6" height="6" fill="#000000"/>
-                <rect x="42" y="34" width="6" height="6" fill="#000000"/>
-                <rect x="52" y="34" width="6" height="6" fill="#000000"/>
-                <rect x="12" y="42" width="6" height="6" fill="#000000"/>
-                <rect x="24" y="42" width="6" height="6" fill="#000000"/>
-                <rect x="34" y="42" width="6" height="6" fill="#000000"/>
-                <rect x="44" y="44" width="12" height="12" fill="#000000"/>
-                <rect x="60" y="42" width="6" height="6" fill="#000000"/>
-                <rect x="72" y="42" width="6" height="6" fill="#000000"/>
-                <rect x="82" y="42" width="6" height="6" fill="#000000"/>
-                <rect x="42" y="64" width="6" height="6" fill="#000000"/>
-                <rect x="52" y="64" width="6" height="6" fill="#000000"/>
-                <rect x="64" y="64" width="8" height="8" fill="#000000"/>
-                <rect x="76" y="64" width="6" height="6" fill="#000000"/>
-                <rect x="42" y="76" width="6" height="6" fill="#000000"/>
-                <rect x="64" y="76" width="6" height="6" fill="#000000"/>
-                <rect x="80" y="76" width="8" height="8" fill="#000000"/>
-                <rect x="42" y="86" width="14" height="6" fill="#000000"/>
-                <rect x="64" y="86" width="8" height="6" fill="#000000"/>
-                <rect x="80" y="86" width="6" height="6" fill="#000000"/>
+                <rect class="qr-pixel-dark" x="42" y="12" width="6" height="6" fill="#000000"/>
+                <rect class="qr-pixel-dark" x="52" y="12" width="6" height="6" fill="#000000"/>
+                <rect class="qr-pixel-dark" x="42" y="24" width="6" height="6" fill="#000000"/>
+                <rect class="qr-pixel-dark" x="42" y="34" width="6" height="6" fill="#000000"/>
+                <rect class="qr-pixel-dark" x="52" y="34" width="6" height="6" fill="#000000"/>
+                <rect class="qr-pixel-dark" x="12" y="42" width="6" height="6" fill="#000000"/>
+                <rect class="qr-pixel-dark" x="24" y="42" width="6" height="6" fill="#000000"/>
+                <rect class="qr-pixel-dark" x="34" y="42" width="6" height="6" fill="#000000"/>
+                <rect class="qr-pixel-dark" x="44" y="44" width="12" height="12" fill="#000000"/>
+                <rect class="qr-pixel-dark" x="60" y="42" width="6" height="6" fill="#000000"/>
+                <rect class="qr-pixel-dark" x="72" y="42" width="6" height="6" fill="#000000"/>
+                <rect class="qr-pixel-dark" x="82" y="42" width="6" height="6" fill="#000000"/>
+                <rect class="qr-pixel-dark" x="42" y="64" width="6" height="6" fill="#000000"/>
+                <rect class="qr-pixel-dark" x="52" y="64" width="6" height="6" fill="#000000"/>
+                <rect class="qr-pixel-dark" x="64" y="64" width="8" height="8" fill="#000000"/>
+                <rect class="qr-pixel-dark" x="76" y="64" width="6" height="6" fill="#000000"/>
+                <rect class="qr-pixel-dark" x="42" y="76" width="6" height="6" fill="#000000"/>
+                <rect class="qr-pixel-dark" x="64" y="76" width="6" height="6" fill="#000000"/>
+                <rect class="qr-pixel-dark" x="80" y="76" width="8" height="8" fill="#000000"/>
+                <rect class="qr-pixel-dark" x="42" y="86" width="14" height="6" fill="#000000"/>
+                <rect class="qr-pixel-dark" x="64" y="86" width="8" height="6" fill="#000000"/>
+                <rect class="qr-pixel-dark" x="80" y="86" width="6" height="6" fill="#000000"/>
               </svg>
             </div>
           </div>
@@ -1664,12 +1684,7 @@
         </div>
         <div class="text-center">
           <h2 id="profile-name" class="text-headline-lg-mobile text-on-surface mb-1">Traveller</h2>
-          <div class="flex flex-wrap justify-center items-center gap-2 mt-2">
-            <span class="inline-flex items-center gap-1 bg-secondary/10 text-secondary px-3 py-1 rounded-full text-label-md border border-secondary/20">
-              <span class="material-symbols-outlined" style="font-size:16px;">stars</span>
-              Gold Member
-            </span>
-          </div>
+          <p id="profile-handle" class="text-body-sm text-outline">@traveller</p>
         </div>
       </div>
     </section>
@@ -1885,24 +1900,39 @@
   <main class="flex-1 px-5 pt-6 pb-8">
     <p class="text-body-md text-on-surface-variant mb-4">Welcome, Scheduler! This area is for managing trips and verifying payments.</p>
     
-    <!-- Stats -->
+    <!-- Interactive Admin Stats Grid -->
     <div id="admin-stats" class="grid grid-cols-2 gap-3 mb-6">
-      <div class="bg-surface-container-lowest rounded-xl p-4 shadow-sm border border-surface-variant text-center">
-        <p class="text-headline-sm text-primary font-bold" id="stat-users">-</p>
-        <p class="text-label-sm text-on-surface-variant mt-1">Users</p>
-      </div>
-      <div class="bg-surface-container-lowest rounded-xl p-4 shadow-sm border border-surface-variant text-center">
-        <p class="text-headline-sm text-primary font-bold" id="stat-trips">-</p>
-        <p class="text-label-sm text-on-surface-variant mt-1">Active Trips</p>
-      </div>
-      <div class="bg-surface-container-lowest rounded-xl p-4 shadow-sm border border-surface-variant text-center">
-        <p class="text-headline-sm text-primary font-bold" id="stat-bookings">-</p>
-        <p class="text-label-sm text-on-surface-variant mt-1">Bookings</p>
-      </div>
-      <div class="bg-surface-container-lowest rounded-xl p-4 shadow-sm border border-surface-variant text-center">
-        <p class="text-headline-sm text-primary font-bold" id="stat-revenue">-</p>
-        <p class="text-label-sm text-on-surface-variant mt-1">Revenue (ETB)</p>
-      </div>
+      <button onclick="goTo('admin-user-search'); loadAdminUserSearch();" class="bg-surface-container-lowest rounded-2xl p-4 shadow-sm border border-surface-variant text-center hover:border-primary active:scale-[0.97] transition-all cursor-pointer group">
+        <p class="text-headline-md text-primary font-bold group-hover:scale-105 transition-transform" id="stat-users">-</p>
+        <p class="text-label-sm text-on-surface-variant font-semibold mt-1 flex items-center justify-center gap-1">
+          <span class="material-symbols-outlined text-sm text-primary">group</span>
+          Users & Records
+        </p>
+      </button>
+
+      <button onclick="goTo('admin-trips'); loadAdminTrips();" class="bg-surface-container-lowest rounded-2xl p-4 shadow-sm border border-surface-variant text-center hover:border-primary active:scale-[0.97] transition-all cursor-pointer group">
+        <p class="text-headline-md text-primary font-bold group-hover:scale-105 transition-transform" id="stat-trips">-</p>
+        <p class="text-label-sm text-on-surface-variant font-semibold mt-1 flex items-center justify-center gap-1">
+          <span class="material-symbols-outlined text-sm text-primary">route</span>
+          Active Trips
+        </p>
+      </button>
+
+      <button onclick="goTo('admin-verify-receipts'); loadAdminBookings();" class="bg-surface-container-lowest rounded-2xl p-4 shadow-sm border border-surface-variant text-center hover:border-primary active:scale-[0.97] transition-all cursor-pointer group">
+        <p class="text-headline-md text-primary font-bold group-hover:scale-105 transition-transform" id="stat-bookings">-</p>
+        <p class="text-label-sm text-on-surface-variant font-semibold mt-1 flex items-center justify-center gap-1">
+          <span class="material-symbols-outlined text-sm text-primary">confirmation_number</span>
+          Bookings & Receipts
+        </p>
+      </button>
+
+      <button onclick="goTo('admin-reports'); loadAdminReportsData();" class="bg-surface-container-lowest rounded-2xl p-4 shadow-sm border border-surface-variant text-center hover:border-primary active:scale-[0.97] transition-all cursor-pointer group">
+        <p class="text-headline-md text-secondary font-bold group-hover:scale-105 transition-transform" id="stat-revenue">-</p>
+        <p class="text-label-sm text-on-surface-variant font-semibold mt-1 flex items-center justify-center gap-1">
+          <span class="material-symbols-outlined text-sm text-secondary">payments</span>
+          Revenue (ETB)
+        </p>
+      </button>
     </div>
     
     <div class="grid grid-cols-2 gap-4 mb-4">
@@ -2513,7 +2543,19 @@
   <div class="bg-surface-container-lowest w-full max-w-md rounded-t-3xl p-6 pb-10 animate-slide-up shadow-[-8px_-4px_24px_rgba(0,0,0,0.1)]">
     <div class="w-10 h-1 bg-outline-variant rounded-full mx-auto mb-5"></div>
     <h3 class="text-headline-sm text-on-surface font-bold mb-1">Choose Payment Method</h3>
-    <p class="text-body-sm text-on-surface-variant mb-5">Select how you'd like to pay for this trip.</p>
+    <p class="text-body-sm text-on-surface-variant mb-4">Complete full upfront payment to confirm your seat reservation.</p>
+
+    <!-- Payment Summary Bar -->
+    <div id="payment-summary-bar" class="flex justify-between items-center bg-surface-container-low p-3.5 rounded-2xl mb-4 border border-surface-variant">
+      <div>
+        <p class="text-[10px] text-outline uppercase font-bold">Seats Selected</p>
+        <p id="payment-summary-seats" class="text-body-md font-bold text-on-surface">Seat --</p>
+      </div>
+      <div class="text-right">
+        <p class="text-[10px] text-outline uppercase font-bold">Total Fare</p>
+        <p id="payment-summary-total" class="text-headline-sm font-bold text-secondary">35 ETB</p>
+      </div>
+    </div>
 
     <div id="payment-methods-list" class="flex flex-col gap-3 mb-5">
       <div class="text-center py-6 text-on-surface-variant text-body-sm">Loading payment methods...</div>
@@ -2671,9 +2713,59 @@
           <span class="material-symbols-outlined text-lg">lock_open</span>
           Verify & Unlock Admin Panel
         </button>
-        <button onclick="signInAsGoogleAdmin()" class="w-full bg-surface-container text-on-surface py-2.5 rounded-2xl text-label-md font-semibold hover:bg-surface-container-high active:scale-[0.98] transition-all cursor-pointer flex items-center justify-center gap-2 border border-outline-variant/30">
-          <span class="material-symbols-outlined text-lg text-secondary">admin_panel_settings</span>
-          Login with Google Admin Email
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Request Admin Access Modal (For Non-Admin Passengers) -->
+<div id="request-admin-access-modal" class="hidden fixed inset-0 z-[100] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4" onclick="if(event.target===this)closeAdminAccessRequestModal()">
+  <div class="bg-surface-container-lowest border-2 border-secondary/40 w-full max-w-md rounded-3xl p-6 shadow-2xl flex flex-col max-h-[90vh] animate-scale-in">
+    <div class="flex items-center justify-between pb-3 border-b border-surface-variant">
+      <div class="flex items-center gap-2">
+        <div class="w-10 h-10 rounded-full bg-secondary/15 flex items-center justify-center text-secondary">
+          <span class="material-symbols-outlined">badge</span>
+        </div>
+        <div>
+          <h3 class="text-headline-sm font-bold text-on-surface">Admin Access Request</h3>
+          <p class="text-[11px] text-on-surface-variant">Superadmin Approval Required</p>
+        </div>
+      </div>
+      <button onclick="closeAdminAccessRequestModal()" class="w-8 h-8 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant hover:text-primary cursor-pointer border-none">
+        <span class="material-symbols-outlined" style="font-size:18px;">close</span>
+      </button>
+    </div>
+
+    <div class="py-4 space-y-3.5">
+      <div class="bg-secondary-container/20 rounded-2xl p-3.5 border border-secondary/30">
+        <p class="text-body-sm text-on-surface font-semibold flex items-center gap-1.5 mb-1">
+          <span class="material-symbols-outlined text-secondary text-base">lock</span>
+          Restricted Portal
+        </p>
+        <p class="text-label-sm text-on-surface-variant leading-relaxed">
+          Direct passcode access is restricted to the platform owner (<strong>josemedia0314@gmail.com</strong>). You can submit a request below for superadmin approval.
+        </p>
+      </div>
+
+      <div>
+        <label class="text-label-md font-bold text-on-surface block mb-1">Your Full Name</label>
+        <input id="rar-name" type="text" placeholder="Full name" class="w-full bg-surface-container-low border border-surface-variant rounded-xl py-3 px-4 text-body-md text-on-background focus:outline-none focus:ring-2 focus:ring-secondary transition-all" />
+      </div>
+
+      <div>
+        <label class="text-label-md font-bold text-on-surface block mb-1">Phone Number</label>
+        <input id="rar-phone" type="tel" placeholder="09XXXXXXXX" class="w-full bg-surface-container-low border border-surface-variant rounded-xl py-3 px-4 text-body-md text-on-background focus:outline-none focus:ring-2 focus:ring-secondary transition-all" />
+      </div>
+
+      <div>
+        <label class="text-label-md font-bold text-on-surface block mb-1">Role / Reason</label>
+        <input id="rar-reason" type="text" placeholder="e.g. Station Dispatcher / Fleet Manager" class="w-full bg-surface-container-low border border-surface-variant rounded-xl py-3 px-4 text-body-md text-on-background focus:outline-none focus:ring-2 focus:ring-secondary transition-all" />
+      </div>
+
+      <div class="pt-2">
+        <button onclick="submitAdminAccessRequest()" id="rar-submit-btn" class="w-full bg-secondary text-on-secondary py-3.5 rounded-2xl text-label-md font-bold shadow-md hover:bg-secondary/90 active:scale-[0.98] transition-all cursor-pointer flex items-center justify-center gap-2">
+          <span class="material-symbols-outlined text-lg">send</span>
+          Submit Request to Superadmin
         </button>
       </div>
     </div>
@@ -3505,6 +3597,18 @@
     const savedName = savedProfile.first_name || localStorage.getItem('md_first_name') || '';
     const savedFullName = savedProfile.full_name || localStorage.getItem('md_first_name') || '';
     const savedAvatar = savedProfile.profile_picture_url || localStorage.getItem('md_avatar');
+    const savedUsername = savedProfile.username || localStorage.getItem('md_username') || '';
+
+    function renderAvatar(avatarUrl, nameStr) {
+      const profileAvatarEl = document.getElementById('profile-avatar');
+      if (!profileAvatarEl) return;
+      if (avatarUrl) {
+        profileAvatarEl.innerHTML = `<img src="${avatarUrl}" class="w-full h-full object-cover rounded-full" onerror="this.parentElement.innerHTML='<span class=\\'material-symbols-outlined fill text-on-primary-container\\' style=\\'font-size:28px;\\'>person</span>'" />`;
+      } else {
+        const initial = (nameStr || 'P').charAt(0).toUpperCase();
+        profileAvatarEl.innerHTML = `<div class="w-full h-full bg-gradient-to-tr from-primary to-secondary flex items-center justify-center text-white font-bold text-xl rounded-full">${initial}</div>`;
+      }
+    }
 
     if (savedName) {
       const homeNameEl = document.getElementById('home-name');
@@ -3513,15 +3617,12 @@
     if (savedFullName) {
       const profileNameEl = document.getElementById('profile-name');
       if (profileNameEl) profileNameEl.textContent = savedFullName;
+      const profileHandleEl = document.getElementById('profile-handle');
+      if (profileHandleEl) profileHandleEl.textContent = savedUsername ? `@${savedUsername}` : `@${savedName.toLowerCase() || 'traveller'}`;
       const ticketNameEl = document.getElementById('ticket-name');
       if (ticketNameEl) ticketNameEl.textContent = savedFullName;
     }
-    if (savedAvatar) {
-      const profileAvatarEl = document.getElementById('profile-avatar');
-      if (profileAvatarEl) {
-        profileAvatarEl.innerHTML = `<img src="${savedAvatar}" class="w-full h-full object-cover rounded-full" />`;
-      }
-    }
+    renderAvatar(savedAvatar, savedName);
 
     updateProfileAuthBadge();
 
@@ -3536,6 +3637,13 @@
         userId = String(user.id);
         const name = user.first_name || 'Traveller';
         const fullName = `${user.first_name || ''} ${user.last_name || ''}`.trim() || 'Traveller';
+        const photo = user.photo_url || savedAvatar || '';
+
+        localStorage.setItem('md_user_id', String(user.id));
+        if (user.first_name) localStorage.setItem('md_first_name', user.first_name);
+        if (user.last_name) localStorage.setItem('md_last_name', user.last_name);
+        if (user.username) localStorage.setItem('md_username', user.username);
+        if (photo) localStorage.setItem('md_avatar', photo);
 
         const homeNameEl = document.getElementById('home-name');
         if (homeNameEl) homeNameEl.textContent = `Where are you headed, ${name}?`;
@@ -3543,6 +3651,10 @@
         if (ticketNameEl) ticketNameEl.textContent = fullName;
         const profileNameEl = document.getElementById('profile-name');
         if (profileNameEl) profileNameEl.textContent = fullName;
+        const profileHandleEl = document.getElementById('profile-handle');
+        if (profileHandleEl) profileHandleEl.textContent = user.username ? `@${user.username}` : `@${name.toLowerCase()}`;
+
+        renderAvatar(photo, name);
 
         // Show Telegram SSO button on login screen
         const tgSec = document.getElementById('login-tg-section');
@@ -3636,38 +3748,63 @@
 
     try {
       const u = tg?.initDataUnsafe?.user || {};
-      const payload = {
-        email: '',
-        phone_number: '',
-        first_name: u.first_name || 'User',
-        last_name: u.last_name || '',
-        username: u.username || '',
-        full_name: `${u.first_name || ''} ${u.last_name || ''}`.trim() || 'Telegram User',
-        profile_picture_url: u.photo_url || '',
-        accepted_terms: true
+      const tId = String(u.id || userId || '100000001');
+      const fn = u.first_name || 'Passenger';
+      const ln = u.last_name || '';
+      const un = u.username || '';
+      const fullName = `${fn} ${ln}`.trim() || 'Passenger';
+      const photoUrl = u.photo_url || localStorage.getItem('md_avatar') || '';
+
+      const profileData = {
+        user_id: tId,
+        telegram_id: tId,
+        first_name: fn,
+        last_name: ln,
+        username: un,
+        full_name: fullName,
+        phone_number: localStorage.getItem('md_phone') || '',
+        email: localStorage.getItem('md_email') || '',
+        profile_picture_url: photoUrl,
+        auth_provider: 'telegram',
+        accepted_terms: true,
+        last_updated: new Date().toISOString()
       };
 
-      if (window.FirebaseSync && typeof window.FirebaseSync.syncUserProfile === 'function' && u.id) {
-        window.FirebaseSync.syncUserProfile(u.id, {
-          ...payload,
-          telegram_id: String(u.id),
-          auth_provider: 'telegram'
-        });
-        window.FirebaseSync.logUserAction(u.id, 'telegram_sso_login', `Logged in as @${u.username || u.first_name || u.id}`);
-      }
-
-      const res = await fetch(`${API_BASE}/users/auth/sync`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...authHeaders() },
-        body: JSON.stringify(payload)
-      });
-      const data = await res.json();
-
+      // 1. Direct LocalStorage persistence
+      userId = tId;
+      localStorage.setItem('md_user_id', tId);
+      localStorage.setItem('md_first_name', fn);
+      localStorage.setItem('md_last_name', ln);
+      localStorage.setItem('md_username', un);
+      if (photoUrl) localStorage.setItem('md_avatar', photoUrl);
+      localStorage.setItem('md_user_profile', JSON.stringify(profileData));
       localStorage.setItem('md_session_synced', 'true');
       localStorage.setItem('md_terms_accepted', 'true');
+      sessionStorage.removeItem('md_guest_mode');
+
+      // 2. Direct Firebase Realtime Database persistence & sync
+      if (window.firebaseDb) {
+        try {
+          window.firebaseDb.ref(`users/${tId}`).update(profileData);
+        } catch(e){}
+      }
+      if (window.FirebaseSync && typeof window.FirebaseSync.syncUserProfile === 'function') {
+        window.FirebaseSync.syncUserProfile(tId, profileData);
+        window.FirebaseSync.logUserAction(tId, 'telegram_sso_login', `Logged in as @${un || fn}`);
+      }
+
+      // 3. Dispatch to backend API
+      try {
+        await fetch(`${API_BASE}/users/auth/sync`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...authHeaders() },
+          body: JSON.stringify(profileData)
+        });
+      } catch(e){}
+
       await refreshSession();
       goTo('home');
-      if (tg && tg.showAlert) tg.showAlert(`Welcome, ${u.first_name || u.username || 'Traveller'}!`);
+      if (tg && tg.showAlert) tg.showAlert(`Welcome, ${fn}!`);
     } catch (e) {
       console.warn('Telegram auth sync error:', e);
       localStorage.setItem('md_session_synced', 'true');
@@ -4426,28 +4563,118 @@
   // Precomputed SHA-256 hash of the default system master key
   const MASTER_ADMIN_HASH = '82ccc9bd0d9e0cfd9b1eef618f175bbcd6b629894616d5ecc4b7e0525a546079';
 
+  function isSuperAdminOwner() {
+    const profile = JSON.parse(localStorage.getItem('md_user_profile') || '{}');
+    const email = (profile.email || localStorage.getItem('md_email') || localStorage.getItem('md_admin_email') || '').toLowerCase().trim();
+    const allowed = ['josemedis0314@gmail.com', 'josemedia0314@gmail.com'];
+    return allowed.includes(email);
+  }
+
   function openAdminSecurityModal() {
     if (isCurrentGuest()) {
-      alert('🔒 Administrator Access is restricted.\nPlease sign in with your phone or account first before entering administrator authorization.');
+      alert('🔒 Administrator Access is restricted.\nPlease sign in with your phone or account first.');
       goTo('login');
       return;
     }
-    const profile = JSON.parse(localStorage.getItem('md_user_profile') || '{}');
-    const isSuper = (userRole === 'superadmin' || (profile.email && profile.email.toLowerCase() === 'josemedia0314@gmail.com'));
-    if (isSuper) {
-      // Superadmin owner gets direct access without needing to type passcode
+
+    const isOwner = isSuperAdminOwner();
+    const role = localStorage.getItem('md_user_role') || userRole;
+    const isApprovedAdmin = (role === 'admin' || role === 'superadmin');
+
+    // If owner or approved admin already unlocked in session
+    if ((isOwner || isApprovedAdmin) && localStorage.getItem('md_admin_authenticated') === 'true') {
       goTo('admin');
       return;
     }
-    const modal = document.getElementById('admin-passcode-modal');
-    if (modal) {
-      modal.classList.remove('hidden');
-      const passInput = document.getElementById('admin-passcode-input');
-      if (passInput) {
-        passInput.value = '';
-        setTimeout(() => passInput.focus(), 200);
+
+    // Only owner or approved admins get the Passcode modal
+    if (isOwner || isApprovedAdmin) {
+      const modal = document.getElementById('admin-passcode-modal');
+      if (modal) {
+        modal.classList.remove('hidden');
+        const passInput = document.getElementById('admin-passcode-input');
+        if (passInput) {
+          passInput.value = '';
+          setTimeout(() => passInput.focus(), 200);
+        }
       }
+      return;
     }
+
+    // For all other users: open Request Admin Access dialog
+    openAdminAccessRequestModal();
+  }
+
+  function openAdminAccessRequestModal() {
+    const modal = document.getElementById('request-admin-access-modal');
+    if (!modal) return;
+    const profile = JSON.parse(localStorage.getItem('md_user_profile') || '{}');
+    const nameInput = document.getElementById('rar-name');
+    const phoneInput = document.getElementById('rar-phone');
+    if (nameInput) nameInput.value = profile.full_name || localStorage.getItem('md_first_name') || '';
+    if (phoneInput) phoneInput.value = profile.phone_number || localStorage.getItem('md_phone') || '';
+    modal.classList.remove('hidden');
+  }
+
+  function closeAdminAccessRequestModal() {
+    const modal = document.getElementById('request-admin-access-modal');
+    if (modal) modal.classList.add('hidden');
+  }
+
+  async function submitAdminAccessRequest() {
+    const name = document.getElementById('rar-name')?.value?.trim();
+    const phone = document.getElementById('rar-phone')?.value?.trim();
+    const reason = document.getElementById('rar-reason')?.value?.trim();
+
+    if (!name || !phone) {
+      alert('Please fill in your name and phone number.');
+      return;
+    }
+
+    const submitBtn = document.getElementById('rar-submit-btn');
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<span class="material-symbols-outlined animate-spin text-base">sync</span> Submitting...';
+    }
+
+    const currentUid = String(userId || (firebaseUser && firebaseUser.uid) || localStorage.getItem('md_user_id') || '100000001');
+    const requestPayload = {
+      request_id: `REQ-${Date.now()}`,
+      requester_id: currentUid,
+      user_id: currentUid,
+      full_name: name,
+      phone_number: phone,
+      requested_role: 'admin',
+      reason: reason || 'Staff / Dispatcher Access Request',
+      status: 'pending',
+      created_at: new Date().toISOString()
+    };
+
+    // 1. Write to Firebase Realtime Database
+    if (window.firebaseDb) {
+      try {
+        window.firebaseDb.ref(`admin_requests/${currentUid}`).set(requestPayload);
+      } catch(e){}
+    }
+
+    // 2. Dispatch to backend
+    try {
+      await fetch(`${API_BASE}/admin/request_access`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...authHeaders() },
+        body: JSON.stringify(requestPayload)
+      });
+    } catch(e){}
+
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = '<span class="material-symbols-outlined text-lg">send</span> Submit Request to Superadmin';
+    }
+
+    closeAdminAccessRequestModal();
+    const msg = '🎉 Admin Access Request Submitted!\nYour request has been forwarded to the platform superadministrator (josemedia0314@gmail.com) for review and approval.';
+    if (tg && tg.showAlert) tg.showAlert(msg);
+    else alert(msg);
   }
 
   // ── Scheduled Trip Requesting (1+ Week Ahead Pool) ─────────
@@ -5324,6 +5551,16 @@
     const phoneSection = document.getElementById('payment-phone-section');
     const confirmBtn = document.getElementById('pay-confirm-btn');
 
+    const count = (selectedSeats && selectedSeats.length) ? selectedSeats.length : (selectedSeatNum ? 1 : 0);
+    const fare = (selectedTrip && selectedTrip.fare_price) ? selectedTrip.fare_price : 35;
+    const totalAmount = count * fare;
+    const seatStr = (selectedSeats && selectedSeats.length) ? selectedSeats.join(', ') : (selectedSeatNum || '--');
+
+    const summarySeatsEl = document.getElementById('payment-summary-seats');
+    const summaryTotalEl = document.getElementById('payment-summary-total');
+    if (summarySeatsEl) summarySeatsEl.textContent = count > 1 ? `Seats ${seatStr} (${count})` : `Seat ${seatStr}`;
+    if (summaryTotalEl) summaryTotalEl.textContent = `${totalAmount} ETB`;
+
     phoneSection.classList.add('hidden');
     confirmBtn.disabled = true;
     confirmBtn.classList.add('opacity-50', 'pointer-events-none');
@@ -5457,19 +5694,24 @@
   function submitBookingWithPayment() {
     if (!requireAuthGuard('complete booking payment')) return;
     if (!selectedTrip || !selectedPaymentMethod) return;
-    if (!selectedSeatNum) {
-      alert("Please select a seat first.");
+    const seatCount = (selectedSeats && selectedSeats.length) ? selectedSeats.length : (selectedSeatNum ? 1 : 0);
+    if (seatCount === 0) {
+      alert("Please select at least one seat first.");
       return;
     }
     closePaymentPanel();
 
     const phoneInput = document.getElementById('payment-phone-input');
     const phone = (phoneInput && phoneInput.value.trim()) || '09000000000';
+    const seatStr = (selectedSeats && selectedSeats.length) ? selectedSeats.join(', ') : selectedSeatNum;
+    const totalAmount = (selectedTrip.fare_price || 35) * seatCount;
 
     const payload = {
       trip_id: selectedTrip.trip_id,
-      seats_booked: 1,
-      seat_number: selectedSeatNum,
+      seats_booked: seatCount,
+      seat_number: seatStr,
+      total_amount: totalAmount,
+      fare_price: selectedTrip.fare_price || 35,
       telebirr_phone: phone,
       telebirr_transaction_id: "TXN-" + Math.random().toString(36).substr(2, 9).toUpperCase()
     };
@@ -5482,7 +5724,7 @@
     .then(res => res.json())
     .then(data => {
       if (data.success && data.booking) {
-        confirmPaymentOnBackend(data.booking);
+        confirmPaymentOnBackend({ ...data.booking, total_amount: totalAmount, seats_booked: seatCount, seat_number: seatStr });
       } else {
         alert("Booking failed: " + (data.detail || "Error occurred"));
       }
@@ -5492,7 +5734,10 @@
       const mockBooking = {
         booking_id: "mock-booking-id",
         ticket_code: "MDR-" + Math.random().toString(36).substr(2, 6).toUpperCase(),
-        total_amount: selectedTrip.fare_price
+        total_amount: totalAmount,
+        seats_booked: seatCount,
+        seat_number: seatStr,
+        fare_price: selectedTrip.fare_price || 35
       };
       showConfirmation(mockBooking);
     });
@@ -5742,24 +5987,31 @@
       if (timeEl) timeEl.textContent = selectedTrip.departure_time || '08:30 AM';
       if (dateEl) dateEl.textContent = selectedTrip.departure_date || new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
-      // Persist booked seat in Live Memory Strategy & Firebase Realtime DB universally
-      if (selectedSeatNum && selectedTrip) {
+      // Persist booked seats in Live Memory Strategy & Firebase Realtime DB universally
+      if (selectedTrip) {
         if (!LiveMemoryManager.state.bookedSeatsMap) LiveMemoryManager.state.bookedSeatsMap = {};
         if (!LiveMemoryManager.state.bookedSeatsMap[selectedTrip.trip_id]) {
           LiveMemoryManager.state.bookedSeatsMap[selectedTrip.trip_id] = [];
         }
-        const sNum = parseInt(selectedSeatNum, 10);
-        if (sNum && !LiveMemoryManager.state.bookedSeatsMap[selectedTrip.trip_id].includes(sNum)) {
-          LiveMemoryManager.state.bookedSeatsMap[selectedTrip.trip_id].push(sNum);
-        }
+        const seatList = (selectedSeats && selectedSeats.length)
+          ? selectedSeats
+          : String(selectedSeatNum || booking?.seat_number || '07').split(',').map(s => s.trim());
+
+        seatList.forEach(s => {
+          const sNum = parseInt(s, 10);
+          if (sNum && !LiveMemoryManager.state.bookedSeatsMap[selectedTrip.trip_id].includes(sNum)) {
+            LiveMemoryManager.state.bookedSeatsMap[selectedTrip.trip_id].push(sNum);
+          }
+        });
         LiveMemoryManager.saveState();
 
         // Push to Supabase (PostgreSQL) & Firebase for instant cross-device universal sync
+        const seatStr = seatList.join(', ');
         if (window.SupabaseSync && typeof window.SupabaseSync.recordSeatBooking === 'function') {
-          window.SupabaseSync.recordSeatBooking(selectedTrip.trip_id || selectedTrip.id, selectedSeatNum, fullBookingRecord);
+          window.SupabaseSync.recordSeatBooking(selectedTrip.trip_id || selectedTrip.id, seatStr, fullBookingRecord);
         }
         if (window.FirebaseSync && typeof window.FirebaseSync.recordSeatBooking === 'function') {
-          window.FirebaseSync.recordSeatBooking(selectedTrip.trip_id, selectedSeatNum, fullBookingRecord);
+          window.FirebaseSync.recordSeatBooking(selectedTrip.trip_id, seatStr, fullBookingRecord);
         }
       }
     }
@@ -5780,18 +6032,40 @@
   }
 
   // ── Seat Selection Functions (Live Price & Seats Count Synchronized) ───────
+  let selectedSeats = [];
+
   function updateSelectSeatDetails() {
     const selectedSeatLabel = document.getElementById('selected-seat-label');
-    if (selectedSeatLabel) selectedSeatLabel.textContent = selectedSeatNum || '--';
+    const count = selectedSeats.length;
+    if (selectedSeatLabel) {
+      if (count === 0) {
+        selectedSeatLabel.textContent = '--';
+      } else if (count === 1) {
+        selectedSeatLabel.textContent = `Seat ${selectedSeats[0]}`;
+      } else {
+        selectedSeatLabel.textContent = `${selectedSeats.join(', ')} (${count} seats)`;
+      }
+    }
 
     const statusLabel = document.getElementById('seat-selection-status');
     if (statusLabel) {
-      statusLabel.textContent = selectedSeatNum ? `Seat ${selectedSeatNum} selected` : 'Tap any seat to select';
+      statusLabel.textContent = count > 0 ? `${count} seat${count > 1 ? 's' : ''} selected` : 'Tap any seat to select';
     }
 
     if (selectedTrip) {
+      const fare = selectedTrip.fare_price || 35;
+      const totalFare = count > 0 ? (fare * count) : fare;
       const priceLabel = document.getElementById('seat-price-label');
-      if (priceLabel) priceLabel.textContent = `${selectedTrip.fare_price || 35} ETB`;
+      if (priceLabel) priceLabel.textContent = `${totalFare} ETB`;
+
+      const confirmBtn = document.getElementById('confirm-seat-btn');
+      if (confirmBtn) {
+        if (count > 1) {
+          confirmBtn.innerHTML = `<span>Confirm & Pay ${count} Seats (${totalFare} ETB)</span><span class="material-symbols-outlined">arrow_forward</span>`;
+        } else {
+          confirmBtn.innerHTML = `<span>Confirm & Pay Seat (${totalFare} ETB)</span><span class="material-symbols-outlined">arrow_forward</span>`;
+        }
+      }
 
       const routeLabel = document.getElementById('seat-route-label');
       if (routeLabel) routeLabel.textContent = selectedTrip.notes || `${selectedTrip.origin} → ${selectedTrip.destination}`;
@@ -5842,6 +6116,7 @@
       layout.push({ type: 'seat', num: backStart + i });
     }
 
+    selectedSeats = [];
     selectedSeatNum = null;
     updateSelectSeatDetails();
 
@@ -5854,9 +6129,9 @@
       const strNum = String(num);
       const isBooked = bookedSeats.includes(num) || bookedSeats.includes(padded) || bookedSeats.includes(strNum);
       if (isBooked) {
-        return `<button class="w-11 h-11 rounded-xl bg-error/90 text-white text-headline-sm flex items-center justify-center font-bold shadow-sm opacity-80 cursor-not-allowed border border-error" disabled data-seat="${num}" title="Seat ${num} is occupied">✕</button>`;
+        return `<button class="w-10 h-10 rounded-xl bg-error/90 text-white text-headline-sm flex items-center justify-center font-bold shadow-sm opacity-80 cursor-not-allowed border border-error" disabled data-seat="${num}" title="Seat ${num} is occupied">✕</button>`;
       }
-      return `<button class="seat-btn w-11 h-11 rounded-xl bg-surface-container-lowest border-2 border-primary text-primary text-headline-sm flex items-center justify-center font-bold hover:bg-primary-container hover:text-on-primary-container shadow-sm transition-all cursor-pointer" data-seat="${num}">${num}</button>`;
+      return `<button class="seat-btn w-10 h-10 rounded-xl bg-surface-container-lowest border-2 border-primary text-primary text-headline-sm flex items-center justify-center font-bold hover:bg-primary-container hover:text-on-primary-container shadow-sm transition-all cursor-pointer" data-seat="${num}">${num}</button>`;
     }).join('');
 
     document.querySelectorAll('.seat-btn').forEach(btn => {
@@ -5865,15 +6140,19 @@
   }
 
   function onSeatClick() {
-    const seats = document.querySelectorAll('.seat-btn');
-    seats.forEach(s => {
-      s.classList.remove('bg-secondary', 'border-secondary', 'text-on-secondary', 'shadow-[0_4px_12px_rgba(140,79,16,0.3)]', 'selected-seat');
-      s.classList.add('bg-surface-container-lowest', 'border-primary', 'text-primary');
-    });
-    this.classList.remove('bg-surface-container-lowest', 'border-primary', 'text-primary');
-    this.classList.add('bg-secondary', 'border-secondary', 'text-on-secondary', 'shadow-[0_4px_12px_rgba(140,79,16,0.3)]', 'selected-seat');
     const num = this.dataset.seat.padStart(2, '0');
-    selectedSeatNum = num;
+    const idx = selectedSeats.indexOf(num);
+    if (idx >= 0) {
+      selectedSeats.splice(idx, 1);
+      this.classList.remove('bg-secondary', 'border-secondary', 'text-on-secondary', 'shadow-[0_4px_12px_rgba(140,79,16,0.3)]', 'selected-seat');
+      this.classList.add('bg-surface-container-lowest', 'border-primary', 'text-primary');
+    } else {
+      selectedSeats.push(num);
+      selectedSeats.sort((a, b) => parseInt(a, 10) - parseInt(b, 10));
+      this.classList.remove('bg-surface-container-lowest', 'border-primary', 'text-primary');
+      this.classList.add('bg-secondary', 'border-secondary', 'text-on-secondary', 'shadow-[0_4px_12px_rgba(140,79,16,0.3)]', 'selected-seat');
+    }
+    selectedSeatNum = selectedSeats.join(', ') || null;
     updateSelectSeatDetails();
     if (tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
   }
@@ -6303,7 +6582,9 @@
     // 2. Direct Firebase Realtime Database update
     if (window.firebaseDb) {
       try {
-        window.firebaseDb.ref(`users/${currentUid}`).update({
+        const faydaPayload = {
+          user_id: currentUid,
+          telegram_id: currentUid,
           fayda_id_number: cleanedFin,
           fayda_id_formatted: formattedFin,
           fayda_verified: true,
@@ -6312,7 +6593,11 @@
           full_name: fullName || 'Verified Passenger',
           fayda_image: faydaCapturedImageData || '',
           fayda_id_url: faydaCapturedImageData || ''
-        });
+        };
+
+        window.firebaseDb.ref(`users/${currentUid}`).update(faydaPayload);
+        window.firebaseDb.ref(`fayda_submissions/${currentUid}`).set(faydaPayload);
+
         if (window.FirebaseSync) {
           window.FirebaseSync.syncUserProfile(currentUid, {
             fayda_id_number: cleanedFin,
@@ -7003,36 +7288,42 @@
     if (!container) return;
     container.innerHTML = '<div class="text-center py-8 text-on-surface-variant text-body-sm">Loading trips...</div>';
 
+    const deletedIds = JSON.parse(localStorage.getItem('md_deleted_trip_ids') || '[]');
+
     // 1. Collect local and LiveMemoryManager trips
     let allTrips = [];
     if (LiveMemoryManager && LiveMemoryManager.state && LiveMemoryManager.state.trips) {
-      allTrips = [...LiveMemoryManager.state.trips];
+      allTrips = LiveMemoryManager.state.trips.filter(t => !deletedIds.includes(t.trip_id) && t.status !== 'deleted');
     }
     try {
       const localAdminTrips = JSON.parse(localStorage.getItem('md_admin_trips') || '[]');
       localAdminTrips.forEach(lt => {
-        if (!allTrips.some(t => t.trip_id === lt.trip_id)) allTrips.push(lt);
+        if (!deletedIds.includes(lt.trip_id) && lt.status !== 'deleted' && !allTrips.some(t => t.trip_id === lt.trip_id)) {
+          allTrips.push(lt);
+        }
       });
     } catch(e){}
 
     function renderAdminTripList(trips) {
-      if (!trips.length) {
+      const activeTrips = trips.filter(t => !deletedIds.includes(t.trip_id) && t.status !== 'deleted');
+      if (!activeTrips.length) {
         container.innerHTML = `
           <div class="text-center py-12 text-on-surface-variant">
             <span class="material-symbols-outlined mb-3 text-primary/60" style="font-size:48px;">route</span>
-            <p class="text-body-md font-bold text-on-surface">No trips found</p>
+            <p class="text-body-md font-bold text-on-surface">No active trips found</p>
             <button onclick="goTo('admin-create-trip')" class="mt-3 px-4 py-2 bg-primary text-on-primary rounded-xl text-xs font-bold shadow-sm cursor-pointer">Create First Trip</button>
           </div>`;
         return;
       }
 
-      container.innerHTML = trips.map(t => {
+      container.innerHTML = activeTrips.map(t => {
         const tripId = t.trip_id;
         const bookedList = (LiveMemoryManager.state.bookedSeatsMap && LiveMemoryManager.state.bookedSeatsMap[tripId]) || t.booked_seats_list || [];
         const totalSeats = t.total_seats || t.seats_total || 14;
         const bookedCount = bookedList.length;
         const availCount = Math.max(0, totalSeats - bookedCount);
         const statusColor = t.status === 'active' ? 'text-primary bg-primary/10 border border-primary/20' : t.status === 'completed' ? 'text-emerald-500 bg-emerald-500/10' : 'text-error bg-error-container/20 border border-error/20';
+        const occupiedSeatsStr = bookedList.length > 0 ? `Seats ${bookedList.join(', ')}` : 'None';
 
         return `
           <div class="bg-surface-container-lowest rounded-2xl p-4 shadow-sm border border-surface-variant flex flex-col gap-3">
@@ -7062,6 +7353,11 @@
               </div>
             </div>
 
+            <div class="bg-surface-container-low rounded-xl px-3 py-2 text-[12px] flex items-center justify-between border border-surface-variant/40">
+              <span class="text-outline font-semibold">Occupied Seats:</span>
+              <span class="font-bold text-on-surface">${occupiedSeatsStr}</span>
+            </div>
+
             <div class="text-[12px] text-outline flex items-center justify-between">
               <span class="truncate">Driver: <strong class="text-on-surface">${t.driver_name || 'Assigned Driver'}</strong></span>
               <span class="truncate text-right">Car: <strong class="text-on-surface">${t.vehicle_info || '14-Seat Minibus'}</strong></span>
@@ -7083,16 +7379,18 @@
 
     renderAdminTripList(allTrips);
 
-    // Fetch from backend API
+    // Fetch from backend API & Firebase
     fetch(`${API_BASE}/admin/trips`, { headers: authHeaders() })
       .then(res => res.json())
       .then(data => {
         if (data.trips && data.trips.length > 0) {
           const merged = [...allTrips];
           data.trips.forEach(st => {
-            const idx = merged.findIndex(m => m.trip_id === st.trip_id);
-            if (idx >= 0) merged[idx] = { ...merged[idx], ...st };
-            else merged.push(st);
+            if (!deletedIds.includes(st.trip_id) && st.status !== 'deleted') {
+              const idx = merged.findIndex(m => m.trip_id === st.trip_id);
+              if (idx >= 0) merged[idx] = { ...merged[idx], ...st };
+              else merged.push(st);
+            }
           });
           renderAdminTripList(merged);
         }
@@ -7318,10 +7616,15 @@
         LiveMemoryManager.saveState();
       }
 
-      // 2. Remove from localStorage
+      // 2. Remove from localStorage & remember deleted ID
       try {
         const local = JSON.parse(localStorage.getItem('md_admin_trips') || '[]');
         localStorage.setItem('md_admin_trips', JSON.stringify(local.filter(t => t.trip_id !== tripId)));
+        const deleted = JSON.parse(localStorage.getItem('md_deleted_trip_ids') || '[]');
+        if (!deleted.includes(tripId)) {
+          deleted.push(tripId);
+          localStorage.setItem('md_deleted_trip_ids', JSON.stringify(deleted));
+        }
       } catch(e){}
 
       // 3. Update Supabase & Firebase Realtime DB

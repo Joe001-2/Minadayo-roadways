@@ -334,6 +334,54 @@ self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
       }
     },
 
+    recordSeatBooking(tripId, seatNumber, bookingData) {
+      if (!db && typeof firebase !== 'undefined' && typeof firebase.database === 'function') {
+        db = firebase.database();
+        this.db = db;
+      }
+      if (!db || !tripId) return;
+      try {
+        const seatNums = String(seatNumber).split(',').map(s => parseInt(s.trim(), 10)).filter(n => !isNaN(n));
+        const tripRef = db.ref(`trips/${tripId}`);
+        tripRef.once('value').then((snapshot) => {
+          const trip = snapshot.val() || {};
+          const currentSeats = Array.isArray(trip.booked_seats_list) ? [...trip.booked_seats_list] : [];
+          seatNums.forEach(num => {
+            if (num && !currentSeats.includes(num)) {
+              currentSeats.push(num);
+            }
+          });
+          const totalSeats = trip.total_seats || trip.seats_total || 14;
+          const newAvail = Math.max(0, totalSeats - currentSeats.length);
+          const updatePayload = {
+            trip_id: tripId,
+            booked_seats_list: currentSeats,
+            available_seats: newAvail,
+            total_seats: totalSeats,
+            status: newAvail <= 0 ? 'fully_booked' : (trip.status || 'active')
+          };
+          if (!trip.origin && bookingData && bookingData.origin) {
+            updatePayload.origin = bookingData.origin;
+            updatePayload.destination = bookingData.destination || '';
+            updatePayload.departure_date = bookingData.departure_date || '';
+            updatePayload.departure_time = bookingData.departure_time || '';
+            updatePayload.fare_price = bookingData.fare_price || 35;
+          }
+          tripRef.update(updatePayload);
+        }).catch(() => {});
+
+        if (bookingData && bookingData.booking_id) {
+          db.ref(`bookings/${bookingData.booking_id}`).set({
+            ...bookingData,
+            trip_id: tripId,
+            seat_number: String(seatNumber),
+            seats_booked: seatNums.length || 1,
+            created_at: new Date().toISOString()
+          });
+        }
+      } catch (e) {}
+    },
+
     logUserAction(userId, action, details) {
       if (analytics) {
         try { analytics.logEvent(action, { user_id: String(userId), details: String(details) }); } catch(e){}
