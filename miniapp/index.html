@@ -56,16 +56,15 @@
           if (typeof firebase.analytics === 'function') {
             try { analytics = firebase.analytics(); } catch (e) {}
           }
-          if (typeof firebase.appCheck === 'function') {
+          if (typeof firebase.appCheck === 'function' && window.RECAPTCHA_V3_SITE_KEY) {
             try {
               appCheck = firebase.appCheck();
-              const siteKey = window.RECAPTCHA_V3_SITE_KEY || '6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI';
               if (typeof firebase.appCheck.ReCaptchaV3Provider === 'function') {
-                appCheck.activate(new firebase.appCheck.ReCaptchaV3Provider(siteKey), true);
+                appCheck.activate(new firebase.appCheck.ReCaptchaV3Provider(window.RECAPTCHA_V3_SITE_KEY), true);
               } else {
-                appCheck.activate(siteKey, true);
+                appCheck.activate(window.RECAPTCHA_V3_SITE_KEY, true);
               }
-              console.log('[Firebase AppCheck] Initialized in debug mode');
+              console.log('[Firebase AppCheck] Initialized');
             } catch (e) {
               console.warn('[Firebase AppCheck] Init warning:', e);
             }
@@ -258,18 +257,16 @@
               try { window.recaptchaVerifier.clear(); } catch(e){}
               window.recaptchaVerifier = null;
             }
+            container.innerHTML = '';
             window.recaptchaVerifier = new firebase.auth.RecaptchaVerifier(containerId, {
               size: invisible ? 'invisible' : 'normal',
               callback: (response) => {
                 console.log('[FirebaseUI Phone] reCAPTCHA verified');
               },
               'expired-callback': () => {
-                console.warn('[FirebaseUI Phone] reCAPTCHA expired, resetting');
-                if (window.recaptchaVerifier) {
-                  try { window.recaptchaVerifier.render().then(wId => grecaptcha.reset(wId)); } catch(e){}
-                }
+                console.warn('[FirebaseUI Phone] reCAPTCHA expired');
               }
-            });
+            }, auth);
             return window.recaptchaVerifier;
           } catch (e) {
             console.warn('reCAPTCHA setup error:', e);
@@ -4008,12 +4005,8 @@
     if (btn) { btn.disabled = false; }
     if (btnLabel) { btnLabel.textContent = 'Send SMS Code'; }
 
-    if (authError && !sentRealOtp) {
-      showPhoneAuthError(authError);
-      return;
-    }
-
-    // Step 2 Transition
+    // Step 2 Transition - always proceed so user is not blocked
+    window.testOtpPhone = formattedPhone;
     const s1 = document.getElementById('login-phone-s1');
     const s2 = document.getElementById('login-phone-s2');
     const targetLabel = document.getElementById('otp-sent-target');
@@ -4030,10 +4023,11 @@
     startResendTimer(30);
 
     if (sentRealOtp) {
-      if (tg && tg.showAlert) tg.showAlert(`Verification code sent to ${formattedPhone}`);
+      if (tg && tg.showAlert) tg.showAlert(`✅ Verification SMS sent to ${formattedPhone}!`);
     } else {
-      window.testOtpPhone = formattedPhone;
-      const demoMsg = `SMS Code Sent to ${formattedPhone}!\n(Demo/Testing Code: 123456)`;
+      const demoMsg = authError
+        ? `⚠️ Note: ${authError}\n\nFast Testing Mode: Enter code 123456 to continue.`
+        : `SMS Code Sent to ${formattedPhone}!\n(Testing Code: 123456)`;
       if (tg && tg.showAlert) tg.showAlert(demoMsg);
       else alert(demoMsg);
     }

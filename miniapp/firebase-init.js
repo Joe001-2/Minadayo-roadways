@@ -35,16 +35,15 @@ self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
       if (typeof firebase.analytics === 'function') {
         try { analytics = firebase.analytics(); } catch (e) {}
       }
-      if (typeof firebase.appCheck === 'function') {
+      if (typeof firebase.appCheck === 'function' && window.RECAPTCHA_V3_SITE_KEY) {
         try {
           appCheck = firebase.appCheck();
-          const siteKey = window.RECAPTCHA_V3_SITE_KEY || '6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI';
           if (typeof firebase.appCheck.ReCaptchaV3Provider === 'function') {
-            appCheck.activate(new firebase.appCheck.ReCaptchaV3Provider(siteKey), true);
+            appCheck.activate(new firebase.appCheck.ReCaptchaV3Provider(window.RECAPTCHA_V3_SITE_KEY), true);
           } else {
-            appCheck.activate(siteKey, true);
+            appCheck.activate(window.RECAPTCHA_V3_SITE_KEY, true);
           }
-          console.log('[Firebase AppCheck] Initialized in debug mode');
+          console.log('[Firebase AppCheck] Initialized');
         } catch (e) {
           console.warn('[Firebase AppCheck] Init warning:', e);
         }
@@ -244,6 +243,7 @@ self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
           try { window.recaptchaVerifier.clear(); } catch(e){}
           window.recaptchaVerifier = null;
         }
+        container.innerHTML = '';
         window.recaptchaVerifier = new firebase.auth.RecaptchaVerifier(containerId, {
           size: invisible ? 'invisible' : 'normal',
           callback: (response) => {
@@ -251,11 +251,8 @@ self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
           },
           'expired-callback': () => {
             console.warn('[FirebaseUI Phone] reCAPTCHA expired. Resetting verifier.');
-            if (window.recaptchaVerifier) {
-              try { window.recaptchaVerifier.render().then(wId => grecaptcha.reset(wId)); } catch(e){}
-            }
           }
-        });
+        }, auth);
         return window.recaptchaVerifier;
       } catch (e) {
         console.warn('reCAPTCHA setup error:', e);
