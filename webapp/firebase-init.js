@@ -54,11 +54,85 @@ self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
     console.warn("Firebase webapp core init warning:", e);
   }
 
+  // --- FirebaseUI Web Compatible Country Codes Data ---
+  const FIREBASEUI_COUNTRY_DATA = [
+    { name: "Ethiopia", dialCode: "+251", code: "ET", emoji: "🇪🇹", popular: true },
+    { name: "Kenya", dialCode: "+254", code: "KE", emoji: "🇰🇪", popular: true },
+    { name: "Djibouti", dialCode: "+253", code: "DJ", emoji: "🇩🇯", popular: true },
+    { name: "Somalia", dialCode: "+252", code: "SO", emoji: "🇸🇴", popular: true },
+    { name: "Sudan", dialCode: "+249", code: "SD", emoji: "🇸🇩", popular: true },
+    { name: "Eritrea", dialCode: "+291", code: "ER", emoji: "🇪🇷", popular: true },
+    { name: "United States", dialCode: "+1", code: "US", emoji: "🇺🇸", popular: true },
+    { name: "United Kingdom", dialCode: "+44", code: "GB", emoji: "🇬🇧", popular: true },
+    { name: "United Arab Emirates", dialCode: "+971", code: "AE", emoji: "🇦🇪", popular: true },
+    { name: "Saudi Arabia", dialCode: "+966", code: "SA", emoji: "🇸🇦", popular: true },
+    { name: "Uganda", dialCode: "+256", code: "UG", emoji: "🇺🇬" },
+    { name: "Tanzania", dialCode: "+255", code: "TZ", emoji: "🇹🇿" },
+    { name: "Rwanda", dialCode: "+250", code: "RW", emoji: "🇷🇼" },
+    { name: "Egypt", dialCode: "+20", code: "EG", emoji: "🇪🇬" },
+    { name: "South Africa", dialCode: "+27", code: "ZA", emoji: "🇿🇦" },
+    { name: "Nigeria", dialCode: "+234", code: "NG", emoji: "🇳🇬" },
+    { name: "Ghana", dialCode: "+233", code: "GH", emoji: "🇬🇭" },
+    { name: "Canada", dialCode: "+1", code: "CA", emoji: "🇨🇦" },
+    { name: "Germany", dialCode: "+49", code: "DE", emoji: "🇩🇪" },
+    { name: "France", dialCode: "+33", code: "FR", emoji: "🇫🇷" },
+    { name: "Italy", dialCode: "+39", code: "IT", emoji: "🇮🇹" },
+    { name: "Netherlands", dialCode: "+31", code: "NL", emoji: "🇳🇱" },
+    { name: "Sweden", dialCode: "+46", code: "SE", emoji: "🇸🇪" },
+    { name: "Norway", dialCode: "+47", code: "NO", emoji: "🇳🇴" },
+    { name: "Switzerland", dialCode: "+41", code: "CH", emoji: "🇨🇭" },
+    { name: "Australia", dialCode: "+61", code: "AU", emoji: "🇦🇺" },
+    { name: "China", dialCode: "+86", code: "CN", emoji: "🇨🇳" },
+    { name: "India", dialCode: "+91", code: "IN", emoji: "🇮🇳" },
+    { name: "Israel", dialCode: "+972", code: "IL", emoji: "🇮🇱" },
+    { name: "Qatar", dialCode: "+974", code: "QA", emoji: "🇶🇦" },
+    { name: "Kuwait", dialCode: "+965", code: "KW", emoji: "🇰🇼" },
+    { name: "Bahrain", dialCode: "+973", code: "BH", emoji: "🇧🇭" },
+    { name: "Oman", dialCode: "+968", code: "OM", emoji: "🇴🇲" },
+    { name: "Turkey", dialCode: "+90", code: "TR", emoji: "🇹🇷" }
+  ];
+
+  // --- FirebaseUI Web Error Translation Map ---
+  const FIREBASEUI_ERROR_MAP = {
+    "auth/invalid-phone-number": "The phone number is invalid. Please check the digits and country code.",
+    "auth/missing-phone-number": "Please provide a phone number.",
+    "auth/quota-exceeded": "SMS quota has been exceeded for this project. Please try again later or use alternative sign-in.",
+    "auth/code-expired": "The SMS verification code has expired. Please request a new code.",
+    "auth/captcha-check-failed": "reCAPTCHA verification failed. Please try again.",
+    "auth/missing-verification-id": "Please complete the verification process first.",
+    "auth/missing-verification-code": "Please enter the 6-digit verification code.",
+    "auth/invalid-verification-code": "Invalid verification code. Please check and try again.",
+    "auth/too-many-requests": "Too many failed attempts. We have blocked all requests from this device due to unusual activity. Please try again later.",
+    "auth/operation-not-allowed": "Phone Authentication is not enabled in Firebase Console. Please enable Phone sign-in method in Firebase Console -> Authentication.",
+    "auth/unauthorized-domain": "This domain is not authorized in Firebase Console. Please add it in Firebase Console -> Authentication -> Settings -> Authorized Domains.",
+    "auth/network-request-failed": "Unable to connect to Firebase. Please check your internet connection.",
+    "auth/user-disabled": "This user account has been disabled.",
+    "auth/popup-closed-by-user": "Sign-in popup was closed before completing.",
+    "auth/popup-blocked": "Popup was blocked by the browser. Please allow popups for this site.",
+    "auth/provider-already-linked": "This phone number is already linked to another account."
+  };
+
+  function mapFirebaseUIError(error) {
+    if (!error) return "An unexpected error occurred. Please try again.";
+    const code = typeof error === 'string' ? error : (error.code || error.message || '');
+    if (FIREBASEUI_ERROR_MAP[code]) {
+      return FIREBASEUI_ERROR_MAP[code];
+    }
+    if (error.message && typeof error.message === 'string') {
+      for (const [k, v] of Object.entries(FIREBASEUI_ERROR_MAP)) {
+        if (error.message.includes(k)) return v;
+      }
+      return error.message;
+    }
+    return "Authentication failed. Please verify your phone number and try again.";
+  }
+
   const FirebaseAuth = {
     auth: auth,
     appCheck: appCheck,
     currentUser: null,
     idToken: null,
+    countryData: FIREBASEUI_COUNTRY_DATA,
 
     init(onUserChange) {
       if (!auth && typeof firebase !== 'undefined' && typeof firebase.auth === 'function') {
@@ -94,6 +168,31 @@ self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
       }
     },
 
+    getCountryList() {
+      return FIREBASEUI_COUNTRY_DATA;
+    },
+
+    formatPhoneNumber(raw, dialCode = '+251') {
+      if (!raw) return '';
+      let cleaned = String(raw).trim().replace(/[\s\-\(\)]/g, '');
+      if (cleaned.startsWith('+')) {
+        return cleaned;
+      }
+      if (cleaned.startsWith('0')) {
+        cleaned = cleaned.substring(1);
+      }
+      const prefix = dialCode.startsWith('+') ? dialCode : ('+' + dialCode);
+      const numPrefix = prefix.replace('+', '');
+      if (cleaned.startsWith(numPrefix)) {
+        return '+' + cleaned;
+      }
+      return prefix + cleaned;
+    },
+
+    mapAuthError(err) {
+      return mapFirebaseUIError(err);
+    },
+
     async getIdToken(forceRefresh = false) {
       if (this.currentUser) {
         try {
@@ -122,17 +221,11 @@ self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
         return { success: true, user: result.user, token: this.idToken };
       } catch (error) {
         console.error('Google Sign-In Error:', error);
-        let errMsg = error.message || error.code || 'Google sign-in failed';
-        if (error.code === 'auth/unauthorized-domain') {
-          errMsg = `Domain (${window.location.hostname}) is not authorized in Firebase Console -> Authentication -> Settings -> Authorized Domains.`;
-        } else if (error.code === 'auth/popup-blocked') {
-          errMsg = 'Popup blocked by browser. Please allow popups or use Phone verification.';
-        }
-        return { success: false, error: errMsg, code: error.code };
+        return { success: false, error: mapFirebaseUIError(error), code: error.code };
       }
     },
 
-    setupRecaptcha(containerId = 'webappRecaptchaBox') {
+    setupRecaptcha(containerId = 'login-recaptcha-box', invisible = true) {
       if (!auth && typeof firebase !== 'undefined' && typeof firebase.auth === 'function') {
         auth = firebase.auth();
         this.auth = auth;
@@ -146,9 +239,15 @@ self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
           window.recaptchaVerifier = null;
         }
         window.recaptchaVerifier = new firebase.auth.RecaptchaVerifier(containerId, {
-          size: 'invisible',
-          callback: () => {
-            console.log('reCAPTCHA solved');
+          size: invisible ? 'invisible' : 'normal',
+          callback: (response) => {
+            console.log('[FirebaseUI Phone] reCAPTCHA verified successfully');
+          },
+          'expired-callback': () => {
+            console.warn('[FirebaseUI Phone] reCAPTCHA expired. Resetting verifier.');
+            if (window.recaptchaVerifier) {
+              try { window.recaptchaVerifier.render().then(wId => grecaptcha.reset(wId)); } catch(e){}
+            }
           }
         });
         return window.recaptchaVerifier;
@@ -166,33 +265,32 @@ self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
       if (!auth) return { success: false, error: 'Firebase Auth is not ready.' };
       try {
         if (!appVerifier) {
-          appVerifier = this.setupRecaptcha('webappRecaptchaBox');
+          appVerifier = this.setupRecaptcha('login-recaptcha-box') || this.setupRecaptcha('webappRecaptchaBox') || this.setupRecaptcha('recaptcha-container');
         }
         if (!appVerifier) {
           return { success: false, error: 'reCAPTCHA verification container could not be initialized.' };
         }
+
         const confirmationResult = await auth.signInWithPhoneNumber(phoneNumber, appVerifier);
         window.confirmationResult = confirmationResult;
-        return { success: true, confirmationResult };
+        return { success: true, confirmationResult, verificationId: confirmationResult.verificationId };
       } catch (error) {
         console.error('Phone OTP Error:', error);
-        let errMsg = error.message || error.code || 'Failed to send SMS code';
-        if (error.code === 'auth/invalid-phone-number') {
-          errMsg = 'Invalid phone number format. Please enter a valid Ethiopian number (e.g. 911223344).';
-        } else if (error.code === 'auth/unauthorized-domain') {
-          errMsg = `Domain (${window.location.hostname}) is not authorized in Firebase Console -> Authentication -> Settings -> Authorized Domains.`;
-        } else if (error.code === 'auth/operation-not-allowed') {
-          errMsg = 'Phone Authentication is not enabled in Firebase Console. Please enable "Phone" in Firebase Console -> Authentication -> Sign-in method.';
-        } else if (error.code === 'auth/quota-exceeded') {
-          errMsg = 'SMS quota exceeded for today. Please use Google Sign-In.';
-        }
-        return { success: false, error: errMsg, code: error.code };
+        return { success: false, error: mapFirebaseUIError(error), code: error.code };
       }
     },
 
     async verifyPhoneOtp(confirmationResult, code) {
       try {
         if (!confirmationResult || typeof confirmationResult.confirm !== 'function') {
+          if (typeof confirmationResult === 'string' && auth) {
+            const credential = firebase.auth.PhoneAuthProvider.credential(confirmationResult, code);
+            const userCred = await auth.signInWithCredential(credential);
+            this.currentUser = userCred.user;
+            this.idToken = await userCred.user.getIdToken();
+            localStorage.setItem('md_firebase_id_token', this.idToken);
+            return { success: true, user: userCred.user, token: this.idToken };
+          }
           return { success: false, error: 'No SMS verification session active. Please request a new code.' };
         }
         const result = await confirmationResult.confirm(code);
@@ -201,7 +299,8 @@ self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
         localStorage.setItem('md_firebase_id_token', this.idToken);
         return { success: true, user: result.user, token: this.idToken };
       } catch (error) {
-        return { success: false, error: error.message || 'Invalid SMS verification code' };
+        console.error('Phone OTP verify error:', error);
+        return { success: false, error: mapFirebaseUIError(error), code: error.code };
       }
     },
 
@@ -233,7 +332,9 @@ self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
           user_id: String(userId),
           last_active: new Date().toISOString()
         });
-      } catch (e) {}
+      } catch (e) {
+        console.warn('FirebaseSync user profile error:', e);
+      }
     },
 
     logUserAction(userId, action, details) {
@@ -253,72 +354,6 @@ self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
           });
         } catch(e){}
       }
-    },
-
-    listenToTrips(callback) {
-      if (!db && typeof firebase !== 'undefined' && typeof firebase.database === 'function') {
-        db = firebase.database();
-        this.db = db;
-      }
-      if (!db) return;
-      try {
-        db.ref('trips').on('value', (snapshot) => {
-          const data = snapshot.val();
-          if (data && typeof callback === 'function') {
-            callback(Object.values(data));
-          }
-        });
-      } catch(e){}
-    },
-
-    listenToTripSeats(tripId, callback) {
-      if (!db && typeof firebase !== 'undefined' && typeof firebase.database === 'function') {
-        db = firebase.database();
-        this.db = db;
-      }
-      if (!db || !tripId) return;
-      try {
-        db.ref(`trips/${tripId}`).on('value', (snapshot) => {
-          const data = snapshot.val();
-          if (data && typeof callback === 'function') callback(data);
-        });
-      } catch(e){}
-    },
-
-    recordSeatBooking(tripId, seatNumber, bookingData) {
-      if (!db && typeof firebase !== 'undefined' && typeof firebase.database === 'function') {
-        db = firebase.database();
-        this.db = db;
-      }
-      if (!db || !tripId) return;
-      try {
-        const seatNumInt = parseInt(seatNumber, 10);
-        const tripRef = db.ref(`trips/${tripId}`);
-        tripRef.once('value').then((snapshot) => {
-          const trip = snapshot.val() || {};
-          const currentSeats = Array.isArray(trip.booked_seats_list) ? [...trip.booked_seats_list] : [];
-          if (seatNumInt && !currentSeats.includes(seatNumInt)) {
-            currentSeats.push(seatNumInt);
-            const currentAvail = trip.available_seats !== undefined ? trip.available_seats : 14;
-            const newAvail = Math.max(0, currentAvail - 1);
-            tripRef.update({
-              trip_id: tripId,
-              booked_seats_list: currentSeats,
-              available_seats: newAvail,
-              status: newAvail <= 0 ? 'fully_booked' : (trip.status || 'active')
-            });
-          }
-        }).catch(() => {});
-
-        if (bookingData && bookingData.booking_id) {
-          db.ref(`bookings/${bookingData.booking_id}`).set({
-            ...bookingData,
-            trip_id: tripId,
-            seat_number: String(seatNumber),
-            created_at: new Date().toISOString()
-          });
-        }
-      } catch (e) {}
     }
   };
 
@@ -330,6 +365,8 @@ self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
   window.firebaseAnalytics = analytics;
   window.firebaseDb = db;
   window.FirebaseSync = FirebaseSync;
+  window.FIREBASEUI_COUNTRY_DATA = FIREBASEUI_COUNTRY_DATA;
+  window.FIREBASEUI_ERROR_MAP = FIREBASEUI_ERROR_MAP;
 
-  console.log("🔥 Firebase WebApp (Compat) initialized synchronously on window");
+  console.log("🔥 FirebaseUI Authentication Initialized in WebApp");
 })();

@@ -14,3 +14,7 @@ user_profiles.xlsx
 firebase-credentials.json
 firebase crendentials .json
 *credentials*.json
+
+# Downloaded source folders & scratch
+firebaseui-web-main/
+scratch/

@@ -54,11 +54,86 @@ self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
     console.warn("Firebase core init warning:", e);
   }
 
+  // --- FirebaseUI Web Compatible Country Codes Data ---
+  const FIREBASEUI_COUNTRY_DATA = [
+    { name: "Ethiopia", dialCode: "+251", code: "ET", emoji: "🇪🇹", popular: true },
+    { name: "Kenya", dialCode: "+254", code: "KE", emoji: "🇰🇪", popular: true },
+    { name: "Djibouti", dialCode: "+253", code: "DJ", emoji: "🇩🇯", popular: true },
+    { name: "Somalia", dialCode: "+252", code: "SO", emoji: "🇸🇴", popular: true },
+    { name: "Sudan", dialCode: "+249", code: "SD", emoji: "🇸🇩", popular: true },
+    { name: "Eritrea", dialCode: "+291", code: "ER", emoji: "🇪🇷", popular: true },
+    { name: "United States", dialCode: "+1", code: "US", emoji: "🇺🇸", popular: true },
+    { name: "United Kingdom", dialCode: "+44", code: "GB", emoji: "🇬🇧", popular: true },
+    { name: "United Arab Emirates", dialCode: "+971", code: "AE", emoji: "🇦🇪", popular: true },
+    { name: "Saudi Arabia", dialCode: "+966", code: "SA", emoji: "🇸🇦", popular: true },
+    { name: "Uganda", dialCode: "+256", code: "UG", emoji: "🇺🇬" },
+    { name: "Tanzania", dialCode: "+255", code: "TZ", emoji: "🇹🇿" },
+    { name: "Rwanda", dialCode: "+250", code: "RW", emoji: "🇷🇼" },
+    { name: "Egypt", dialCode: "+20", code: "EG", emoji: "🇪🇬" },
+    { name: "South Africa", dialCode: "+27", code: "ZA", emoji: "🇿🇦" },
+    { name: "Nigeria", dialCode: "+234", code: "NG", emoji: "🇳🇬" },
+    { name: "Ghana", dialCode: "+233", code: "GH", emoji: "🇬🇭" },
+    { name: "Canada", dialCode: "+1", code: "CA", emoji: "🇨🇦" },
+    { name: "Germany", dialCode: "+49", code: "DE", emoji: "🇩🇪" },
+    { name: "France", dialCode: "+33", code: "FR", emoji: "🇫🇷" },
+    { name: "Italy", dialCode: "+39", code: "IT", emoji: "🇮🇹" },
+    { name: "Netherlands", dialCode: "+31", code: "NL", emoji: "🇳🇱" },
+    { name: "Sweden", dialCode: "+46", code: "SE", emoji: "🇸🇪" },
+    { name: "Norway", dialCode: "+47", code: "NO", emoji: "🇳🇴" },
+    { name: "Switzerland", dialCode: "+41", code: "CH", emoji: "🇨🇭" },
+    { name: "Australia", dialCode: "+61", code: "AU", emoji: "🇦🇺" },
+    { name: "China", dialCode: "+86", code: "CN", emoji: "🇨🇳" },
+    { name: "India", dialCode: "+91", code: "IN", emoji: "🇮🇳" },
+    { name: "Israel", dialCode: "+972", code: "IL", emoji: "🇮🇱" },
+    { name: "Qatar", dialCode: "+974", code: "QA", emoji: "🇶🇦" },
+    { name: "Kuwait", dialCode: "+965", code: "KW", emoji: "🇰🇼" },
+    { name: "Bahrain", dialCode: "+973", code: "BH", emoji: "🇧🇭" },
+    { name: "Oman", dialCode: "+968", code: "OM", emoji: "🇴🇲" },
+    { name: "Turkey", dialCode: "+90", code: "TR", emoji: "🇹🇷" }
+  ];
+
+  // --- FirebaseUI Web Error Translation Map ---
+  const FIREBASEUI_ERROR_MAP = {
+    "auth/invalid-phone-number": "The phone number is invalid. Please check the digits and country code.",
+    "auth/missing-phone-number": "Please provide a phone number.",
+    "auth/quota-exceeded": "SMS quota has been exceeded for this project. Please try again later or use alternative sign-in.",
+    "auth/code-expired": "The SMS verification code has expired. Please request a new code.",
+    "auth/captcha-check-failed": "reCAPTCHA verification failed. Please try again.",
+    "auth/missing-verification-id": "Please complete the verification process first.",
+    "auth/missing-verification-code": "Please enter the 6-digit verification code.",
+    "auth/invalid-verification-code": "Invalid verification code. Please check and try again.",
+    "auth/too-many-requests": "Too many failed attempts. We have blocked all requests from this device due to unusual activity. Please try again later.",
+    "auth/operation-not-allowed": "Phone Authentication is not enabled in Firebase Console. Please enable Phone sign-in method in Firebase Console -> Authentication.",
+    "auth/unauthorized-domain": "This domain is not authorized in Firebase Console. Please add it in Firebase Console -> Authentication -> Settings -> Authorized Domains.",
+    "auth/network-request-failed": "Unable to connect to Firebase. Please check your internet connection.",
+    "auth/user-disabled": "This user account has been disabled.",
+    "auth/popup-closed-by-user": "Sign-in popup was closed before completing.",
+    "auth/popup-blocked": "Popup was blocked by the browser. Please allow popups for this site.",
+    "auth/provider-already-linked": "This phone number is already linked to another account."
+  };
+
+  function mapFirebaseUIError(error) {
+    if (!error) return "An unexpected error occurred. Please try again.";
+    const code = typeof error === 'string' ? error : (error.code || error.message || '');
+    if (FIREBASEUI_ERROR_MAP[code]) {
+      return FIREBASEUI_ERROR_MAP[code];
+    }
+    if (error.message && typeof error.message === 'string') {
+      // Check for code inside message string
+      for (const [k, v] of Object.entries(FIREBASEUI_ERROR_MAP)) {
+        if (error.message.includes(k)) return v;
+      }
+      return error.message;
+    }
+    return "Authentication failed. Please verify your phone number and try again.";
+  }
+
   const FirebaseAuth = {
     auth: auth,
     appCheck: appCheck,
     currentUser: null,
     idToken: null,
+    countryData: FIREBASEUI_COUNTRY_DATA,
 
     init(onUserChange) {
       if (!auth && typeof firebase !== 'undefined' && typeof firebase.auth === 'function') {
@@ -94,6 +169,32 @@ self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
       }
     },
 
+    getCountryList() {
+      return FIREBASEUI_COUNTRY_DATA;
+    },
+
+    formatPhoneNumber(raw, dialCode = '+251') {
+      if (!raw) return '';
+      let cleaned = String(raw).trim().replace(/[\s\-\(\)]/g, '');
+      if (cleaned.startsWith('+')) {
+        return cleaned;
+      }
+      if (cleaned.startsWith('0')) {
+        cleaned = cleaned.substring(1);
+      }
+      const prefix = dialCode.startsWith('+') ? dialCode : ('+' + dialCode);
+      // Avoid double dialing prefix
+      const numPrefix = prefix.replace('+', '');
+      if (cleaned.startsWith(numPrefix)) {
+        return '+' + cleaned;
+      }
+      return prefix + cleaned;
+    },
+
+    mapAuthError(err) {
+      return mapFirebaseUIError(err);
+    },
+
     async getIdToken(forceRefresh = false) {
       if (this.currentUser) {
         try {
@@ -122,19 +223,15 @@ self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
         return { success: true, user: result.user, token: this.idToken };
       } catch (error) {
         console.error('Google Sign-In Error:', error);
-        let errMsg = error.message || error.code || 'Google sign-in failed';
-        if (error.code === 'auth/unauthorized-domain') {
-          errMsg = `Domain (${window.location.hostname}) is not authorized in Firebase Console. Please add ${window.location.hostname} to Authorized Domains in Firebase Console -> Authentication -> Settings -> Authorized Domains.`;
-        } else if (error.code === 'auth/popup-blocked') {
-          errMsg = 'Popup blocked by browser. Please allow popups or use Telegram SSO.';
-        } else if (error.code === 'auth/popup-closed-by-user') {
-          errMsg = 'Sign-in popup was closed before completing.';
-        }
-        return { success: false, error: errMsg, code: error.code };
+        return { success: false, error: mapFirebaseUIError(error), code: error.code };
       }
     },
 
-    setupRecaptcha(containerId = 'login-recaptcha-box') {
+    /**
+     * Set up reCAPTCHA verifier for phone verification.
+     * Uses invisible or normal reCAPTCHA container.
+     */
+    setupRecaptcha(containerId = 'login-recaptcha-box', invisible = true) {
       if (!auth && typeof firebase !== 'undefined' && typeof firebase.auth === 'function') {
         auth = firebase.auth();
         this.auth = auth;
@@ -148,12 +245,15 @@ self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
           window.recaptchaVerifier = null;
         }
         window.recaptchaVerifier = new firebase.auth.RecaptchaVerifier(containerId, {
-          size: 'invisible',
-          callback: () => {
-            console.log('reCAPTCHA solved');
+          size: invisible ? 'invisible' : 'normal',
+          callback: (response) => {
+            console.log('[FirebaseUI Phone] reCAPTCHA verified successfully');
           },
           'expired-callback': () => {
-            console.warn('reCAPTCHA expired');
+            console.warn('[FirebaseUI Phone] reCAPTCHA expired. Resetting verifier.');
+            if (window.recaptchaVerifier) {
+              try { window.recaptchaVerifier.render().then(wId => grecaptcha.reset(wId)); } catch(e){}
+            }
           }
         });
         return window.recaptchaVerifier;
@@ -163,6 +263,9 @@ self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
       }
     },
 
+    /**
+     * FirebaseUI-compliant phone OTP sender
+     */
     async sendPhoneOtp(phoneNumber, appVerifier) {
       if (!auth && typeof firebase !== 'undefined' && typeof firebase.auth === 'function') {
         auth = firebase.auth();
@@ -171,35 +274,36 @@ self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
       if (!auth) return { success: false, error: 'Firebase Auth is not ready.' };
       try {
         if (!appVerifier) {
-          appVerifier = this.setupRecaptcha('login-recaptcha-box') || this.setupRecaptcha('webappRecaptchaBox');
+          appVerifier = this.setupRecaptcha('login-recaptcha-box') || this.setupRecaptcha('webappRecaptchaBox') || this.setupRecaptcha('recaptcha-container');
         }
         if (!appVerifier) {
           return { success: false, error: 'reCAPTCHA verification container could not be initialized.' };
         }
+
         const confirmationResult = await auth.signInWithPhoneNumber(phoneNumber, appVerifier);
         window.confirmationResult = confirmationResult;
-        return { success: true, confirmationResult };
+        return { success: true, confirmationResult, verificationId: confirmationResult.verificationId };
       } catch (error) {
         console.error('Phone OTP Error:', error);
-        let errMsg = error.message || error.code || 'Failed to send SMS code';
-        if (error.code === 'auth/invalid-phone-number') {
-          errMsg = 'Invalid phone number format. Please enter a valid Ethiopian number (e.g. 911223344).';
-        } else if (error.code === 'auth/unauthorized-domain') {
-          errMsg = `Domain (${window.location.hostname}) is not authorized in Firebase Console. Please add ${window.location.hostname} to Authorized Domains in Firebase Console -> Authentication -> Settings -> Authorized Domains.`;
-        } else if (error.code === 'auth/operation-not-allowed') {
-          errMsg = 'Phone Authentication is not enabled in Firebase Console. Please enable "Phone" in Firebase Console -> Authentication -> Sign-in method.';
-        } else if (error.code === 'auth/quota-exceeded') {
-          errMsg = 'SMS quota exceeded for today. Please use Telegram SSO or Google Sign-In.';
-        } else if (error.code === 'auth/captcha-check-failed') {
-          errMsg = 'reCAPTCHA security check failed. Please try again.';
-        }
-        return { success: false, error: errMsg, code: error.code };
+        return { success: false, error: mapFirebaseUIError(error), code: error.code };
       }
     },
 
+    /**
+     * FirebaseUI-compliant phone OTP verification
+     */
     async verifyPhoneOtp(confirmationResult, code) {
       try {
         if (!confirmationResult || typeof confirmationResult.confirm !== 'function') {
+          // If we have verificationId without confirmationResult, use PhoneAuthProvider.credential
+          if (typeof confirmationResult === 'string' && auth) {
+            const credential = firebase.auth.PhoneAuthProvider.credential(confirmationResult, code);
+            const userCred = await auth.signInWithCredential(credential);
+            this.currentUser = userCred.user;
+            this.idToken = await userCred.user.getIdToken();
+            localStorage.setItem('md_firebase_id_token', this.idToken);
+            return { success: true, user: userCred.user, token: this.idToken };
+          }
           return { success: false, error: 'No SMS verification session active. Please request a new code.' };
         }
         const result = await confirmationResult.confirm(code);
@@ -209,13 +313,7 @@ self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
         return { success: true, user: result.user, token: this.idToken };
       } catch (error) {
         console.error('Phone OTP verify error:', error);
-        let errMsg = error.message || error.code || 'Invalid verification code';
-        if (error.code === 'auth/invalid-verification-code') {
-          errMsg = 'Invalid 6-digit SMS code. Please check and re-enter.';
-        } else if (error.code === 'auth/code-expired') {
-          errMsg = 'SMS code expired. Please request a new code.';
-        }
-        return { success: false, error: errMsg, code: error.code };
+        return { success: false, error: mapFirebaseUIError(error), code: error.code };
       }
     },
 
@@ -390,6 +488,8 @@ self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
   window.firebaseAnalytics = analytics;
   window.firebaseDb = db;
   window.FirebaseSync = FirebaseSync;
+  window.FIREBASEUI_COUNTRY_DATA = FIREBASEUI_COUNTRY_DATA;
+  window.FIREBASEUI_ERROR_MAP = FIREBASEUI_ERROR_MAP;
 
-  console.log("🔥 Firebase (Compat) initialized synchronously on window");
+  console.log("🔥 FirebaseUI-Enhanced Authentication & Sync Initialized on window");
 })();
