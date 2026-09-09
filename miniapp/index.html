@@ -825,15 +825,6 @@
 
 <body class="bg-background text-on-background selection:bg-primary-container selection:text-on-primary-container">
 
-<!-- ═══════════════════════════════════════════════════════════
-     GLOBAL UNIVERSAL THEME TOGGLE BUTTON (ALL SCREENS)
-══════════════════════════════════════════════════════════════ -->
-<div class="fixed top-3 right-3 z-[9999]">
-  <button id="global-theme-toggle" onclick="toggleTheme()" class="w-10 h-10 rounded-full bg-surface-container-highest/90 dark:bg-surface-container/90 text-on-surface shadow-lg backdrop-blur-md flex items-center justify-center border border-outline-variant/30 active:scale-95 transition-all" title="Switch Theme (Light / Dark)">
-    <span class="material-symbols-outlined theme-icon-sun" style="font-size:22px;">light_mode</span>
-    <span class="material-symbols-outlined theme-icon-moon hidden" style="font-size:22px;">dark_mode</span>
-  </button>
-</div>
 
 
 <!-- ═══════════════════════════════════════════════════════════
@@ -1009,7 +1000,6 @@
         Skip for now (Explore as Guest) →
       </button>
     </div>
-    </div>
   </div>
 
   <!-- Bottom trust note -->
@@ -1032,8 +1022,14 @@
         <span class="material-symbols-outlined">menu</span>
       </button>
       <h1 class="text-headline-md font-bold text-primary">Minadayo</h1>
-      <div onclick="goTo('profile')" class="w-9 h-9 rounded-full bg-primary-container flex items-center justify-center border-2 border-primary overflow-hidden cursor-pointer active:scale-95 transition-transform">
-        <span class="material-symbols-outlined fill text-on-primary-container" style="font-size:20px;">person</span>
+      <div class="flex items-center gap-2">
+        <button id="home-theme-toggle" onclick="toggleTheme()" class="w-9 h-9 rounded-full bg-surface-container-high/70 hover:bg-surface-container-highest text-on-surface flex items-center justify-center transition-all active:scale-95 border border-outline-variant/30" title="Switch Theme (Light / Dark)">
+          <span class="material-symbols-outlined theme-icon-sun" style="font-size:20px;">light_mode</span>
+          <span class="material-symbols-outlined theme-icon-moon hidden" style="font-size:20px;">dark_mode</span>
+        </button>
+        <div onclick="goTo('profile')" class="w-9 h-9 rounded-full bg-primary-container flex items-center justify-center border-2 border-primary overflow-hidden cursor-pointer active:scale-95 transition-transform" title="My Profile">
+          <span class="material-symbols-outlined fill text-on-primary-container" style="font-size:20px;">person</span>
+        </div>
       </div>
     </div>
   </header>
@@ -1091,7 +1087,7 @@
         <div class="w-10 h-10 rounded-full bg-primary-container/30 flex items-center justify-center text-primary shrink-0">
           <span class="material-symbols-outlined fill" style="font-size:20px;">home</span>
         </div>
-        <div class="text-left min-w-0 flex-1">
+        <div class="text-left min-w-0 flex-1 overflow-hidden">
           <span id="home-shortcut-route" class="block text-headline-sm text-on-surface font-bold truncate">Home</span>
           <span class="block text-body-sm text-on-surface-variant truncate" id="home-shortcut-eta">25 mins</span>
         </div>
@@ -1100,7 +1096,7 @@
         <div class="w-10 h-10 rounded-full bg-secondary-container/30 flex items-center justify-center text-secondary shrink-0">
           <span class="material-symbols-outlined fill" style="font-size:20px;">work</span>
         </div>
-        <div class="text-left min-w-0 flex-1">
+        <div class="text-left min-w-0 flex-1 overflow-hidden">
           <span id="work-shortcut-route" class="block text-headline-sm text-on-surface font-bold truncate">Work</span>
           <span class="block text-body-sm text-on-surface-variant truncate" id="work-shortcut-eta">45 mins</span>
         </div>
@@ -1126,10 +1122,10 @@
     <section class="px-5 mt-6 pb-2 animate-fade-in stagger-4">
       <h2 class="text-headline-sm text-on-background mb-3">Popular Routes</h2>
       <div class="flex gap-3 overflow-x-auto no-scrollbar pb-2">
-        <button onclick="openRoute('Bole Terminal', 'Piazza Hub')" class="shrink-0 bg-primary text-on-primary text-label-md px-4 py-2 rounded-full shadow-sm">Bole → Piazza</button>
-        <button onclick="openRoute('Mexico Station', 'Megenagna')" class="shrink-0 bg-surface-container text-on-surface-variant text-label-md px-4 py-2 rounded-full border border-outline-variant/30">Mexico → Megenagna</button>
-        <button onclick="openRoute('Bole Terminal', 'CMC')" class="shrink-0 bg-surface-container text-on-surface-variant text-label-md px-4 py-2 rounded-full border border-outline-variant/30">Bole → CMC</button>
-        <button onclick="openRoute('Mexico Station', 'MerKato')" class="shrink-0 bg-surface-container text-on-surface-variant text-label-md px-4 py-2 rounded-full border border-outline-variant/30">Mexico → Merkato</button>
+        <button onclick="openRoute('Bole Terminal', 'Piazza Hub')" class="shrink-0 bg-primary text-on-primary text-label-md px-4 py-2.5 rounded-full shadow-sm min-w-0">Bole → Piazza</button>
+        <button onclick="openRoute('Mexico Station', 'Megenagna')" class="shrink-0 bg-surface-container text-on-surface-variant text-label-md px-4 py-2.5 rounded-full border border-outline-variant/30 min-w-0">Mexico → Megenagna</button>
+        <button onclick="openRoute('Bole Terminal', 'CMC')" class="shrink-0 bg-surface-container text-on-surface-variant text-label-md px-4 py-2.5 rounded-full border border-outline-variant/30 min-w-0">Bole → CMC</button>
+        <button onclick="openRoute('Mexico Station', 'MerKato')" class="shrink-0 bg-surface-container text-on-surface-variant text-label-md px-4 py-2.5 rounded-full border border-outline-variant/30 min-w-0">Mexico → Merkato</button>
       </div>
     </section>
 
@@ -1167,9 +1163,15 @@
         <span class="material-symbols-outlined">menu</span>
       </button>
       <span class="text-headline-md font-bold text-primary">Minadayo</span>
-      <div class="w-10 h-10 rounded-full overflow-hidden bg-surface-container-high">
-        <div class="w-full h-full bg-primary-container flex items-center justify-center border-2 border-primary rounded-full">
-          <span class="material-symbols-outlined fill text-on-primary-container" style="font-size:20px;">person</span>
+      <div class="flex items-center gap-2">
+        <button onclick="toggleTheme()" class="w-9 h-9 rounded-full bg-surface-container-high/70 hover:bg-surface-container-highest text-on-surface flex items-center justify-center transition-all active:scale-95 border border-outline-variant/30" title="Switch Theme (Light / Dark)">
+          <span class="material-symbols-outlined theme-icon-sun" style="font-size:20px;">light_mode</span>
+          <span class="material-symbols-outlined theme-icon-moon hidden" style="font-size:20px;">dark_mode</span>
+        </button>
+        <div onclick="goTo('profile')" class="w-9 h-9 rounded-full overflow-hidden bg-surface-container-high cursor-pointer active:scale-95 transition-transform" title="My Profile">
+          <div class="w-full h-full bg-primary-container flex items-center justify-center border-2 border-primary rounded-full">
+            <span class="material-symbols-outlined fill text-on-primary-container" style="font-size:20px;">person</span>
+          </div>
         </div>
       </div>
     </div>
@@ -1233,11 +1235,17 @@
 ═══════════════════════════════════════════════════════════════ -->
 <div id="screen-trip-detail" class="screen bg-background">
   <header class="bg-surface sticky top-0 z-40 shadow-sm transition-colors duration-200">
-    <div class="flex items-center px-5 py-4">
-      <button onclick="goTo('select-trip')" class="p-2 -ml-2 rounded-full hover:bg-surface-container-low transition-colors duration-200 active:scale-95">
-        <span class="material-symbols-outlined text-on-surface">arrow_back</span>
+    <div class="flex items-center justify-between px-5 py-4">
+      <div class="flex items-center">
+        <button onclick="goTo('select-trip')" class="p-2 -ml-2 rounded-full hover:bg-surface-container-low transition-colors duration-200 active:scale-95">
+          <span class="material-symbols-outlined text-on-surface">arrow_back</span>
+        </button>
+        <h1 class="text-headline-md text-on-surface ml-2">Trip Details</h1>
+      </div>
+      <button onclick="toggleTheme()" class="w-9 h-9 rounded-full bg-surface-container hover:bg-surface-container-high text-on-surface flex items-center justify-center transition-all active:scale-95 border border-outline-variant/30" title="Switch Theme (Light / Dark)">
+        <span class="material-symbols-outlined theme-icon-sun" style="font-size:20px;">light_mode</span>
+        <span class="material-symbols-outlined theme-icon-moon hidden" style="font-size:20px;">dark_mode</span>
       </button>
-      <h1 class="text-headline-md text-on-surface ml-2">Trip Details</h1>
     </div>
   </header>
 
@@ -1366,17 +1374,23 @@
 ═══════════════════════════════════════════════════════════════ -->
 <div id="screen-select-seat" class="screen bg-surface flex flex-col h-full overflow-hidden">
   <!-- Sub-page Header -->
-  <header class="flex items-center px-5 py-4 bg-surface sticky top-0 z-10 shadow-sm shrink-0">
-    <button onclick="goTo('select-trip')" class="p-2 -ml-2 rounded-full hover:bg-surface-container-low transition-colors duration-200 active:scale-95">
-      <span class="material-symbols-outlined text-on-surface">arrow_back</span>
+  <header class="flex items-center justify-between px-5 py-4 bg-surface sticky top-0 z-10 shadow-sm shrink-0">
+    <div class="flex items-center">
+      <button onclick="goTo('select-trip')" class="p-2 -ml-2 rounded-full hover:bg-surface-container-low transition-colors duration-200 active:scale-95">
+        <span class="material-symbols-outlined text-on-surface">arrow_back</span>
+      </button>
+      <h1 class="text-headline-md text-on-surface ml-2 font-bold">Select Seat</h1>
+    </div>
+    <button onclick="toggleTheme()" class="w-9 h-9 rounded-full bg-surface-container hover:bg-surface-container-high text-on-surface flex items-center justify-center transition-all active:scale-95 border border-outline-variant/30" title="Switch Theme (Light / Dark)">
+      <span class="material-symbols-outlined theme-icon-sun" style="font-size:20px;">light_mode</span>
+      <span class="material-symbols-outlined theme-icon-moon hidden" style="font-size:20px;">dark_mode</span>
     </button>
-    <h1 class="text-headline-md text-on-surface ml-2 font-bold">Select Seat</h1>
   </header>
 
   <!-- Scrollable Bus Cabin Container -->
-  <div class="flex-1 overflow-y-auto pb-52 px-5 no-scrollbar">
+  <div class="flex-1 overflow-y-auto pb-52 px-5 no-scrollbar" style="overflow-y: auto; -webkit-overflow-scrolling: touch;">
     <!-- Context -->
-    <section class="pt-3 pb-3">
+    <section class="pt-3 pb-3 shrink-0">
       <div class="flex justify-between items-end border-b border-surface-variant pb-3 animate-fade-in">
         <div>
           <p id="seat-route-label" class="text-label-md text-on-surface-variant uppercase tracking-wider mb-1">Express Route</p>
@@ -1391,38 +1405,38 @@
     </section>
 
     <!-- Legend -->
-    <section class="py-3 flex justify-center gap-5 flex-wrap animate-fade-in stagger-1">
-      <div class="flex items-center gap-2">
-        <div class="w-5 h-5 rounded-lg bg-surface-container-lowest border-2 border-primary"></div>
-        <span class="text-label-md text-on-surface-variant">Available</span>
+    <section class="py-3 flex justify-center gap-5 flex-wrap animate-fade-in stagger-1 shrink-0">
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="w-5 h-5 rounded-lg bg-surface-container-lowest border-2 border-primary shrink-0"></div>
+        <span class="text-label-md text-on-surface-variant shrink-0">Available</span>
       </div>
-      <div class="flex items-center gap-2">
-        <div class="w-5 h-5 rounded-lg bg-error text-white flex items-center justify-center text-[10px] font-bold">✕</div>
-        <span class="text-label-md text-on-surface-variant">Occupied</span>
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="w-5 h-5 rounded-lg bg-error text-white flex items-center justify-center text-[10px] font-bold shrink-0">✕</div>
+        <span class="text-label-md text-on-surface-variant shrink-0">Occupied</span>
       </div>
-      <div class="flex items-center gap-2">
-        <div class="w-5 h-5 rounded-lg bg-secondary border-2 border-secondary shadow-[0_2px_8px_rgba(140,79,16,0.3)]"></div>
-        <span class="text-label-md text-on-surface-variant">Selected</span>
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="w-5 h-5 rounded-lg bg-secondary border-2 border-secondary shadow-[0_2px_8px_rgba(140,79,16,0.3)] shrink-0"></div>
+        <span class="text-label-md text-on-surface-variant shrink-0">Selected</span>
       </div>
     </section>
 
-    <!-- Bus Canvas -->
-    <main class="flex justify-center pt-2 pb-6 animate-scale-in stagger-2">
-      <div class="bg-surface-container-low border-[3px] border-surface-variant rounded-[48px] p-5 w-full max-w-[300px] shadow-[inset_0_4px_16px_rgba(0,0,0,0.02)] relative flex flex-col items-center" style="border-top-left-radius: 64px; border-top-right-radius: 64px;">
+    <!-- Bus Canvas - Scrollable -->
+    <main class="flex justify-center pt-2 pb-6 animate-scale-in stagger-2 min-h-[500px]">
+      <div class="bg-surface-container-low border-[3px] border-surface-variant rounded-[48px] p-5 w-full max-w-[320px] shadow-[inset_0_4px_16px_rgba(0,0,0,0.02)] relative flex flex-col items-center" style="border-top-left-radius: 64px; border-top-right-radius: 64px; min-height: 500px;">
         <!-- Driver Row -->
-        <div class="w-full flex justify-between items-center mb-6 px-3 border-b-2 border-surface-variant/50 pb-3">
+        <div class="w-full flex justify-between items-center mb-6 px-3 border-b-2 border-surface-variant/50 pb-3 shrink-0">
           <div class="flex items-center gap-1.5 text-outline-variant">
             <span class="material-symbols-outlined" style="font-size:28px;">steering</span>
             <span class="text-[11px] font-bold uppercase tracking-wider">Front</span>
           </div>
-          <div class="w-10 h-10 rounded-xl bg-surface-variant/60 flex items-center justify-center">
+          <div class="w-10 h-10 rounded-xl bg-surface-variant/60 flex items-center justify-center shrink-0">
             <span class="material-symbols-outlined text-outline-variant" style="font-size:20px;">person</span>
           </div>
         </div>
         <!-- Seat Grid (rendered by JS) -->
         <div class="grid grid-cols-4 gap-3 w-full justify-items-center" id="seat-grid"></div>
         <!-- Rear Indicator -->
-        <div class="w-full text-center mt-6 pt-3 border-t border-surface-variant/40">
+        <div class="w-full text-center mt-6 pt-3 border-t border-surface-variant/40 shrink-0">
           <span class="text-[10px] uppercase font-bold text-outline tracking-widest">Back of Bus</span>
         </div>
       </div>
@@ -1456,9 +1470,12 @@
 <div id="screen-confirmation" class="screen bg-background">
   <!-- Minimal Header -->
   <header class="flex justify-between items-center px-5 py-4 sticky top-0 bg-background/90 backdrop-blur-sm z-50">
-    <div class="w-10"></div>
+    <button onclick="toggleTheme()" class="w-9 h-9 rounded-full bg-surface-container hover:bg-surface-container-high text-on-surface flex items-center justify-center transition-all active:scale-95 border border-outline-variant/30" title="Switch Theme (Light / Dark)">
+      <span class="material-symbols-outlined theme-icon-sun" style="font-size:20px;">light_mode</span>
+      <span class="material-symbols-outlined theme-icon-moon hidden" style="font-size:20px;">dark_mode</span>
+    </button>
     <h1 class="text-headline-sm text-on-background font-bold">Confirmation</h1>
-    <button onclick="goTo('home')" class="w-10 h-10 flex items-center justify-end text-on-surface-variant hover:text-primary transition-all duration-200 active:scale-[0.96] rounded-full">
+    <button onclick="goTo('home')" class="w-10 h-10 flex items-center justify-end text-on-surface-variant hover:text-primary transition-all duration-200 active:scale-[0.96] rounded-full" title="Close">
       <span class="material-symbols-outlined">close</span>
     </button>
   </header>
@@ -1664,7 +1681,10 @@
         <span class="material-symbols-outlined">arrow_back</span>
       </button>
       <h1 class="text-headline-md font-bold text-primary">Profile</h1>
-      <div class="w-10"></div>
+      <button onclick="toggleTheme()" class="w-9 h-9 rounded-full bg-surface-container hover:bg-surface-container-high text-on-surface flex items-center justify-center transition-all active:scale-95 border border-outline-variant/30" title="Switch Theme (Light / Dark)">
+        <span class="material-symbols-outlined theme-icon-sun" style="font-size:20px;">light_mode</span>
+        <span class="material-symbols-outlined theme-icon-moon hidden" style="font-size:20px;">dark_mode</span>
+      </button>
     </div>
   </header>
 
@@ -1856,7 +1876,7 @@
       <span class="material-symbols-outlined" style="font-size:22px;">account_balance_wallet</span>
       <span class="text-label-md mt-0.5">Wallet</span>
     </button>
-    <button onclick="goTo('profile')" class="flex flex-col items-center justify-center bg-primary-container text-on-primary-container rounded-full px-5 py-1 active:scale-95 transition-transform w-16">
+    <button onclick="goTo('profile')" class="flex flex-col items-center justify-center bg-primary-container text-on-primary-container rounded-full px-5 py-1 bottom-nav-btn active:scale-95 transition-transform">
       <span class="material-symbols-outlined fill" style="font-size:22px;">person</span>
       <span class="text-label-md mt-0.5">Profile</span>
     </button>
@@ -1867,11 +1887,17 @@
      SCREEN 6: NOTIFICATIONS
 ══════════════════════════════════════════════════════════════ -->
 <div id="screen-notifications" class="screen bg-background">
-  <header class="flex items-center px-5 py-4 bg-surface sticky top-0 z-10 shadow-sm">
+  <header class="flex items-center justify-between px-5 py-4 bg-surface sticky top-0 z-10 shadow-sm">
+    <div class="flex items-center">
     <button onclick="goTo('profile')" class="p-2 -ml-2 rounded-full hover:bg-surface-container-low transition-colors duration-200 active:scale-95">
       <span class="material-symbols-outlined text-on-surface">arrow_back</span>
     </button>
     <h1 class="text-headline-md text-on-surface ml-2">Notifications</h1>
+      </div>
+    <button onclick="toggleTheme()" class="w-9 h-9 rounded-full bg-surface-container hover:bg-surface-container-high text-on-surface flex items-center justify-center transition-all active:scale-95 border border-outline-variant/30" title="Switch Theme (Light / Dark)">
+      <span class="material-symbols-outlined theme-icon-sun" style="font-size:20px;">light_mode</span>
+      <span class="material-symbols-outlined theme-icon-moon hidden" style="font-size:20px;">dark_mode</span>
+    </button>
   </header>
   <main class="flex-1 overflow-y-auto no-scrollbar px-5 py-8 pb-28">
     <section class="bg-surface-container-lowest rounded-xl shadow-sm p-6">
@@ -1890,11 +1916,17 @@
      SCREEN 6: ADMIN
 ══════════════════════════════════════════════════════════════ -->
 <div id="screen-admin" class="screen bg-surface">
-  <header class="flex items-center px-5 py-4 bg-surface sticky top-0 z-10 shadow-sm shadow-[0_4px_12px_rgba(0,54,55,0.03)]">
+  <header class="flex items-center justify-between px-5 py-4 bg-surface sticky top-0 z-10 shadow-sm shadow-[0_4px_12px_rgba(0,54,55,0.03)]">
+    <div class="flex items-center">
     <button onclick="goTo('profile')" class="p-2 -ml-2 rounded-full hover:bg-surface-container-low transition-colors duration-200 active:scale-95">
       <span class="material-symbols-outlined text-on-surface">arrow_back</span>
     </button>
     <h1 class="text-headline-md text-on-surface ml-2">Admin Dashboard</h1>
+      </div>
+    <button onclick="toggleTheme()" class="w-9 h-9 rounded-full bg-surface-container hover:bg-surface-container-high text-on-surface flex items-center justify-center transition-all active:scale-95 border border-outline-variant/30" title="Switch Theme (Light / Dark)">
+      <span class="material-symbols-outlined theme-icon-sun" style="font-size:20px;">light_mode</span>
+      <span class="material-symbols-outlined theme-icon-moon hidden" style="font-size:20px;">dark_mode</span>
+    </button>
   </header>
   
   <main class="flex-1 px-5 pt-6 pb-8">
@@ -1996,11 +2028,17 @@
      SCREEN: ADMIN REQUESTS (Superadmin approval)
 ═══════════════════════════════════════════════════════════════ -->
 <div id="screen-admin-requests" class="screen bg-background">
-  <header class="flex items-center px-5 py-4 bg-surface sticky top-0 z-10 shadow-sm">
+  <header class="flex items-center justify-between px-5 py-4 bg-surface sticky top-0 z-10 shadow-sm">
+    <div class="flex items-center">
     <button onclick="goTo('admin')" class="p-2 -ml-2 rounded-full hover:bg-surface-container-low transition-colors duration-200 active:scale-95">
       <span class="material-symbols-outlined text-on-surface">arrow_back</span>
     </button>
     <h1 class="text-headline-md text-on-surface ml-2">Admin Requests</h1>
+      </div>
+    <button onclick="toggleTheme()" class="w-9 h-9 rounded-full bg-surface-container hover:bg-surface-container-high text-on-surface flex items-center justify-center transition-all active:scale-95 border border-outline-variant/30" title="Switch Theme (Light / Dark)">
+      <span class="material-symbols-outlined theme-icon-sun" style="font-size:20px;">light_mode</span>
+      <span class="material-symbols-outlined theme-icon-moon hidden" style="font-size:20px;">dark_mode</span>
+    </button>
   </header>
   <main class="flex-1 overflow-y-auto no-scrollbar px-5 py-6 pb-28">
     <div id="admin-requests-list" class="flex flex-col gap-4">
@@ -2013,11 +2051,17 @@
      SCREEN: WALLET
 ═══════════════════════════════════════════════════════════════ -->
 <div id="screen-wallet" class="screen bg-background">
-  <header class="flex items-center px-5 py-4 bg-surface sticky top-0 z-10 shadow-sm">
+  <header class="flex items-center justify-between px-5 py-4 bg-surface sticky top-0 z-10 shadow-sm">
+    <div class="flex items-center">
     <button onclick="goTo('home')" class="p-2 -ml-2 rounded-full hover:bg-surface-container-low transition-colors duration-200 active:scale-95">
       <span class="material-symbols-outlined text-on-surface">arrow_back</span>
     </button>
     <h1 class="text-headline-md text-on-surface ml-2">Wallet</h1>
+      </div>
+    <button onclick="toggleTheme()" class="w-9 h-9 rounded-full bg-surface-container hover:bg-surface-container-high text-on-surface flex items-center justify-center transition-all active:scale-95 border border-outline-variant/30" title="Switch Theme (Light / Dark)">
+      <span class="material-symbols-outlined theme-icon-sun" style="font-size:20px;">light_mode</span>
+      <span class="material-symbols-outlined theme-icon-moon hidden" style="font-size:20px;">dark_mode</span>
+    </button>
   </header>
   <main class="flex-1 overflow-y-auto no-scrollbar px-5 py-6 pb-28">
     <section class="bg-surface-container-lowest rounded-2xl shadow-sm p-6 mb-6 text-center">
@@ -2036,11 +2080,17 @@
      SCREEN: PERSONAL INFORMATION
 ═══════════════════════════════════════════════════════════════ -->
 <div id="screen-personal-info" class="screen bg-background">
-  <header class="flex items-center px-5 py-4 bg-surface sticky top-0 z-10 shadow-sm">
+  <header class="flex items-center justify-between px-5 py-4 bg-surface sticky top-0 z-10 shadow-sm">
+    <div class="flex items-center">
     <button onclick="goTo('profile')" class="p-2 -ml-2 rounded-full hover:bg-surface-container-low transition-colors duration-200 active:scale-95">
       <span class="material-symbols-outlined text-on-surface">arrow_back</span>
     </button>
     <h1 class="text-headline-md text-on-surface ml-2 font-bold">Personal Information</h1>
+      </div>
+    <button onclick="toggleTheme()" class="w-9 h-9 rounded-full bg-surface-container hover:bg-surface-container-high text-on-surface flex items-center justify-center transition-all active:scale-95 border border-outline-variant/30" title="Switch Theme (Light / Dark)">
+      <span class="material-symbols-outlined theme-icon-sun" style="font-size:20px;">light_mode</span>
+      <span class="material-symbols-outlined theme-icon-moon hidden" style="font-size:20px;">dark_mode</span>
+    </button>
   </header>
   <main class="flex-1 overflow-y-auto no-scrollbar px-5 py-6 pb-28">
     
@@ -2152,11 +2202,17 @@
      SCREEN: PAYMENT METHODS (user view)
 ═══════════════════════════════════════════════════════════════ -->
 <div id="screen-payment-methods" class="screen bg-background">
-  <header class="flex items-center px-5 py-4 bg-surface sticky top-0 z-10 shadow-sm">
+  <header class="flex items-center justify-between px-5 py-4 bg-surface sticky top-0 z-10 shadow-sm">
+    <div class="flex items-center">
     <button onclick="goTo('profile')" class="p-2 -ml-2 rounded-full hover:bg-surface-container-low transition-colors duration-200 active:scale-95">
       <span class="material-symbols-outlined text-on-surface">arrow_back</span>
     </button>
     <h1 class="text-headline-md text-on-surface ml-2">Payment Methods</h1>
+      </div>
+    <button onclick="toggleTheme()" class="w-9 h-9 rounded-full bg-surface-container hover:bg-surface-container-high text-on-surface flex items-center justify-center transition-all active:scale-95 border border-outline-variant/30" title="Switch Theme (Light / Dark)">
+      <span class="material-symbols-outlined theme-icon-sun" style="font-size:20px;">light_mode</span>
+      <span class="material-symbols-outlined theme-icon-moon hidden" style="font-size:20px;">dark_mode</span>
+    </button>
   </header>
   <main class="flex-1 overflow-y-auto no-scrollbar px-5 py-6 pb-28">
     <button onclick="alert('TeleBirr will be added soon')" class="w-full bg-surface-container-lowest rounded-2xl p-5 flex items-center gap-4 mb-6 shadow-sm border border-surface-variant active:scale-[0.98] transition-all duration-200 hover:border-primary">
@@ -2180,11 +2236,17 @@
      SCREEN: RIDE HISTORY
 ═══════════════════════════════════════════════════════════════ -->
 <div id="screen-ride-history" class="screen bg-background">
-  <header class="flex items-center px-5 py-4 bg-surface sticky top-0 z-10 shadow-sm">
+  <header class="flex items-center justify-between px-5 py-4 bg-surface sticky top-0 z-10 shadow-sm">
+    <div class="flex items-center">
     <button onclick="goTo('profile')" class="p-2 -ml-2 rounded-full hover:bg-surface-container-low transition-colors duration-200 active:scale-95">
       <span class="material-symbols-outlined text-on-surface">arrow_back</span>
     </button>
     <h1 class="text-headline-md text-on-surface ml-2">Ride History</h1>
+      </div>
+    <button onclick="toggleTheme()" class="w-9 h-9 rounded-full bg-surface-container hover:bg-surface-container-high text-on-surface flex items-center justify-center transition-all active:scale-95 border border-outline-variant/30" title="Switch Theme (Light / Dark)">
+      <span class="material-symbols-outlined theme-icon-sun" style="font-size:20px;">light_mode</span>
+      <span class="material-symbols-outlined theme-icon-moon hidden" style="font-size:20px;">dark_mode</span>
+    </button>
   </header>
   <main class="flex-1 overflow-y-auto no-scrollbar px-5 py-6 pb-28">
     <div id="ride-history-list" class="flex flex-col gap-4">
@@ -2197,11 +2259,17 @@
      SCREEN: HELP & SUPPORT
 ═══════════════════════════════════════════════════════════════ -->
 <div id="screen-help-support" class="screen bg-background">
-  <header class="flex items-center px-5 py-4 bg-surface sticky top-0 z-10 shadow-sm">
+  <header class="flex items-center justify-between px-5 py-4 bg-surface sticky top-0 z-10 shadow-sm">
+    <div class="flex items-center">
     <button onclick="goTo('profile')" class="p-2 -ml-2 rounded-full hover:bg-surface-container-low transition-colors duration-200 active:scale-95">
       <span class="material-symbols-outlined text-on-surface">arrow_back</span>
     </button>
     <h1 class="text-headline-md text-on-surface ml-2">Help & Support</h1>
+      </div>
+    <button onclick="toggleTheme()" class="w-9 h-9 rounded-full bg-surface-container hover:bg-surface-container-high text-on-surface flex items-center justify-center transition-all active:scale-95 border border-outline-variant/30" title="Switch Theme (Light / Dark)">
+      <span class="material-symbols-outlined theme-icon-sun" style="font-size:20px;">light_mode</span>
+      <span class="material-symbols-outlined theme-icon-moon hidden" style="font-size:20px;">dark_mode</span>
+    </button>
   </header>
   <main class="flex-1 overflow-y-auto no-scrollbar px-5 py-6 pb-28">
     <section class="bg-surface-container-lowest rounded-xl shadow-sm p-5 mb-4">
@@ -2273,11 +2341,17 @@
      SCREEN: ADMIN — CREATE TRIP
 ═══════════════════════════════════════════════════════════════ -->
 <div id="screen-admin-create-trip" class="screen bg-background">
-  <header class="flex items-center px-5 py-4 bg-surface sticky top-0 z-10 shadow-sm">
+  <header class="flex items-center justify-between px-5 py-4 bg-surface sticky top-0 z-10 shadow-sm">
+    <div class="flex items-center">
     <button onclick="goTo('admin')" class="p-2 -ml-2 rounded-full hover:bg-surface-container-low transition-colors duration-200 active:scale-95">
       <span class="material-symbols-outlined text-on-surface">arrow_back</span>
     </button>
     <h1 class="text-headline-md text-on-surface ml-2">Create Trip</h1>
+      </div>
+    <button onclick="toggleTheme()" class="w-9 h-9 rounded-full bg-surface-container hover:bg-surface-container-high text-on-surface flex items-center justify-center transition-all active:scale-95 border border-outline-variant/30" title="Switch Theme (Light / Dark)">
+      <span class="material-symbols-outlined theme-icon-sun" style="font-size:20px;">light_mode</span>
+      <span class="material-symbols-outlined theme-icon-moon hidden" style="font-size:20px;">dark_mode</span>
+    </button>
   </header>
   <main class="flex-1 overflow-y-auto no-scrollbar px-5 py-6 pb-28">
     <div class="bg-surface-container-lowest rounded-xl shadow-sm p-5 mb-4">
@@ -2348,11 +2422,17 @@
      SCREEN: ADMIN — VERIFY RECEIPTS
 ═══════════════════════════════════════════════════════════════ -->
 <div id="screen-admin-verify-receipts" class="screen bg-background">
-  <header class="flex items-center px-5 py-4 bg-surface sticky top-0 z-10 shadow-sm">
+  <header class="flex items-center justify-between px-5 py-4 bg-surface sticky top-0 z-10 shadow-sm">
+    <div class="flex items-center">
     <button onclick="goTo('admin')" class="p-2 -ml-2 rounded-full hover:bg-surface-container-low transition-colors duration-200 active:scale-95">
       <span class="material-symbols-outlined text-on-surface">arrow_back</span>
     </button>
     <h1 class="text-headline-md text-on-surface ml-2">Verify Bookings</h1>
+      </div>
+    <button onclick="toggleTheme()" class="w-9 h-9 rounded-full bg-surface-container hover:bg-surface-container-high text-on-surface flex items-center justify-center transition-all active:scale-95 border border-outline-variant/30" title="Switch Theme (Light / Dark)">
+      <span class="material-symbols-outlined theme-icon-sun" style="font-size:20px;">light_mode</span>
+      <span class="material-symbols-outlined theme-icon-moon hidden" style="font-size:20px;">dark_mode</span>
+    </button>
   </header>
   <main class="flex-1 overflow-y-auto no-scrollbar px-5 py-6 pb-28">
     <nav class="flex gap-2 mb-4 overflow-x-auto no-scrollbar">
@@ -2373,11 +2453,17 @@
      SCREEN: ADMIN — MANAGE TRIPS
 ═══════════════════════════════════════════════════════════════ -->
 <div id="screen-admin-trips" class="screen bg-background">
-  <header class="flex items-center px-5 py-4 bg-surface sticky top-0 z-10 shadow-sm">
+  <header class="flex items-center justify-between px-5 py-4 bg-surface sticky top-0 z-10 shadow-sm">
+    <div class="flex items-center">
     <button onclick="goTo('admin')" class="p-2 -ml-2 rounded-full hover:bg-surface-container-low transition-colors duration-200 active:scale-95">
       <span class="material-symbols-outlined text-on-surface">arrow_back</span>
     </button>
     <h1 class="text-headline-md text-on-surface ml-2">Manage Trips</h1>
+      </div>
+    <button onclick="toggleTheme()" class="w-9 h-9 rounded-full bg-surface-container hover:bg-surface-container-high text-on-surface flex items-center justify-center transition-all active:scale-95 border border-outline-variant/30" title="Switch Theme (Light / Dark)">
+      <span class="material-symbols-outlined theme-icon-sun" style="font-size:20px;">light_mode</span>
+      <span class="material-symbols-outlined theme-icon-moon hidden" style="font-size:20px;">dark_mode</span>
+    </button>
   </header>
   <main class="flex-1 overflow-y-auto no-scrollbar px-5 py-6 pb-28">
     <div id="admin-trips-list" class="flex flex-col gap-3">
@@ -2390,11 +2476,17 @@
      SCREEN: ADMIN — REPORTS & EXPORT
 ═══════════════════════════════════════════════════════════════ -->
 <div id="screen-admin-reports" class="screen bg-background">
-  <header class="flex items-center px-5 py-4 bg-surface sticky top-0 z-10 shadow-sm">
+  <header class="flex items-center justify-between px-5 py-4 bg-surface sticky top-0 z-10 shadow-sm">
+    <div class="flex items-center">
     <button onclick="goTo('admin')" class="p-2 -ml-2 rounded-full hover:bg-surface-container-low transition-colors duration-200 active:scale-95">
       <span class="material-symbols-outlined text-on-surface">arrow_back</span>
     </button>
     <h1 class="text-headline-md text-on-surface ml-2">Reports & Export</h1>
+      </div>
+    <button onclick="toggleTheme()" class="w-9 h-9 rounded-full bg-surface-container hover:bg-surface-container-high text-on-surface flex items-center justify-center transition-all active:scale-95 border border-outline-variant/30" title="Switch Theme (Light / Dark)">
+      <span class="material-symbols-outlined theme-icon-sun" style="font-size:20px;">light_mode</span>
+      <span class="material-symbols-outlined theme-icon-moon hidden" style="font-size:20px;">dark_mode</span>
+    </button>
   </header>
   <main class="flex-1 overflow-y-auto no-scrollbar px-5 py-6 pb-28">
     <p class="text-body-md text-on-surface-variant mb-5">Download reports or view activity logs.</p>
@@ -2416,11 +2508,17 @@
      SCREEN: ADMIN — USER ACTIVITY LOG
 ═══════════════════════════════════════════════════════════════ -->
 <div id="screen-admin-user-activity" class="screen bg-background">
-  <header class="flex items-center px-5 py-4 bg-surface sticky top-0 z-10 shadow-sm">
+  <header class="flex items-center justify-between px-5 py-4 bg-surface sticky top-0 z-10 shadow-sm">
+    <div class="flex items-center">
     <button onclick="goTo('admin-reports')" class="p-2 -ml-2 rounded-full hover:bg-surface-container-low transition-colors duration-200 active:scale-95">
       <span class="material-symbols-outlined text-on-surface">arrow_back</span>
     </button>
     <h1 class="text-headline-md text-on-surface ml-2">User Activity</h1>
+      </div>
+    <button onclick="toggleTheme()" class="w-9 h-9 rounded-full bg-surface-container hover:bg-surface-container-high text-on-surface flex items-center justify-center transition-all active:scale-95 border border-outline-variant/30" title="Switch Theme (Light / Dark)">
+      <span class="material-symbols-outlined theme-icon-sun" style="font-size:20px;">light_mode</span>
+      <span class="material-symbols-outlined theme-icon-moon hidden" style="font-size:20px;">dark_mode</span>
+    </button>
   </header>
   <main class="flex-1 overflow-y-auto no-scrollbar px-5 py-6 pb-28">
     <div id="user-activity-header" class="mb-4"></div>
@@ -2438,11 +2536,17 @@
      SCREEN: ADMIN — USER SEARCH & HISTORY INTERFACE
 ═══════════════════════════════════════════════════════════════ -->
 <div id="screen-admin-user-search" class="screen bg-background">
-  <header class="flex items-center px-5 py-4 bg-surface sticky top-0 z-10 shadow-sm">
+  <header class="flex items-center justify-between px-5 py-4 bg-surface sticky top-0 z-10 shadow-sm">
+    <div class="flex items-center">
     <button onclick="goTo('admin')" class="p-2 -ml-2 rounded-full hover:bg-surface-container-low transition-colors duration-200 active:scale-95">
       <span class="material-symbols-outlined text-on-surface">arrow_back</span>
     </button>
     <h1 class="text-headline-md text-on-surface ml-2">User Search & Records</h1>
+      </div>
+    <button onclick="toggleTheme()" class="w-9 h-9 rounded-full bg-surface-container hover:bg-surface-container-high text-on-surface flex items-center justify-center transition-all active:scale-95 border border-outline-variant/30" title="Switch Theme (Light / Dark)">
+      <span class="material-symbols-outlined theme-icon-sun" style="font-size:20px;">light_mode</span>
+      <span class="material-symbols-outlined theme-icon-moon hidden" style="font-size:20px;">dark_mode</span>
+    </button>
   </header>
   <main class="flex-1 overflow-y-auto no-scrollbar px-5 py-6 pb-28">
     <div class="bg-surface-container-lowest rounded-2xl p-4 shadow-sm border border-surface-variant mb-5">
@@ -3073,7 +3177,8 @@
 ══════════════════════════════════════════════════════════════ -->
 <div id="screen-fayda-verify" class="screen bg-background flex flex-col justify-between">
   <!-- Header -->
-  <header class="flex items-center px-5 py-4 bg-surface sticky top-0 z-10 shadow-sm border-b border-surface-variant">
+  <header class="flex items-center justify-between px-5 py-4 bg-surface sticky top-0 z-10 shadow-sm border-b border-surface-variant">
+    <div class="flex items-center">
     <button onclick="goTo('profile')" class="p-2 -ml-2 rounded-full hover:bg-surface-container-low transition-colors duration-200 active:scale-95">
       <span class="material-symbols-outlined text-on-surface">arrow_back</span>
     </button>
@@ -3081,6 +3186,11 @@
       <h1 class="text-headline-md text-on-surface font-bold">FAYDA Digital ID</h1>
       <p class="text-[11px] text-outline">Ethiopian National Identity Verification</p>
     </div>
+      </div>
+    <button onclick="toggleTheme()" class="w-9 h-9 rounded-full bg-surface-container hover:bg-surface-container-high text-on-surface flex items-center justify-center transition-all active:scale-95 border border-outline-variant/30" title="Switch Theme (Light / Dark)">
+      <span class="material-symbols-outlined theme-icon-sun" style="font-size:20px;">light_mode</span>
+      <span class="material-symbols-outlined theme-icon-moon hidden" style="font-size:20px;">dark_mode</span>
+    </button>
   </header>
 
   <main class="flex-1 overflow-y-auto no-scrollbar px-5 py-6 pb-28">
@@ -4516,28 +4626,24 @@
     const isGuest = isCurrentGuest();
     userRole = role || localStorage.getItem('md_user_role') || 'user';
     const profile = JSON.parse(localStorage.getItem('md_user_profile') || '{}');
-    const isSuper = !isGuest && (userRole === 'superadmin' || (profile.email && profile.email.toLowerCase() === 'josemedia0314@gmail.com'));
+    // Only the platform owner (josemedia0314@gmail.com) is superadmin
+    const isSuper = !isGuest && (profile.email && profile.email.toLowerCase() === 'josemedia0314@gmail.com');
     
     const superBtn = document.getElementById('superadmin-approval-btn');
     if (superBtn) superBtn.style.display = isSuper ? 'flex' : 'none';
     
     const adminCard = document.getElementById('admin-access-card');
     if (adminCard) {
-      if (isGuest) {
-        // Guests cannot see the Admin portal on profile
+      if (isGuest || !isSuper) {
+        // Only the superadmin owner sees the Admin portal on profile
         adminCard.style.display = 'none';
       } else {
-        // Signed in users see the card to access admin
+        // Superadmin owner sees the card
         adminCard.style.display = 'flex';
         const h3 = adminCard.querySelector('h3');
         const p = adminCard.querySelector('p');
-        if (isSuper) {
-          if (h3) h3.textContent = 'Admin Control Center (Owner)';
-          if (p) p.textContent = 'Josemedia0314@gmail.com • Direct Superadmin Access';
-        } else {
-          if (h3) h3.textContent = 'Admin Portal & Passcode';
-          if (p) p.textContent = 'Enter administrator passcode to unlock';
-        }
+        if (h3) h3.textContent = 'Admin Control Center (Owner)';
+        if (p) p.textContent = 'Josemedia0314@gmail.com • Direct Superadmin Access';
       }
     }
   }
@@ -4579,16 +4685,16 @@
 
     const isOwner = isSuperAdminOwner();
     const role = localStorage.getItem('md_user_role') || userRole;
-    const isApprovedAdmin = (role === 'admin' || role === 'superadmin');
 
-    // If owner or approved admin already unlocked in session
-    if ((isOwner || isApprovedAdmin) && localStorage.getItem('md_admin_authenticated') === 'true') {
-      goTo('admin');
-      return;
-    }
-
-    // Only owner or approved admins get the Passcode modal
-    if (isOwner || isApprovedAdmin) {
+    // Only the superadmin owner (josemedia0314@gmail.com) gets full admin access
+    // Other users can only request admin access
+    if (isOwner) {
+      // If owner already unlocked in session
+      if (localStorage.getItem('md_admin_authenticated') === 'true') {
+        goTo('admin');
+        return;
+      }
+      // Show passcode modal ONLY for the superadmin owner
       const modal = document.getElementById('admin-passcode-modal');
       if (modal) {
         modal.classList.remove('hidden');
@@ -4601,7 +4707,7 @@
       return;
     }
 
-    // For all other users: open Request Admin Access dialog
+    // For all other users (including approved non-superadmin admins): open Request Admin Access dialog
     openAdminAccessRequestModal();
   }
 
@@ -5220,24 +5326,22 @@
       }
     }
 
-    // 2. Guard admin screens against non-admin roles
+    // 2. Guard admin screens - ONLY superadmin owner (josemedia0314@gmail.com) can access
     if (name.startsWith('admin')) {
-      const storedRole = localStorage.getItem('md_user_role') || userRole;
-      const isAdminAuth = localStorage.getItem('md_admin_authenticated') === 'true';
       const profile = JSON.parse(localStorage.getItem('md_user_profile') || '{}');
       const isSuperOwner = Boolean(profile.email && profile.email.toLowerCase() === 'josemedia0314@gmail.com');
+      const isAdminAuth = localStorage.getItem('md_admin_authenticated') === 'true';
       
-      const isAdmin = (userRole === 'admin' || userRole === 'superadmin' || storedRole === 'admin' || storedRole === 'superadmin' || isAdminAuth || isSuperOwner);
-      
-      if (!isAdmin) {
-        const msg = 'Admin authorization required. Access denied.';
+      // Only allow if superadmin owner AND authenticated
+      if (!isSuperOwner || !isAdminAuth) {
+        const msg = 'Admin authorization required. Only the platform owner can access the admin panel.';
         if (tg && tg.showAlert) tg.showAlert(msg);
         else alert(msg);
         goTo('profile', false);
         return;
       }
       
-      userRole = isSuperOwner ? 'superadmin' : 'admin';
+      userRole = 'superadmin';
       if (name === 'admin' && typeof loadAdminDashboard === 'function') {
         loadAdminDashboard();
       }
@@ -5285,6 +5389,7 @@
     }
     if (name === 'profile') {
       checkSuperadminAccess();
+      loadProfileAvatar();
     }
     if (name === 'admin') {
       loadAdminDashboard();
@@ -5652,10 +5757,21 @@
   function payLater() {
     if (!requireAuthGuard('book a ride')) return;
     if (!selectedTrip) return;
-    if (!selectedSeatNum) {
-      alert("Please select a seat first.");
+    
+    // Count selected seats
+    const seatCount = (selectedSeats && selectedSeats.length) ? selectedSeats.length : (selectedSeatNum ? 1 : 0);
+    
+    if (seatCount === 0) {
+      alert("Please select at least one seat first.");
       return;
     }
+    
+    // ENFORCE: Multiple seats MUST be paid upfront - no "pay later" for multiple seats
+    if (seatCount > 1) {
+      alert(`⚠️ Multiple Seats Require Full Payment\n\nYou have selected ${seatCount} seats. For multiple seat bookings, full payment is required upfront via TeleBirr or Cash.\n\nPlease select a payment method to complete your booking.`);
+      return;
+    }
+    
     closePaymentPanel();
 
     const payload = {
@@ -5770,6 +5886,47 @@
       if (tg && tg.showAlert) tg.showAlert('Photo selected! Tap "Save Personal Information" below to persist changes.');
     };
     reader.readAsDataURL(file);
+  }
+
+  function loadProfileAvatar() {
+    const currentUid = String(userId || localStorage.getItem('md_user_id') || '100000001');
+    const profileAvatarEl = document.getElementById('profile-avatar');
+    if (!profileAvatarEl) return;
+
+    // 1. Try localStorage first
+    const savedProfile = JSON.parse(localStorage.getItem('md_user_profile') || '{}');
+    const savedAvatar = savedProfile.profile_picture_url || localStorage.getItem('md_avatar');
+    const savedName = savedProfile.first_name || localStorage.getItem('md_first_name') || '';
+
+    function renderAvatar(avatarUrl, nameStr) {
+      if (avatarUrl) {
+        profileAvatarEl.innerHTML = `<img src="${avatarUrl}" class="w-full h-full object-cover rounded-full" onerror="this.parentElement.innerHTML='<span class=\\'material-symbols-outlined fill text-on-primary-container\\' style=\\'font-size:28px;\\'>person</span>'" />`;
+      } else {
+        const initial = (nameStr || 'P').charAt(0).toUpperCase();
+        profileAvatarEl.innerHTML = `<div class="w-full h-full bg-gradient-to-tr from-primary to-secondary flex items-center justify-center text-white font-bold text-xl rounded-full">${initial}</div>`;
+      }
+    }
+
+    if (savedAvatar) {
+      renderAvatar(savedAvatar, savedName);
+    }
+
+    // 2. Fetch from Firebase Realtime Database for latest
+    if (window.firebaseDb) {
+      try {
+        window.firebaseDb.ref(`users/${currentUid}`).once('value').then(snapshot => {
+          const u = snapshot.val();
+          if (u && u.profile_picture_url) {
+            renderAvatar(u.profile_picture_url, u.first_name || savedName);
+            // Update localStorage
+            localStorage.setItem('md_avatar', u.profile_picture_url);
+            const profile = JSON.parse(localStorage.getItem('md_user_profile') || '{}');
+            profile.profile_picture_url = u.profile_picture_url;
+            localStorage.setItem('md_user_profile', JSON.stringify(profile));
+          }
+        }).catch(()=>{});
+      } catch(e){}
+    }
   }
 
   function loadPersonalInfo() {
@@ -6005,6 +6162,41 @@
         });
         LiveMemoryManager.saveState();
 
+        // ALSO update the trip objects in LiveMemoryManager.state.trips and localStorage md_admin_trips
+        const tripId = selectedTrip.trip_id;
+        const bookedSeatsForTrip = LiveMemoryManager.state.bookedSeatsMap[tripId] || [];
+        const totalSeats = selectedTrip.total_seats || selectedTrip.seats_total || 14;
+        const availableSeats = Math.max(0, totalSeats - bookedSeatsForTrip.length);
+        
+        // Update LiveMemoryManager trips
+        if (LiveMemoryManager.state.trips) {
+          const tripIdx = LiveMemoryManager.state.trips.findIndex(t => t.trip_id === tripId);
+          if (tripIdx >= 0) {
+            LiveMemoryManager.state.trips[tripIdx] = {
+              ...LiveMemoryManager.state.trips[tripIdx],
+              booked_seats_list: [...bookedSeatsForTrip],
+              available_seats: availableSeats,
+              status: availableSeats === 0 ? 'fully_booked' : (LiveMemoryManager.state.trips[tripIdx].status || 'active')
+            };
+            LiveMemoryManager.saveState();
+          }
+        }
+        
+        // Update localStorage md_admin_trips
+        try {
+          const localTrips = JSON.parse(localStorage.getItem('md_admin_trips') || '[]');
+          const localIdx = localTrips.findIndex(t => t.trip_id === tripId);
+          if (localIdx >= 0) {
+            localTrips[localIdx] = {
+              ...localTrips[localIdx],
+              booked_seats_list: [...bookedSeatsForTrip],
+              available_seats: availableSeats,
+              status: availableSeats === 0 ? 'fully_booked' : (localTrips[localIdx].status || 'active')
+            };
+            localStorage.setItem('md_admin_trips', JSON.stringify(localTrips));
+          }
+        } catch(e) {}
+
         // Push to Supabase (PostgreSQL) & Firebase for instant cross-device universal sync
         const seatStr = seatList.join(', ');
         if (window.SupabaseSync && typeof window.SupabaseSync.recordSeatBooking === 'function') {
@@ -6129,9 +6321,9 @@
       const strNum = String(num);
       const isBooked = bookedSeats.includes(num) || bookedSeats.includes(padded) || bookedSeats.includes(strNum);
       if (isBooked) {
-        return `<button class="w-10 h-10 rounded-xl bg-error/90 text-white text-headline-sm flex items-center justify-center font-bold shadow-sm opacity-80 cursor-not-allowed border border-error" disabled data-seat="${num}" title="Seat ${num} is occupied">✕</button>`;
+        return `<button class="w-9 h-9 rounded-lg bg-error/90 text-white text-body-md flex items-center justify-center font-bold shadow-sm opacity-80 cursor-not-allowed border border-error" disabled data-seat="${num}" title="Seat ${num} is occupied" style="min-width: 0;">✕</button>`;
       }
-      return `<button class="seat-btn w-10 h-10 rounded-xl bg-surface-container-lowest border-2 border-primary text-primary text-headline-sm flex items-center justify-center font-bold hover:bg-primary-container hover:text-on-primary-container shadow-sm transition-all cursor-pointer" data-seat="${num}">${num}</button>`;
+      return `<button class="seat-btn w-9 h-9 rounded-lg bg-surface-container-lowest border-2 border-primary text-primary text-body-md flex items-center justify-center font-bold hover:bg-primary-container hover:text-on-primary-container shadow-sm transition-all cursor-pointer" data-seat="${num}" style="min-width: 0;">${num}</button>`;
     }).join('');
 
     document.querySelectorAll('.seat-btn').forEach(btn => {
@@ -7318,12 +7510,17 @@
 
       container.innerHTML = activeTrips.map(t => {
         const tripId = t.trip_id;
+        // Use bookedSeatsMap for real-time seat counts, fallback to trip's booked_seats_list
         const bookedList = (LiveMemoryManager.state.bookedSeatsMap && LiveMemoryManager.state.bookedSeatsMap[tripId]) || t.booked_seats_list || [];
         const totalSeats = t.total_seats || t.seats_total || 14;
         const bookedCount = bookedList.length;
         const availCount = Math.max(0, totalSeats - bookedCount);
         const statusColor = t.status === 'active' ? 'text-primary bg-primary/10 border border-primary/20' : t.status === 'completed' ? 'text-emerald-500 bg-emerald-500/10' : 'text-error bg-error-container/20 border border-error/20';
         const occupiedSeatsStr = bookedList.length > 0 ? `Seats ${bookedList.join(', ')}` : 'None';
+
+        // Determine display status based on actual availability
+        let displayStatus = t.status || 'active';
+        if (availCount === 0 && displayStatus === 'active') displayStatus = 'fully_booked';
 
         return `
           <div class="bg-surface-container-lowest rounded-2xl p-4 shadow-sm border border-surface-variant flex flex-col gap-3">
@@ -7335,7 +7532,7 @@
                 </p>
                 <p class="text-body-sm text-on-surface-variant mt-0.5">${t.departure_date || 'Today'} at ${t.departure_time || '08:30 AM'} ${t.arrival_time ? '· Arr: ' + t.arrival_time : ''}</p>
               </div>
-              <span class="text-[11px] px-2.5 py-1 rounded-full font-bold uppercase tracking-wider ${statusColor}">${t.status || 'active'}</span>
+              <span class="text-[11px] px-2.5 py-1 rounded-full font-bold uppercase tracking-wider ${statusColor}">${displayStatus}</span>
             </div>
 
             <div class="grid grid-cols-3 gap-2 py-2 border-y border-surface-variant/50 text-body-sm text-on-surface-variant">
