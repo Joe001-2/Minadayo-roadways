@@ -68,8 +68,22 @@ async def cancel_trip(trip_id: str, admin_telegram_id: str = Depends(require_adm
     try:
         success = TripService.cancel_trip(trip_id, admin_telegram_id)
         if not success:
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Cannot cancel trip")
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Trip not found")
         return {"success": True, "message": "Trip cancelled"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
+
+@router.delete("/{trip_id}", status_code=status.HTTP_200_OK)
+async def delete_trip(trip_id: str, admin_telegram_id: str = Depends(require_admin)):
+    """Admin deletes a trip permanently from the system."""
+    try:
+        success = TripService.delete_trip(trip_id, admin_telegram_id)
+        if not success:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Trip not found")
+        return {"success": True, "message": "Trip deleted successfully"}
     except HTTPException:
         raise
     except Exception as e:

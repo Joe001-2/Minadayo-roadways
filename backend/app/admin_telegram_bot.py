@@ -418,8 +418,7 @@ async def handle_cancel_confirm(chat_id: int, trip_id: str, message_id: int = No
         await send_admin_message(chat_id, f"❌ Trip `{trip_id}` not found.")
         return
 
-    TripService.update_trip(trip_id, {"status": "cancelled"})
-    TripService.notify_trip_cancellation(trip_id)
+    TripService.cancel_trip(trip_id, str(chat_id))
 
     add_admin_audit_log(
         admin_id=str(chat_id),
@@ -866,11 +865,11 @@ async def process_admin_update(update: dict) -> bool:
                 await handle_delay(chat_id, parts[0], int(parts[1]))
             else:
                 await send_admin_message(chat_id, "ℹ️ Usage: `/delay <trip_id> <minutes>`")
-        elif command in ["/cancel"]:
+        elif command in ["/cancel", "/canceltrip", "/cancel_trip", "/delete", "/deletetrip", "/delete_trip"]:
             if arg:
                 await handle_cancel_prompt(chat_id, arg)
             else:
-                await send_admin_message(chat_id, "ℹ️ Usage: `/cancel <trip_id>`")
+                await send_admin_message(chat_id, "ℹ️ Usage: `/cancel <trip_id>` or `/delete <trip_id>`")
         elif command in ["/payments"]:
             await handle_pending_payments(chat_id)
         elif command in ["/broadcast"]:

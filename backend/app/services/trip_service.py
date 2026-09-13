@@ -99,8 +99,80 @@ class TripService:
         trip = get_trip(trip_id)
         if not trip:
             return False
-        # Allow any admin to cancel
-        update_trip(trip_id, {"status": "cancelled"})
+        
+        now_iso = datetime.now().isoformat()
+        update_trip(trip_id, {
+            "status": "cancelled",
+            "cancelled_at": now_iso,
+            "cancelled_by": admin_telegram_id,
+            "available_seats": 0
+        })
+
+        # Cancel all active bookings on this trip and notify passengers
+        try:
+            from app.firebase_db import bookings_ref
+            bks = bookings_ref().get().val() or {}
+            if isinstance(bks, dict):
+                for bid, b in bks.items():
+                    if isinstance(b, dict) and str(b.get("trip_id", "")) == str(trip_id):
+                        if b.get("booking_status") not in ("cancelled", "refunded"):
+                            bookings_ref().child(bid).update({
+                                "booking_status": "cancelled",
+                                "cancelled_by": "admin",
+                                "cancelled_at": now_iso,
+                                "cancellation_reason": "Trip cancelled by operator."
+                            })
+        except Exception as e:
+            print(f"Error cancelling trip bookings: {e}")
+
+        # Notify passengers
+        try:
+            TripService.notify_trip_cancellation(trip_id)
+        except Exception:
+            pass
+
+        # Broadcast SSE live event
+        try:
+            import asyncio
+            from app.services.live_service import live_manager
+            asyncio.create_task(live_manager.broadcast("trip_cancelled", {
+                "trip_id": trip_id,
+                "admin_id": admin_telegram_id
+            }))
+        except Exception:
+            pass
+
+        return True
+
+    @staticmethod
+    def delete_trip(trip_id: str, admin_telegram_id: str = "admin") -> bool:
+        trip = get_trip(trip_id)
+        if not trip:
+            return False
+
+        # Cancel active bookings and notify passengers first
+        try:
+            TripService.cancel_trip(trip_id, admin_telegram_id)
+        except Exception:
+            pass
+
+        # Delete from Firebase RTDB
+        try:
+            get_db().child("trips").child(trip_id).delete()
+        except Exception as e:
+            print(f"Failed to delete trip from RTDB: {e}")
+
+        # Broadcast SSE live event
+        try:
+            import asyncio
+            from app.services.live_service import live_manager
+            asyncio.create_task(live_manager.broadcast("trip_deleted", {
+                "trip_id": trip_id,
+                "admin_id": admin_telegram_id
+            }))
+        except Exception:
+            pass
+
         return True
 
     @staticmethod

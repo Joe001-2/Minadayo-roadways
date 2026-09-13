@@ -71,9 +71,17 @@ class BookingService:
         if not trip:
             return {"success": False, "error": "Trip not found"}
 
+        trip_status = trip.get("status", "active")
+        if trip_status in ("cancelled", "deleted"):
+            return {"success": False, "error": f"This trip has been {trip_status} and is no longer available."}
+        if trip_status == "expired":
+            return {"success": False, "error": "This trip has expired and is no longer accepting bookings."}
+        if trip_status not in ("active", "scheduled"):
+            return {"success": False, "error": "This trip is not active."}
+
         available = trip.get("available_seats", 0)
         requested = int(data.get("seats_booked", 1))
-        if available <= 0 or trip.get("status") == "fully_booked":
+        if available <= 0 or trip_status == "fully_booked":
             return {"success": False, "error": "This car is FULLY BOOKED! No seats remaining."}
 
         if available < requested:

@@ -1338,9 +1338,14 @@ async function loadTrips(searchQuery = '') {
 }
 
 function filterTrips(query) {
-  if (!query) return allTrips;
+  const activeOnly = (allTrips || []).filter(t => {
+    if (!t || !t.trip_id) return false;
+    const st = (t.status || 'active').toLowerCase();
+    return st === 'active' || st === 'fully_booked' || st === 'scheduled';
+  });
+  if (!query) return activeOnly;
   const normalized = query.trim().toLowerCase();
-  return allTrips.filter(t =>
+  return activeOnly.filter(t =>
     `${t.origin} ${t.destination}`.toLowerCase().includes(normalized) ||
     t.origin.toLowerCase().includes(normalized) ||
     t.destination.toLowerCase().includes(normalized)
@@ -1937,11 +1942,12 @@ document.getElementById('createTripBtn').addEventListener('click', async () => {
 });
 
 async function cancelTrip(tripId) {
-  if (!confirm('Cancel this trip?')) return;
+  if (!confirm('Cancel / delete this trip? All passenger bookings will be cancelled.')) return;
   try {
-    await api('POST', `/trips/${tripId}/cancel`);
-    showToast('Trip cancelled', 'success');
+    await api('DELETE', `/trips/${tripId}`);
+    showToast('Trip cancelled and removed', 'success');
     loadAdminTrips();
+    loadTrips();
   } catch (e) {
     showToast('Failed: ' + e.message, 'error');
   }
@@ -2339,6 +2345,23 @@ async function handleWebappVerifyPhoneOtp() {
 LiveMemoryManager.init();
 init();
 checkWebappLoginState();
+
+// Automatic 1-Minute Page & Data Reload
+setInterval(() => {
+  try {
+    const activePage = document.querySelector('.page.active');
+    const pageId = activePage ? activePage.id : 'homePage';
+    if (pageId === 'homePage' && typeof loadTrips === 'function') {
+      loadTrips(lastSearchQuery);
+    } else if (pageId === 'adminTripsPage' && typeof loadAdminTrips === 'function') {
+      loadAdminTrips();
+    } else if (pageId === 'adminDashboardPage' && typeof loadAdminStats === 'function') {
+      loadAdminStats();
+    }
+  } catch(e) {
+    console.warn('Webapp 1-minute auto-reload error:', e);
+  }
+}, 60000);
 </script>
 
 <!-- Trip detail modal -->

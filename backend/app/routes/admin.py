@@ -308,12 +308,35 @@ async def list_all_trips(admin_id: str = Depends(require_admin)):
 async def admin_cancel_trip(trip_id: str, admin_id: str = Depends(require_admin)):
     """Admin cancels a trip and logs the action"""
     try:
+        from app.services.trip_service import TripService
         trip = get_db().child("trips").child(trip_id).get().val()
         if not trip:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Trip not found")
-        get_db().child("trips").child(trip_id).update({"status": "cancelled", "cancelled_at": datetime.now().isoformat(), "cancelled_by": admin_id})
+        success = TripService.cancel_trip(trip_id, admin_id)
+        if not success:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Trip not found")
         UserService.log_activity(admin_id, "trip_cancelled", f"Cancelled trip {trip_id}: {trip.get('origin', '')} → {trip.get('destination', '')}")
         return {"success": True, "message": "Trip cancelled"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
+
+@router.delete("/trips/{trip_id}")
+@router.post("/trips/{trip_id}/delete")
+async def admin_delete_trip(trip_id: str, admin_id: str = Depends(require_admin)):
+    """Admin deletes a trip permanently from the system and cleans up bookings"""
+    try:
+        from app.services.trip_service import TripService
+        trip = get_db().child("trips").child(trip_id).get().val()
+        if not trip:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Trip not found")
+        success = TripService.delete_trip(trip_id, admin_id)
+        if not success:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Trip not found")
+        UserService.log_activity(admin_id, "trip_deleted", f"Deleted trip {trip_id}: {trip.get('origin', '')} → {trip.get('destination', '')}")
+        return {"success": True, "message": "Trip deleted successfully"}
     except HTTPException:
         raise
     except Exception as e:

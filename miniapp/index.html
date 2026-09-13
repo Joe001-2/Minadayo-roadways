@@ -3610,6 +3610,33 @@
                 console.log('🚗 CAR FULLY BOOKED:', alertMsg);
               }
             }
+          } else if (msg.type === 'trip_deleted' || msg.type === 'trip_cancelled') {
+            const deletedId = msg.payload?.trip_id;
+            if (deletedId) {
+              try {
+                const deleted = JSON.parse(localStorage.getItem('md_deleted_trip_ids') || '[]');
+                if (!deleted.includes(deletedId)) {
+                  deleted.push(deletedId);
+                  localStorage.setItem('md_deleted_trip_ids', JSON.stringify(deleted));
+                }
+              } catch(e){}
+              if (LiveMemoryManager && LiveMemoryManager.state && Array.isArray(LiveMemoryManager.state.trips)) {
+                LiveMemoryManager.state.trips = LiveMemoryManager.state.trips.filter(t => t.trip_id !== deletedId);
+                LiveMemoryManager.saveState();
+              }
+              activeTrips = activeTrips.filter(t => t.trip_id !== deletedId);
+              if (currentScreen === 'select-trip') loadTrips(true);
+              if (currentScreen === 'home') loadHomeRecentTrips();
+              if (currentScreen === 'admin-trips' || currentScreen === 'admin') {
+                if (typeof loadAdminTrips === 'function') loadAdminTrips();
+              }
+              if (selectedTrip && (selectedTrip.trip_id === deletedId || selectedTrip.id === deletedId)) {
+                const alertMsg = 'This trip was cancelled or removed by the administrator.';
+                if (window.Telegram?.WebApp?.showAlert) window.Telegram.WebApp.showAlert(alertMsg);
+                else alert(alertMsg);
+                goTo('select-trip');
+              }
+            }
           }
         } catch (e) {}
       };
@@ -3618,10 +3645,96 @@
     }
   }
 
-  // Initialize Live Memory Strategy & Realtime Sync
+  // ── Automatic 1-Minute Page & Data Reload ─────────────────
+  const AUTO_RELOAD_INTERVAL_MS = 60000; // 1 minute (60 seconds)
+  let _autoReloadTimer = null;
+
+  function autoReloadPage() {
+    try {
+      if (currentScreen === 'select-trip') {
+        loadTrips(true);
+      } else if (currentScreen === 'home') {
+        loadHomeRecentTrips();
+        syncTripsBackground();
+      } else if (currentScreen === 'select-seat') {
+        if (selectedTrip) {
+          checkActiveTripStillValid(selectedTrip.trip_id || selectedTrip.id, () => {
+            loadSeats();
+          });
+        }
+      } else if (currentScreen === 'trip-detail') {
+        if (selectedTrip) {
+          checkActiveTripStillValid(selectedTrip.trip_id || selectedTrip.id);
+        }
+      } else if (currentScreen === 'admin-trips') {
+        if (typeof loadAdminTrips === 'function') loadAdminTrips();
+      } else if (currentScreen === 'admin') {
+        if (typeof loadAdminDashboard === 'function') loadAdminDashboard();
+      } else if (currentScreen === 'tickets') {
+        if (typeof loadTickets === 'function') loadTickets();
+      } else if (currentScreen === 'notifications') {
+        if (typeof loadNotificationsScreen === 'function') loadNotificationsScreen();
+      } else if (currentScreen === 'admin-requests') {
+        if (typeof loadAdminRequests === 'function') loadAdminRequests();
+      }
+    } catch (err) {
+      console.warn('[AutoReload] error during 1-minute cycle:', err);
+    }
+  }
+
+  function checkActiveTripStillValid(tripId, onValidCallback) {
+    if (!tripId) return;
+    fetch(`${API_BASE}/trips/${tripId}`)
+      .then(res => {
+        if (!res.ok) throw new Error('Trip not found');
+        return res.json();
+      })
+      .then(data => {
+        const trip = data.trip;
+        if (!trip || trip.status === 'deleted' || trip.status === 'cancelled' || trip.status === 'expired') {
+          const alertMsg = 'This trip has been cancelled or removed by the operator.';
+          if (window.Telegram?.WebApp?.showAlert) window.Telegram.WebApp.showAlert(alertMsg);
+          else alert(alertMsg);
+          goTo('select-trip');
+        } else if (typeof onValidCallback === 'function') {
+          onValidCallback();
+        }
+      })
+      .catch(() => {
+        const alertMsg = 'This trip is no longer available.';
+        if (window.Telegram?.WebApp?.showAlert) window.Telegram.WebApp.showAlert(alertMsg);
+        else alert(alertMsg);
+        goTo('select-trip');
+      });
+  }
+
+  function syncTripsBackground() {
+    fetch(`${API_BASE}/trips`)
+      .then(res => res.json())
+      .then(data => {
+        if (data.success && Array.isArray(data.trips)) {
+          const deletedIds = JSON.parse(localStorage.getItem('md_deleted_trip_ids') || '[]');
+          const validTrips = data.trips.filter(t => !deletedIds.includes(t.trip_id) && t.status !== 'deleted' && t.status !== 'cancelled' && t.status !== 'expired');
+          if (LiveMemoryManager && LiveMemoryManager.state) {
+            LiveMemoryManager.state.trips = validTrips;
+            LiveMemoryManager.saveState();
+          }
+          activeTrips = validTrips;
+        }
+      })
+      .catch(() => {});
+  }
+
+  function startAutoReload() {
+    if (_autoReloadTimer) clearInterval(_autoReloadTimer);
+    _autoReloadTimer = setInterval(autoReloadPage, AUTO_RELOAD_INTERVAL_MS);
+  }
+
+  // Initialize Live Memory Strategy, Realtime Sync & 1-Minute Auto-Reload
   document.addEventListener('DOMContentLoaded', () => {
     LiveMemoryManager.init();
     initLiveSSE();
+    startAutoReload();
   });
 
   let activeTrips = [];
@@ -3670,6 +3783,13 @@
 
   function applyTripFilters(trips) {
     let results = Array.isArray(trips) ? [...trips] : [];
+    const deletedIds = JSON.parse(localStorage.getItem('md_deleted_trip_ids') || '[]');
+    results = results.filter(trip => {
+      if (!trip || !trip.trip_id) return false;
+      if (deletedIds.includes(trip.trip_id)) return false;
+      const st = (trip.status || 'active').toLowerCase();
+      return st === 'active' || st === 'fully_booked' || st === 'scheduled';
+    });
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase();
       results = results.filter(trip => {
@@ -5670,11 +5790,13 @@
 
     setTimeout(() => {
       let trips = [];
+      const deletedIds = JSON.parse(localStorage.getItem('md_deleted_trip_ids') || '[]');
+      const isTripValid = t => t && t.trip_id && !deletedIds.includes(t.trip_id) && t.status !== 'deleted' && t.status !== 'cancelled' && t.status !== 'expired';
       if (LiveMemoryManager && LiveMemoryManager.state && Array.isArray(LiveMemoryManager.state.trips)) {
-        trips = LiveMemoryManager.state.trips.slice(0, 2);
+        trips = LiveMemoryManager.state.trips.filter(isTripValid).slice(0, 2);
       }
       if (!trips.length && activeTrips.length) {
-        trips = activeTrips.slice(0, 2);
+        trips = activeTrips.filter(isTripValid).slice(0, 2);
       }
 
       if (!trips.length) {
@@ -5728,15 +5850,18 @@
     showTripSkeletons();
 
     const doSync = () => {
-      // 1. Gather all real trips created by admin
+      const deletedIds = JSON.parse(localStorage.getItem('md_deleted_trip_ids') || '[]');
+      const isTripValid = t => t && t.trip_id && !deletedIds.includes(t.trip_id) && t.status !== 'deleted' && t.status !== 'cancelled' && t.status !== 'expired';
+
+      // 1. Gather all real trips from memory excluding deleted ones
       let realTrips = [];
       if (LiveMemoryManager && LiveMemoryManager.state && Array.isArray(LiveMemoryManager.state.trips)) {
-        realTrips = [...LiveMemoryManager.state.trips];
+        realTrips = LiveMemoryManager.state.trips.filter(isTripValid);
       }
       try {
         const localAdminTrips = JSON.parse(localStorage.getItem('md_admin_trips') || '[]');
         localAdminTrips.forEach(lt => {
-          if (!realTrips.some(t => t.trip_id === lt.trip_id)) realTrips.push(lt);
+          if (isTripValid(lt) && !realTrips.some(t => t.trip_id === lt.trip_id)) realTrips.push(lt);
         });
       } catch(e){}
 
@@ -5755,18 +5880,28 @@
 
       renderTrips(applyTripFilters(activeTrips));
 
-      // 2. Query backend API & merge
+      // 2. Query backend API & reconcile (backend is authoritative)
       fetch(`${API_BASE}/trips`)
         .then(res => res.json())
         .then(data => {
-          if (data.success && data.trips && data.trips.length > 0) {
-            const merged = [...activeTrips];
-            data.trips.forEach(st => {
-              const idx = merged.findIndex(m => m.trip_id === st.trip_id);
-              if (idx >= 0) merged[idx] = { ...merged[idx], ...st };
-              else merged.push(st);
-            });
-            activeTrips = merged.map(t => {
+          if (data.success && Array.isArray(data.trips)) {
+            // Keep only valid active trips returned by backend
+            const backendActive = data.trips.filter(isTripValid);
+
+            // Reconcile LiveMemoryManager.state.trips: purge missing or deleted trips
+            if (LiveMemoryManager && LiveMemoryManager.state) {
+              LiveMemoryManager.state.trips = backendActive;
+              LiveMemoryManager.saveState();
+            }
+
+            // Prune md_admin_trips from localStorage
+            try {
+              const localAdminTrips = JSON.parse(localStorage.getItem('md_admin_trips') || '[]');
+              const prunedAdminTrips = localAdminTrips.filter(lt => isTripValid(lt) && backendActive.some(bt => bt.trip_id === lt.trip_id));
+              localStorage.setItem('md_admin_trips', JSON.stringify(prunedAdminTrips));
+            } catch(e){}
+
+            activeTrips = backendActive.map(t => {
               const bookedList = (LiveMemoryManager.state.bookedSeatsMap && LiveMemoryManager.state.bookedSeatsMap[t.trip_id]) || t.booked_seats_list || [];
               const total = t.total_seats || t.seats_total || 14;
               const avail = Math.max(0, total - bookedList.length);
@@ -5944,6 +6079,15 @@
   function selectTrip(trip) {
     if (!trip) return;
     if (!trip.trip_id && trip.id) trip.trip_id = trip.id;
+    const deletedIds = JSON.parse(localStorage.getItem('md_deleted_trip_ids') || '[]');
+    const st = (trip.status || 'active').toLowerCase();
+    if (deletedIds.includes(trip.trip_id) || st === 'deleted' || st === 'cancelled' || st === 'expired') {
+      const msg = 'This trip is no longer available as it has been cancelled or removed.';
+      if (window.Telegram?.WebApp?.showAlert) window.Telegram.WebApp.showAlert(msg);
+      else alert(msg);
+      loadTrips(true);
+      return;
+    }
     selectedTrip = trip;
     selectedSeats = [];
     selectedSeatNum = null;
@@ -8261,59 +8405,67 @@
   function adminDeleteTrip() {
     if (!activeEditingTrip) return;
     const tripId = activeEditingTrip.trip_id;
-    adminCancelTrip(tripId);
     closeAdminTripEditorModal();
+    if (confirm('Are you sure you want to permanently delete this trip? All passenger bookings will be cancelled and notified.')) {
+      doAdminTripAction(tripId, 'delete');
+    }
   }
 
   function adminCancelTrip(tripId) {
-    const doCancel = () => {
-      // 1. Remove from LiveMemoryManager
-      if (LiveMemoryManager.state.trips) {
-        LiveMemoryManager.state.trips = LiveMemoryManager.state.trips.filter(t => t.trip_id !== tripId);
-        LiveMemoryManager.saveState();
-      }
-
-      // 2. Remove from localStorage & remember deleted ID
-      try {
-        const local = JSON.parse(localStorage.getItem('md_admin_trips') || '[]');
-        localStorage.setItem('md_admin_trips', JSON.stringify(local.filter(t => t.trip_id !== tripId)));
-        const deleted = JSON.parse(localStorage.getItem('md_deleted_trip_ids') || '[]');
-        if (!deleted.includes(tripId)) {
-          deleted.push(tripId);
-          localStorage.setItem('md_deleted_trip_ids', JSON.stringify(deleted));
-        }
-      } catch(e){}
-
-      // 3. Update Supabase & Firebase Realtime DB
-      if (window.SupabaseSync && typeof window.SupabaseSync.deleteTrip === 'function') {
-        window.SupabaseSync.deleteTrip(tripId);
-      }
-      if (window.firebaseDb) {
-        try {
-          window.firebaseDb.ref(`trips/${tripId}`).remove();
-        } catch(e){}
-      }
-
-      // 4. Send to backend
-      fetch(`${API_BASE}/admin/trips/${tripId}/cancel`, { method: 'POST', headers: authHeaders() })
-        .then(res => res.json())
-        .then(() => {})
-        .catch(() => {});
-
-      if (window.MinadayoLogger) {
-        MinadayoLogger.action('admin_trip', `Trip ${tripId} deleted/cancelled`);
-      }
-
-      const msg = 'Trip deleted & removed from schedule.';
-      if (tg && tg.showAlert) tg.showAlert(msg);
-      else alert(msg);
-
-      loadAdminTrips();
-    };
-
-    if (confirm('Are you sure you want to delete / cancel this trip?')) {
-      doCancel();
+    if (confirm('Are you sure you want to cancel / remove this trip? All passenger bookings will be cancelled and notified.')) {
+      doAdminTripAction(tripId, 'cancel');
     }
+  }
+
+  function doAdminTripAction(tripId, action = 'cancel') {
+    // 1. Remove from LiveMemoryManager immediately
+    if (LiveMemoryManager && LiveMemoryManager.state && Array.isArray(LiveMemoryManager.state.trips)) {
+      LiveMemoryManager.state.trips = LiveMemoryManager.state.trips.filter(t => t.trip_id !== tripId);
+      LiveMemoryManager.saveState();
+    }
+
+    // 2. Remove from localStorage & remember deleted ID
+    try {
+      const local = JSON.parse(localStorage.getItem('md_admin_trips') || '[]');
+      localStorage.setItem('md_admin_trips', JSON.stringify(local.filter(t => t.trip_id !== tripId)));
+      const deleted = JSON.parse(localStorage.getItem('md_deleted_trip_ids') || '[]');
+      if (!deleted.includes(tripId)) {
+        deleted.push(tripId);
+        localStorage.setItem('md_deleted_trip_ids', JSON.stringify(deleted));
+      }
+    } catch(e){}
+
+    // 3. Update activeTrips
+    activeTrips = activeTrips.filter(t => t.trip_id !== tripId);
+
+    // 4. Update Supabase & Firebase Realtime DB
+    if (window.SupabaseSync && typeof window.SupabaseSync.deleteTrip === 'function') {
+      try { window.SupabaseSync.deleteTrip(tripId); } catch(e){}
+    }
+    if (window.firebaseDb) {
+      try {
+        window.firebaseDb.ref(`trips/${tripId}`).remove();
+      } catch(e){}
+    }
+
+    // 5. Send to backend (calls both DELETE and cancel endpoint for compatibility)
+    const url = action === 'delete' ? `${API_BASE}/trips/${tripId}` : `${API_BASE}/admin/trips/${tripId}/cancel`;
+    const method = action === 'delete' ? 'DELETE' : 'POST';
+    fetch(url, { method, headers: authHeaders() })
+      .then(res => res.json())
+      .catch(() => {});
+
+    if (window.MinadayoLogger) {
+      MinadayoLogger.action('admin_trip', `Trip ${tripId} ${action}d`);
+    }
+
+    const msg = action === 'delete' ? 'Trip permanently deleted & removed from schedule.' : 'Trip cancelled & removed from schedule.';
+    if (tg && tg.showAlert) tg.showAlert(msg);
+    else alert(msg);
+
+    loadAdminTrips();
+    if (currentScreen === 'select-trip') loadTrips(true);
+    if (currentScreen === 'home') loadHomeRecentTrips();
   }
 
   // ══════════════════════════════════════════════════════════════
@@ -8514,6 +8666,34 @@
               loadSeats();
             }
           }
+          if (data.type === 'trip_deleted' || data.type === 'trip_cancelled') {
+            const deletedId = data.payload?.trip_id;
+            if (deletedId) {
+              try {
+                const deleted = JSON.parse(localStorage.getItem('md_deleted_trip_ids') || '[]');
+                if (!deleted.includes(deletedId)) {
+                  deleted.push(deletedId);
+                  localStorage.setItem('md_deleted_trip_ids', JSON.stringify(deleted));
+                }
+              } catch(e){}
+              if (LiveMemoryManager && LiveMemoryManager.state && Array.isArray(LiveMemoryManager.state.trips)) {
+                LiveMemoryManager.state.trips = LiveMemoryManager.state.trips.filter(t => t.trip_id !== deletedId);
+                LiveMemoryManager.saveState();
+              }
+              activeTrips = activeTrips.filter(t => t.trip_id !== deletedId);
+              if (currentScreen === 'select-trip') loadTrips(true);
+              if (currentScreen === 'home') loadHomeRecentTrips();
+              if (currentScreen === 'admin-trips' || currentScreen === 'admin') {
+                if (typeof loadAdminTrips === 'function') loadAdminTrips();
+              }
+              if (selectedTrip && (selectedTrip.trip_id === deletedId || selectedTrip.id === deletedId)) {
+                const alertMsg = 'This trip was cancelled or removed by the operator.';
+                if (window.Telegram?.WebApp?.showAlert) window.Telegram.WebApp.showAlert(alertMsg);
+                else alert(alertMsg);
+                goTo('select-trip');
+              }
+            }
+          }
           if (data.type === 'admin_request_submitted') {
             const isSuper = (String(userId) === '123456789' || String(userId).toLowerCase().includes('truth_0314') || userRole === 'superadmin');
             if (isSuper) {
@@ -8548,15 +8728,21 @@
   function setupFirebaseLiveSync() {
     if (window.FirebaseSync && typeof window.FirebaseSync.listenToTrips === 'function') {
       window.FirebaseSync.listenToTrips((cloudTrips) => {
-        if (Array.isArray(cloudTrips) && cloudTrips.length > 0) {
-          if (!LiveMemoryManager.state.trips) LiveMemoryManager.state.trips = [];
-          cloudTrips.forEach(ct => {
-            const idx = LiveMemoryManager.state.trips.findIndex(t => t.trip_id === ct.trip_id);
-            if (idx >= 0) LiveMemoryManager.state.trips[idx] = { ...LiveMemoryManager.state.trips[idx], ...ct };
-            else LiveMemoryManager.state.trips.push(ct);
-          });
-          LiveMemoryManager.saveState();
-          if (currentScreen === 'select-trip') loadTrips();
+        if (Array.isArray(cloudTrips)) {
+          const deletedIds = JSON.parse(localStorage.getItem('md_deleted_trip_ids') || '[]');
+          const validCloudTrips = cloudTrips.filter(ct => 
+            ct && ct.trip_id && 
+            !deletedIds.includes(ct.trip_id) && 
+            ct.status !== 'deleted' && 
+            ct.status !== 'cancelled' && 
+            ct.status !== 'expired'
+          );
+          if (LiveMemoryManager && LiveMemoryManager.state) {
+            LiveMemoryManager.state.trips = validCloudTrips;
+            LiveMemoryManager.saveState();
+          }
+          activeTrips = validCloudTrips;
+          if (currentScreen === 'select-trip') loadTrips(true);
           if (currentScreen === 'home') loadHomeRecentTrips();
           if (currentScreen === 'admin-trips') loadAdminTrips();
         }
@@ -8578,14 +8764,23 @@
   function setupSupabaseLiveSync() {
     if (window.SupabaseSync) {
       window.SupabaseSync.fetchTrips().then(cloudTrips => {
-        if (Array.isArray(cloudTrips) && cloudTrips.length > 0) {
-          LiveMemoryManager.state.trips = cloudTrips.map(t => ({
+        if (Array.isArray(cloudTrips)) {
+          const deletedIds = JSON.parse(localStorage.getItem('md_deleted_trip_ids') || '[]');
+          const validTrips = cloudTrips.filter(t => 
+            t && (t.trip_id || t.id) &&
+            !deletedIds.includes(t.trip_id || t.id) &&
+            t.status !== 'deleted' &&
+            t.status !== 'cancelled' &&
+            t.status !== 'expired'
+          ).map(t => ({
             ...t,
             trip_id: t.id || t.trip_id,
             seats_total: t.total_seats || 14
           }));
+          LiveMemoryManager.state.trips = validTrips;
           LiveMemoryManager.saveState();
-          if (currentScreen === 'select-trip') loadTrips();
+          activeTrips = validTrips;
+          if (currentScreen === 'select-trip') loadTrips(true);
           if (currentScreen === 'home') loadHomeRecentTrips();
           if (currentScreen === 'admin-trips') loadAdminTrips();
         }
@@ -8593,14 +8788,23 @@
 
       if (typeof window.SupabaseSync.listenToTrips === 'function') {
         window.SupabaseSync.listenToTrips((cloudTrips) => {
-          if (Array.isArray(cloudTrips) && cloudTrips.length > 0) {
-            LiveMemoryManager.state.trips = cloudTrips.map(t => ({
+          if (Array.isArray(cloudTrips)) {
+            const deletedIds = JSON.parse(localStorage.getItem('md_deleted_trip_ids') || '[]');
+            const validTrips = cloudTrips.filter(t => 
+              t && (t.trip_id || t.id) &&
+              !deletedIds.includes(t.trip_id || t.id) &&
+              t.status !== 'deleted' &&
+              t.status !== 'cancelled' &&
+              t.status !== 'expired'
+            ).map(t => ({
               ...t,
               trip_id: t.id || t.trip_id,
               seats_total: t.total_seats || 14
             }));
+            LiveMemoryManager.state.trips = validTrips;
             LiveMemoryManager.saveState();
-            if (currentScreen === 'select-trip') loadTrips();
+            activeTrips = validTrips;
+            if (currentScreen === 'select-trip') loadTrips(true);
             if (currentScreen === 'home') loadHomeRecentTrips();
             if (currentScreen === 'admin-trips') loadAdminTrips();
           }

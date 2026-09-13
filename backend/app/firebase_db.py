@@ -168,6 +168,24 @@ class MockDbRef:
         ref[target].update(updates)
         self._write_db(data)
 
+    def delete(self):
+        data = self._read_db()
+        if not self.path:
+            self._write_db({})
+            return
+        ref = data
+        for p in self.path[:-1]:
+            if p not in ref or not isinstance(ref[p], dict):
+                return
+            ref = ref[p]
+        target = self.path[-1]
+        if isinstance(ref, dict) and target in ref:
+            del ref[target]
+            self._write_db(data)
+
+    def remove(self):
+        self.delete()
+
 class _Snapshot:
     """Mimics pyrebase-style snapshot: .get() returns an object with .val()."""
     def __init__(self, value):
@@ -206,6 +224,9 @@ class RealDbRef:
 
     def delete(self):
         self._ref().delete()
+
+    def remove(self):
+        self.delete()
 
 
 def get_db():
@@ -317,28 +338,7 @@ def get_trip(trip_id: str):
                     t["booked_seats_list"] = []
                 return t
 
-    # Default fallback trip for new individual trip_id (fresh empty booked_seats_list)
-    default_trip = {
-        "trip_id": trip_id,
-        "origin": "Bole Terminal",
-        "destination": "Piazza Hub",
-        "departure_date": datetime.now().strftime("%Y-%m-%d"),
-        "departure_time": "08:30 AM",
-        "arrival_time": "09:05 AM",
-        "fare_price": 35.0,
-        "total_seats": 14,
-        "available_seats": 14,
-        "booked_seats": 0,
-        "booked_seats_list": [],
-        "confirmed_seats": 0,
-        "vehicle_info": "Toyota Hiace (Minibus)",
-        "driver_name": "Abebe Kebede",
-        "driver_phone": "+251911122233",
-        "notes": "Direct Route",
-        "status": "active"
-    }
-    create_trip(trip_id, default_trip)
-    return default_trip
+    return None
 
 def create_trip(trip_id: str, trip_data: dict):
     get_db().child("trips").child(trip_id).set(trip_data)
