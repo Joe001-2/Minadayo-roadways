@@ -14,22 +14,45 @@ from app.firebase_db import (
 from app.services.telebirr_payment import TelebirrPaymentService
 
 
+def parse_seat_numbers(seat_val) -> list[int]:
+    """
+    Parse seat number(s) from int, str, comma-separated str, or collection
+    into a sorted list of unique integers.
+    e.g. 3 -> [3]
+         "03" -> [3]
+         "3, 4" -> [3, 4]
+         "03, 04" -> [3, 4]
+         [3, "04"] -> [3, 4]
+    """
+    if seat_val is None:
+        return []
+    if isinstance(seat_val, int):
+        return [seat_val]
+    if isinstance(seat_val, (list, tuple, set)):
+        result = []
+        for item in seat_val:
+            result.extend(parse_seat_numbers(item))
+        return sorted(list(dict.fromkeys(result)))
+    result = []
+    for part in str(seat_val).replace(";", ",").split(","):
+        cleaned = part.strip()
+        digits = re.sub(r"\D", "", cleaned)
+        if digits:
+            try:
+                result.append(int(digits))
+            except ValueError:
+                pass
+    return sorted(list(dict.fromkeys(result)))
+
+
 def _match_seat(s1, s2) -> bool:
     if s1 is None or s2 is None:
         return False
-    str1 = str(s1).strip()
-    str2 = str(s2).strip()
-    if not str1 or not str2:
-        return False
-    if str1 == str2:
-        return True
-    if str1.isdigit() and str2.isdigit():
-        return int(str1) == int(str2)
-    d1 = re.sub(r"\D", "", str1)
-    d2 = re.sub(r"\D", "", str2)
-    if d1 and d2 and d1 == d2:
-        return True
-    return False
+    seats1 = parse_seat_numbers(s1)
+    seats2 = parse_seat_numbers(s2)
+    if not seats1 or not seats2:
+        return str(s1).strip() == str(s2).strip()
+    return any(s in seats2 for s in seats1)
 
 class BookingService:
 
@@ -56,12 +79,30 @@ class BookingService:
         if available < requested:
             return {"success": False, "error": f"Only {available} seats left on this car."}
 
+        seat_number = data.get("seat_number", "")
+        requested_seat_ints = parse_seat_numbers(seat_number)
+        existing_seats_list = parse_seat_numbers(trip.get("booked_seats_list") or [])
+
+        # Check seat availability on THIS specific trip against both trip record and active bookings
+        items = bookings_ref().get().val() or {}
+        if isinstance(items, dict):
+            for b in items.values():
+                if not isinstance(b, dict):
+                    continue
+                if str(b.get("trip_id", "")) == str(trip_id) and b.get("booking_status") not in ("cancelled",):
+                    for booked_s in parse_seat_numbers(b.get("seat_number")):
+                        if booked_s not in existing_seats_list:
+                            existing_seats_list.append(booked_s)
+
+        for s in requested_seat_ints:
+            if s in existing_seats_list:
+                return {"success": False, "error": f"Seat {s} is already booked on this trip."}
+
         total_amount = float(trip["fare_price"]) * requested
         booking_id = str(uuid4())
         ticket_code = BookingService.generate_ticket_code(booking_id)
         now = datetime.now().isoformat()
 
-        seat_number = data.get("seat_number", "")
         booking_record = {
             "booking_id": booking_id,
             "trip_id": trip_id,
@@ -90,12 +131,11 @@ class BookingService:
         except Exception:
             pass
 
-        # Update trip available seats, booked count, and seat list
-        existing_seats_list = list(trip.get("booked_seats_list") or [])
-        if seat_number:
-            s_int = int(seat_number) if str(seat_number).isdigit() else None
-            if s_int and s_int not in existing_seats_list:
-                existing_seats_list.append(s_int)
+        # Update trip available seats, booked count, and seat list for THIS trip
+        for s in requested_seat_ints:
+            if s not in existing_seats_list:
+                existing_seats_list.append(s)
+        existing_seats_list.sort()
 
         new_available = max(0, available - requested)
         new_booked = (trip.get("booked_seats") or 0) + requested
@@ -142,27 +182,32 @@ class BookingService:
 
     @staticmethod
     def get_trip_bookings(trip_id: str) -> list:
+        if not trip_id:
+            return []
         items = bookings_ref().get().val() or {}
         results = []
+        booked_seats_seen = set()
         if isinstance(items, dict):
             for b in items.values():
                 if not isinstance(b, dict):
                     continue
                 if str(b.get("trip_id", "")) == str(trip_id) and b.get("booking_status") not in ("cancelled",):
                     results.append(b)
+                    for s in parse_seat_numbers(b.get("seat_number")):
+                        booked_seats_seen.add(s)
         
         # Include seats recorded on this specific trip record only
         trip = fb_get_trip(trip_id)
         if trip and isinstance(trip, dict) and trip.get("booked_seats_list"):
-            existing = {str(b.get("seat_number")) for b in results if b.get("seat_number")}
-            for s in trip["booked_seats_list"]:
-                if str(s) not in existing and str(s).zfill(2) not in existing:
+            for s in parse_seat_numbers(trip["booked_seats_list"]):
+                if s not in booked_seats_seen:
                     results.append({
                         "booking_id": f"trip_seat_{s}",
-                        "trip_id": trip_id,
+                        "trip_id": str(trip_id),
                         "seat_number": str(s),
                         "booking_status": "confirmed"
                     })
+                    booked_seats_seen.add(s)
         return results
 
     @staticmethod
@@ -275,15 +320,12 @@ class BookingService:
             new_avail = min(int(trip.get("total_seats", 14)), current_avail + seats_booked)
             new_booked = max(0, current_booked - seats_booked)
 
-            # Remove seat from booked_seats_list
-            booked_list = list(trip.get("booked_seats_list") or [])
-            seat_num = booking.get("seat_number")
-            if seat_num:
-                s_int = int(seat_num) if str(seat_num).isdigit() else None
-                if s_int and s_int in booked_list:
-                    booked_list.remove(s_int)
-                elif str(seat_num) in booked_list:
-                    booked_list.remove(str(seat_num))
+            # Remove seat(s) from booked_seats_list
+            booked_list = parse_seat_numbers(trip.get("booked_seats_list") or [])
+            seats_to_free = parse_seat_numbers(booking.get("seat_number"))
+            for s in seats_to_free:
+                if s in booked_list:
+                    booked_list.remove(s)
 
             trip_updates = {
                 "available_seats": new_avail,
@@ -436,18 +478,10 @@ class BookingService:
         new_avail = min(total_seats, current_avail + seats_booked)
         new_booked = max(0, current_booked - seats_booked)
 
-        booked_list = list(trip.get("booked_seats_list") or [])
+        booked_list = parse_seat_numbers(trip.get("booked_seats_list") or [])
         if target_seat is not None:
-            s_str = str(target_seat).strip()
-            s_int = int(s_str) if s_str.isdigit() else None
-            booked_list = [
-                s for s in booked_list
-                if not (
-                    (s_int is not None and (s == s_int or (isinstance(s, str) and s.isdigit() and int(s) == s_int)))
-                    or str(s).strip() == s_str
-                    or str(s).strip().zfill(2) == s_str.zfill(2)
-                )
-            ]
+            seats_to_remove = parse_seat_numbers(target_seat)
+            booked_list = [s for s in booked_list if s not in seats_to_remove]
 
         trip_updates = {
             "available_seats": new_avail,

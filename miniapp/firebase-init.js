@@ -389,10 +389,22 @@ self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
       }
       if (!db || !tripId) return;
       try {
+        db.ref(`trips/${tripId}`).off('value');
         db.ref(`trips/${tripId}`).on('value', (snapshot) => {
           const data = snapshot.val();
           if (data && typeof callback === 'function') callback(data);
         });
+      } catch(e){}
+    },
+
+    stopListeningToTripSeats(tripId) {
+      if (!db && typeof firebase !== 'undefined' && typeof firebase.database === 'function') {
+        db = firebase.database();
+        this.db = db;
+      }
+      if (!db || !tripId) return;
+      try {
+        db.ref(`trips/${tripId}`).off('value');
       } catch(e){}
     },
 

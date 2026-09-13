@@ -361,12 +361,27 @@
     listenToTripSeats(tripId, callback) {
       if (!this.client || !tripId) return;
       try {
-        this.client
+        if (!this._seatChannels) this._seatChannels = {};
+        if (this._seatChannels[tripId]) {
+          try { this.client.removeChannel(this._seatChannels[tripId]); } catch(e){}
+        }
+        const channel = this.client
           .channel(`trip-seats:${tripId}`)
           .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'trips', filter: `id=eq.${tripId}` }, (payload) => {
             if (typeof callback === 'function') callback(payload.new);
           })
           .subscribe();
+        this._seatChannels[tripId] = channel;
+      } catch (e) {}
+    },
+
+    stopListeningToTripSeats(tripId) {
+      if (!this.client || !tripId || !this._seatChannels) return;
+      try {
+        if (this._seatChannels[tripId]) {
+          this.client.removeChannel(this._seatChannels[tripId]);
+          delete this._seatChannels[tripId];
+        }
       } catch (e) {}
     },
 

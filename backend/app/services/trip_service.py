@@ -61,6 +61,7 @@ class TripService:
             "total_seats": total,
             "available_seats": total,
             "booked_seats": 0,
+            "booked_seats_list": [],
             "confirmed_seats": 0,
             "vehicle_info": trip_data.vehicle_info or "",
             "driver_name": trip_data.driver_name,
