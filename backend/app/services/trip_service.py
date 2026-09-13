@@ -214,3 +214,72 @@ class TripService:
                 asyncio.run(_send())
         except Exception as e:
             print(f"Driver update notification failed: {e}")
+
+    @staticmethod
+    def remove_passenger_from_trip(
+        trip_id: str,
+        seat_number=None,
+        user_id=None,
+        booking_id=None,
+        reason=None,
+        admin_id="admin"
+    ) -> dict:
+        """Remove a passenger from trip, cancel their booking on that trip only, and notify passenger."""
+        from app.services.booking_service import BookingService
+        return BookingService.remove_passenger_from_trip(
+            trip_id=trip_id,
+            seat_number=seat_number,
+            user_id=user_id,
+            booking_id=booking_id,
+            reason=reason,
+            admin_id=admin_id
+        )
+
+    @staticmethod
+    def get_trip_by_id(trip_id: str) -> dict | None:
+        return TripService.get_trip(trip_id)
+
+    @staticmethod
+    def update_trip(trip_id: str, updates: dict) -> bool:
+        return TripService.update_trip_fields(trip_id, updates)
+
+    @staticmethod
+    def notify_trip_delay(trip_id: str, minutes: int):
+        from app.services.booking_service import BookingService
+        from app.services.user_service import UserService
+        bookings = BookingService.get_trip_bookings(trip_id)
+        trip = TripService.get_trip(trip_id) or {}
+        msg = f"Trip #{trip_id[:8]} ({trip.get('origin', '')} → {trip.get('destination', '')}) has been delayed by {minutes} minutes."
+        for b in bookings:
+            uid = b.get("user_telegram_id")
+            if uid:
+                try:
+                    UserService.add_notification(str(uid), {
+                        "type": "trip_delay",
+                        "title": "Trip Departure Delayed",
+                        "message": msg,
+                        "trip_id": trip_id,
+                        "delay_minutes": minutes
+                    })
+                except Exception:
+                    pass
+
+    @staticmethod
+    def notify_trip_cancellation(trip_id: str):
+        from app.services.booking_service import BookingService
+        from app.services.user_service import UserService
+        bookings = BookingService.get_trip_bookings(trip_id)
+        trip = TripService.get_trip(trip_id) or {}
+        msg = f"Trip #{trip_id[:8]} ({trip.get('origin', '')} → {trip.get('destination', '')}) has been cancelled by the administrator."
+        for b in bookings:
+            uid = b.get("user_telegram_id")
+            if uid:
+                try:
+                    UserService.add_notification(str(uid), {
+                        "type": "trip_cancelled",
+                        "title": "Trip Cancelled",
+                        "message": msg,
+                        "trip_id": trip_id
+                    })
+                except Exception:
+                    pass

@@ -10,6 +10,8 @@ from app.firebase_db import get_db, add_admin_audit_log
 from app.services.user_service import UserService
 from app.services.booking_service import BookingService
 from app.models import AdminNotificationCreate
+from pydantic import BaseModel
+from typing import Optional, Union
 from app.config import settings
 import aiohttp
 import asyncio
@@ -312,6 +314,48 @@ async def admin_cancel_trip(trip_id: str, admin_id: str = Depends(require_admin)
         get_db().child("trips").child(trip_id).update({"status": "cancelled", "cancelled_at": datetime.now().isoformat(), "cancelled_by": admin_id})
         UserService.log_activity(admin_id, "trip_cancelled", f"Cancelled trip {trip_id}: {trip.get('origin', '')} → {trip.get('destination', '')}")
         return {"success": True, "message": "Trip cancelled"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
+
+class AdminRemovePassengerRequest(BaseModel):
+    seat_number: Optional[Union[str, int]] = None
+    user_telegram_id: Optional[str] = None
+    user_id: Optional[str] = None
+    booking_id: Optional[str] = None
+    reason: Optional[str] = None
+
+
+@router.post("/trips/{trip_id}/remove-passenger")
+@router.post("/trips/{trip_id}/remove_passenger")
+async def admin_remove_passenger(
+    trip_id: str,
+    payload: AdminRemovePassengerRequest = Body(default_factory=AdminRemovePassengerRequest),
+    admin_id: str = Depends(require_admin)
+):
+    """
+    Admin removes a passenger/seat from a trip.
+    Cancels the user's booking for this specific trip only, frees the seat,
+    and notifies the passenger with route, departure time, seat number, and reason.
+    """
+    try:
+        user_target = payload.user_telegram_id or payload.user_id
+        result = BookingService.remove_passenger_from_trip(
+            trip_id=trip_id,
+            seat_number=payload.seat_number,
+            user_id=user_target,
+            booking_id=payload.booking_id,
+            reason=payload.reason,
+            admin_id=admin_id
+        )
+        if not result.get("success"):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=result.get("error", "Failed to remove passenger from trip")
+            )
+        return result
     except HTTPException:
         raise
     except Exception as e:

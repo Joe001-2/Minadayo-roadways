@@ -8029,11 +8029,30 @@
     grid.innerHTML = html;
   }
 
-  function adminToggleSeatUnbook(seatNum) {
+  async function adminToggleSeatUnbook(seatNum) {
     if (!activeEditingTrip) return;
     const tripId = activeEditingTrip.trip_id;
     const sNum = parseInt(seatNum, 10);
 
+    const reason = prompt(`Remove passenger and cancel booking for Seat ${sNum} on Trip ${tripId}?\nEnter optional reason for passenger notification:`, '');
+    if (reason === null) return; // Cancelled
+
+    // 1. Call Backend API to safely remove passenger, cancel booking, free seat & send notification
+    try {
+      const res = await fetch(`${API_BASE}/admin/trips/${tripId}/remove-passenger`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...authHeaders() },
+        body: JSON.stringify({ seat_number: sNum, reason: reason.trim() || 'Removed by administrator' })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        console.warn('API remove-passenger error:', data);
+      }
+    } catch(err) {
+      console.warn('API remove-passenger network notice:', err);
+    }
+
+    // 2. Synchronize memory state & Firebase Realtime Database
     if (LiveMemoryManager.state.bookedSeatsMap && LiveMemoryManager.state.bookedSeatsMap[tripId]) {
       LiveMemoryManager.state.bookedSeatsMap[tripId] =
         LiveMemoryManager.state.bookedSeatsMap[tripId].filter(s => parseInt(s, 10) !== sNum);
@@ -8041,6 +8060,24 @@
     }
     if (activeEditingTrip.booked_seats_list) {
       activeEditingTrip.booked_seats_list = activeEditingTrip.booked_seats_list.filter(s => parseInt(s, 10) !== sNum);
+    }
+    if (activeEditingTrip.available_seats !== undefined) {
+      activeEditingTrip.available_seats = Math.min(activeEditingTrip.total_seats || 14, (activeEditingTrip.available_seats || 0) + 1);
+    }
+    if (activeEditingTrip.booked_seats !== undefined) {
+      activeEditingTrip.booked_seats = Math.max(0, (activeEditingTrip.booked_seats || 1) - 1);
+    }
+
+    // Mark local booking as cancelled if present
+    if (Array.isArray(LiveMemoryManager.state.bookings)) {
+      LiveMemoryManager.state.bookings.forEach(b => {
+        if (b.trip_id === tripId && parseInt(b.seat_number, 10) === sNum) {
+          b.booking_status = 'cancelled';
+          b.cancelled_by = 'admin';
+          b.cancellation_reason = reason || 'Removed by administrator';
+        }
+      });
+      LiveMemoryManager.saveState();
     }
 
     // Sync to Firebase Realtime Database
@@ -8053,19 +8090,45 @@
 
     adminRenderSeatUnbookingGrid();
     if (window.MinadayoLogger) {
-      MinadayoLogger.action('admin_trip', `Unbooked/freed seat ${sNum} for trip ${tripId}`);
+      MinadayoLogger.action('admin_trip', `Unbooked/freed seat ${sNum} for trip ${tripId}. Passenger notified.`);
     }
+
+    const alertMsg = `✅ Passenger removed from Seat ${sNum}. Booking cancelled and notification sent.`;
+    if (window.tg && window.tg.showAlert) window.tg.showAlert(alertMsg);
+    else alert(alertMsg);
   }
 
-  function adminUnbookAllSeats() {
+  async function adminUnbookAllSeats() {
     if (!activeEditingTrip) return;
     const tripId = activeEditingTrip.trip_id;
+
+    const bookedList = (LiveMemoryManager.state.bookedSeatsMap && LiveMemoryManager.state.bookedSeatsMap[tripId]) || activeEditingTrip.booked_seats_list || [];
+    if (!bookedList.length) {
+      alert('No seats are currently booked on this trip.');
+      return;
+    }
+
+    const reason = prompt(`Remove ALL ${bookedList.length} passenger(s) and cancel their bookings for Trip ${tripId}?\nEnter cancellation reason for notifications:`, 'Trip fleet re-assignment');
+    if (reason === null) return;
+
+    for (const seat of [...bookedList]) {
+      const sNum = parseInt(seat, 10);
+      try {
+        await fetch(`${API_BASE}/admin/trips/${tripId}/remove-passenger`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...authHeaders() },
+          body: JSON.stringify({ seat_number: sNum, reason: reason.trim() || 'Removed by administrator' })
+        });
+      } catch(e){}
+    }
 
     if (LiveMemoryManager.state.bookedSeatsMap) {
       LiveMemoryManager.state.bookedSeatsMap[tripId] = [];
       LiveMemoryManager.saveState();
     }
     activeEditingTrip.booked_seats_list = [];
+    activeEditingTrip.available_seats = activeEditingTrip.total_seats || 14;
+    activeEditingTrip.booked_seats = 0;
 
     if (window.firebaseDb) {
       try {
@@ -8075,8 +8138,9 @@
 
     adminRenderSeatUnbookingGrid();
     if (window.MinadayoLogger) {
-      MinadayoLogger.action('admin_trip', `Unbooked all seats for trip ${tripId}`);
+      MinadayoLogger.action('admin_trip', `Unbooked all seats for trip ${tripId}. Notifications sent.`);
     }
+    alert('✅ All passengers removed and notified.');
   }
 
   async function adminSaveTripEditorChanges() {

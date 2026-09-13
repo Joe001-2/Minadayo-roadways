@@ -1,5 +1,9 @@
 from datetime import datetime, timedelta
 from uuid import uuid4
+from typing import Optional, Union, Dict, Any, List
+import random
+import string
+import re
 from app.firebase_db import (
     get_trip as fb_get_trip, update_trip as fb_update_trip,
     get_booking as fb_get_booking, update_booking as fb_update_booking,
@@ -8,8 +12,24 @@ from app.firebase_db import (
     bookings_ref
 )
 from app.services.telebirr_payment import TelebirrPaymentService
-import random
-import string
+
+
+def _match_seat(s1, s2) -> bool:
+    if s1 is None or s2 is None:
+        return False
+    str1 = str(s1).strip()
+    str2 = str(s2).strip()
+    if not str1 or not str2:
+        return False
+    if str1 == str2:
+        return True
+    if str1.isdigit() and str2.isdigit():
+        return int(str1) == int(str2)
+    d1 = re.sub(r"\D", "", str1)
+    d2 = re.sub(r"\D", "", str2)
+    if d1 and d2 and d1 == d2:
+        return True
+    return False
 
 class BookingService:
 
@@ -288,6 +308,265 @@ class BookingService:
             "fee_percentage": int(fee_percentage * 100),
             "refund_amount": refund_amount,
             "policy_reason": policy_reason
+        }
+
+    @staticmethod
+    def remove_passenger_from_trip(
+        trip_id: str,
+        seat_number: Optional[Union[str, int]] = None,
+        user_id: Optional[str] = None,
+        booking_id: Optional[str] = None,
+        reason: Optional[str] = None,
+        admin_id: str = "admin"
+    ) -> dict:
+        """
+        Safely remove a passenger from a specific trip, cancel their booking
+        for that trip only, free the seat, and notify the user.
+        """
+        trip = fb_get_trip(trip_id)
+        if not trip:
+            return {"success": False, "error": f"Trip {trip_id} not found"}
+
+        now = datetime.now()
+        now_iso = now.isoformat()
+
+        # Retrieve all active bookings for this specific trip
+        items = bookings_ref().get().val() or {}
+        trip_active_bookings = []
+        if isinstance(items, dict):
+            for bid, b in items.items():
+                if not isinstance(b, dict):
+                    continue
+                if str(b.get("trip_id", "")) == str(trip_id) and b.get("booking_status") != "cancelled":
+                    b_copy = dict(b)
+                    if "booking_id" not in b_copy:
+                        b_copy["booking_id"] = bid
+                    trip_active_bookings.append(b_copy)
+
+        target_booking = None
+
+        # 1. Match by booking_id if provided
+        if booking_id:
+            for b in trip_active_bookings:
+                if str(b.get("booking_id", "")) == str(booking_id):
+                    target_booking = b
+                    break
+
+        # 2. Match by both user_id AND seat_number if both provided
+        if not target_booking and user_id and seat_number is not None:
+            for b in trip_active_bookings:
+                b_user = str(b.get("user_telegram_id", "") or b.get("uid", ""))
+                if b_user == str(user_id) and _match_seat(b.get("seat_number"), seat_number):
+                    target_booking = b
+                    break
+
+        # 3. Match by seat_number if provided
+        if not target_booking and seat_number is not None:
+            for b in trip_active_bookings:
+                if _match_seat(b.get("seat_number"), seat_number):
+                    target_booking = b
+                    break
+
+        # 4. Match by user_id if provided
+        if not target_booking and user_id:
+            for b in trip_active_bookings:
+                b_user = str(b.get("user_telegram_id", "") or b.get("uid", ""))
+                if b_user == str(user_id):
+                    target_booking = b
+                    break
+
+        target_bid = target_booking.get("booking_id") if target_booking else None
+        target_user = (
+            target_booking.get("user_telegram_id")
+            or target_booking.get("uid")
+            or user_id
+        ) if target_booking else user_id
+        target_seat = (
+            target_booking.get("seat_number")
+            if (target_booking and target_booking.get("seat_number"))
+            else seat_number
+        )
+
+        seats_booked = int(target_booking.get("seats_booked", 1)) if target_booking else 1
+
+        # Cancel the specific booking record if found (preserving historical data)
+        if target_bid:
+            cancellation_note = f"Cancelled by administrator. Reason: {reason}" if reason else "Cancelled by administrator"
+            fb_update_booking(target_bid, {
+                "booking_status": "cancelled",
+                "cancelled_at": now_iso,
+                "cancelled_by": admin_id,
+                "cancellation_reason": reason or "Removed by administrator",
+                "cancellation_policy_note": cancellation_note,
+            })
+
+            if target_user:
+                try:
+                    from app.services.user_service import UserService
+                    UserService.record_user_ride(str(target_user), target_bid, {
+                        **target_booking,
+                        "trip_id": trip_id,
+                        "status": "cancelled",
+                        "booking_status": "cancelled",
+                        "cancelled_at": now_iso,
+                        "cancelled_by": admin_id,
+                        "cancellation_reason": reason or "Removed by administrator",
+                    })
+                except Exception:
+                    pass
+
+            # If booking was paid, handle refund initiation
+            if target_booking.get("payment_status") == "paid":
+                total_amt = float(target_booking.get("total_amount", 0))
+                tx_id = target_booking.get("telebirr_transaction_id", "")
+                if total_amt > 0 and tx_id:
+                    try:
+                        TelebirrPaymentService.initiate_refund(
+                            tx_id,
+                            total_amt,
+                            f"Booking cancelled by administrator: {reason or 'Admin removal'}"
+                        )
+                    except Exception:
+                        pass
+
+        # Free the seat on the specific trip record
+        current_avail = int(trip.get("available_seats", 0))
+        current_booked = int(trip.get("booked_seats", 0))
+        total_seats = int(trip.get("total_seats", 14))
+        new_avail = min(total_seats, current_avail + seats_booked)
+        new_booked = max(0, current_booked - seats_booked)
+
+        booked_list = list(trip.get("booked_seats_list") or [])
+        if target_seat is not None:
+            s_str = str(target_seat).strip()
+            s_int = int(s_str) if s_str.isdigit() else None
+            booked_list = [
+                s for s in booked_list
+                if not (
+                    (s_int is not None and (s == s_int or (isinstance(s, str) and s.isdigit() and int(s) == s_int)))
+                    or str(s).strip() == s_str
+                    or str(s).strip().zfill(2) == s_str.zfill(2)
+                )
+            ]
+
+        trip_updates = {
+            "available_seats": new_avail,
+            "booked_seats": new_booked,
+            "booked_seats_list": booked_list,
+            "status": "active" if new_avail > 0 and trip.get("status") == "fully_booked" else trip.get("status", "active"),
+        }
+
+        # If trip has a passengers list, remove user from passengers
+        if "passengers" in trip and isinstance(trip["passengers"], list) and target_user:
+            trip_updates["passengers"] = [
+                p for p in trip["passengers"] if str(p) != str(target_user)
+            ]
+
+        fb_update_trip(trip_id, trip_updates)
+
+        # Build informative notification message
+        origin = trip.get("origin", "")
+        destination = trip.get("destination", "")
+        route_str = f"{origin} → {destination}" if (origin and destination) else (destination or origin or "Trip")
+        dep_date = trip.get("departure_date", "")
+        dep_time = trip.get("departure_time", "")
+        seat_display = f"Seat #{target_seat}" if target_seat is not None else "your booked seat"
+
+        notif_message = (
+            f"Your booking for {route_str} on {dep_date} at {dep_time} ({seat_display}) "
+            f"has been cancelled by the administrator."
+        )
+        if reason:
+            notif_message += f"\nReason: {reason}"
+
+        notification_record = None
+        if target_user:
+            try:
+                from app.services.user_service import UserService
+                notification_record = UserService.add_notification(str(target_user), {
+                    "type": "booking_cancelled_by_admin",
+                    "title": "Trip Booking Cancelled by Administrator",
+                    "message": notif_message,
+                    "trip_id": trip_id,
+                    "seat_number": str(target_seat) if target_seat is not None else "",
+                    "origin": origin,
+                    "destination": destination,
+                    "departure_date": dep_date,
+                    "departure_time": dep_time,
+                    "reason": reason or "",
+                    "sender": admin_id,
+                    "created_at": now_iso,
+                })
+            except Exception:
+                pass
+
+            # Best-effort Telegram notification push
+            try:
+                from app.routes.admin import send_telegram_push
+                import asyncio
+                tg_id = str(target_user)
+                loop = None
+                try:
+                    loop = asyncio.get_event_loop()
+                except RuntimeError:
+                    pass
+                if loop and loop.is_running():
+                    asyncio.create_task(send_telegram_push(
+                        tg_id,
+                        "Trip Booking Cancelled",
+                        notif_message
+                    ))
+            except Exception:
+                pass
+
+        # Broadcast live SSE update
+        try:
+            from app.services.live_service import live_manager
+            import asyncio
+            loop = None
+            try:
+                loop = asyncio.get_event_loop()
+            except RuntimeError:
+                pass
+            if loop and loop.is_running():
+                asyncio.create_task(live_manager.broadcast("seat_cancelled", {
+                    "trip_id": trip_id,
+                    "seat_number": str(target_seat) if target_seat is not None else "",
+                    "booking_id": target_bid or "",
+                    "user_telegram_id": str(target_user or ""),
+                    "removed_by_admin": True,
+                    "reason": reason or "",
+                }))
+        except Exception:
+            pass
+
+        # Admin audit log
+        try:
+            from app.firebase_db import add_admin_audit_log
+            add_admin_audit_log(
+                admin_id=admin_id,
+                action="remove_passenger_from_trip",
+                target_id=trip_id,
+                details={
+                    "booking_id": target_bid,
+                    "seat_number": target_seat,
+                    "user_id": target_user,
+                    "reason": reason,
+                }
+            )
+        except Exception:
+            pass
+
+        return {
+            "success": True,
+            "message": f"Passenger removed from trip {trip_id}. Booking cancelled and seat freed.",
+            "trip_id": trip_id,
+            "booking_id": target_bid,
+            "seat_number": target_seat,
+            "user_telegram_id": target_user,
+            "notification": notification_record,
+            "notification_sent": bool(target_user),
+            "notification_message": notif_message,
         }
 
     @staticmethod

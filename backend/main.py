@@ -194,6 +194,27 @@ async def telegram_webhook(
         logger.error(f"Webhook error: {e}")
         return JSONResponse({"ok": False, "error": str(e)}, status_code=400)
 
+@app.post(f"{settings.API_PREFIX}/telegram/admin-webhook")
+@limiter.limit("30/minute")
+async def telegram_admin_webhook(
+    request: Request,
+    update: dict,
+    x_telegram_bot_api_secret_token: Optional[str] = Header(None, alias="X-Telegram-Bot-Api-Secret-Token")
+):
+    try:
+        # Validate secret token if configured
+        if settings.TELEGRAM_ADMIN_WEBHOOK_SECRET:
+            if x_telegram_bot_api_secret_token != settings.TELEGRAM_ADMIN_WEBHOOK_SECRET:
+                logger.warning("Admin Telegram webhook rejected: invalid X-Telegram-Bot-Api-Secret-Token")
+                return JSONResponse({"ok": False, "error": "Unauthorized webhook"}, status_code=403)
+
+        from app.admin_telegram_bot import process_admin_update
+        asyncio.create_task(process_admin_update(update))
+        return JSONResponse({"ok": True})
+    except Exception as e:
+        logger.error(f"Admin Telegram webhook error: {e}")
+        return JSONResponse({"ok": False, "error": str(e)}, status_code=400)
+
 @app.post(f"{settings.API_PREFIX}/payments/telebirr/pay")
 async def telebirr_pay():
     try:

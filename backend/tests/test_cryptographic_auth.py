@@ -6,10 +6,11 @@ from fastapi.testclient import TestClient
 from unittest.mock import patch
 
 from main import app
-from app.auth import verify_telegram_init_data, verify_firebase_id_token
+from app.auth import verify_telegram_init_data, verify_firebase_id_token, BOT_TOKEN as AUTH_BOT_TOKEN
+from app.config import settings
 
 client = TestClient(app)
-BOT_TOKEN = "8438043227:AAHJ9D4jC7iotNf3Dpzv85LodFYdYQlC2D0"
+BOT_TOKEN = AUTH_BOT_TOKEN or settings.TELEGRAM_BOT_TOKEN or "8438043227:AAHJ9D4jC7iotNf3Dpzv85LodFYdYQlC2D0"
 
 
 import time

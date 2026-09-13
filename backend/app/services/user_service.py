@@ -43,7 +43,7 @@ class UserService:
 
         user_record = {
             "uid": user_data.get("uid") or existing_user.get("uid") or user_id,
-            "telegram_id": user_data.get("telegram_id") or existing_user.get("telegram_id", ""),
+            "telegram_id": user_data.get("telegram_id") or existing_user.get("telegram_id", "") or (user_id if str(user_id).startswith("test_") or str(user_id).isdigit() else ""),
             "email": user_data.get("email") or existing_user.get("email", ""),
             "first_name": user_data.get("first_name", existing_user.get("first_name", "")),
             "last_name": user_data.get("last_name", existing_user.get("last_name", "")),

@@ -296,7 +296,9 @@ def create_user(user_id: str, user_data: dict):
 
 def get_trip(trip_id: str):
     val = get_db().child("trips").child(trip_id).get().val()
-    if val:
+    if val and isinstance(val, dict):
+        if "booked_seats_list" not in val or val["booked_seats_list"] is None:
+            val["booked_seats_list"] = []
         return val
     
     # Check exact or normalized trip_id in database
@@ -304,10 +306,15 @@ def get_trip(trip_id: str):
     all_trips = all_trips_snapshot.val() if all_trips_snapshot else None
     if isinstance(all_trips, dict):
         if trip_id in all_trips:
-            return all_trips[trip_id]
+            t = all_trips[trip_id]
+            if isinstance(t, dict) and ("booked_seats_list" not in t or t["booked_seats_list"] is None):
+                t["booked_seats_list"] = []
+            return t
         
         for tid, t in all_trips.items():
             if isinstance(t, dict) and t.get("trip_id") == trip_id:
+                if "booked_seats_list" not in t or t["booked_seats_list"] is None:
+                    t["booked_seats_list"] = []
                 return t
 
     # Default fallback trip for new individual trip_id (fresh empty booked_seats_list)

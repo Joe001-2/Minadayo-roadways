@@ -40,6 +40,8 @@ class Settings(BaseSettings):
         "http://localhost:8000,http://localhost:3000,http://localhost:5173,https://minadayo-roadways.web.app,https://minadayo-roadways.firebaseapp.com,https://appassets.androidplatform.net"
     )
     TELEGRAM_WEBHOOK_SECRET: str = os.getenv("TELEGRAM_WEBHOOK_SECRET", "")
+    TELEGRAM_ADMIN_BOT_TOKEN: str = os.getenv("TELEGRAM_ADMIN_BOT_TOKEN", "")
+    TELEGRAM_ADMIN_WEBHOOK_SECRET: str = os.getenv("TELEGRAM_ADMIN_WEBHOOK_SECRET", "")
     
     class Config:
         env_file = ".env"
