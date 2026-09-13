@@ -875,22 +875,53 @@
       ) !important;
     }
 
+    /* ── Trip Card Anti-Shrink & Legibility Guarantees ── */
+    #trip-list,
+    #home-recent-trips,
+    #admin-trips-list,
+    #admin-trip-requests-list,
+    #ride-history-list {
+      display: flex !important;
+      flex-direction: column !important;
+      min-height: 0 !important;
+    }
+
+    #trip-list > article,
+    #trip-list > div,
+    .trip-card-item,
+    .trip-card,
+    article.animate-card-arrival,
+    #home-recent-trips > button,
+    #home-recent-trips > div,
+    #admin-trips-list > div,
+    #admin-trip-requests-list > div,
+    #ride-history-list > div {
+      flex: 0 0 auto !important;
+      flex-shrink: 0 !important;
+      flex-grow: 0 !important;
+      width: 100% !important;
+      min-height: fit-content !important;
+      min-height: -webkit-fit-content !important;
+      box-sizing: border-box !important;
+    }
+
+    #trip-list > article {
+      min-height: 156px !important;
+    }
+
     /* Staggered downward appearance for live trip cards */
     @keyframes cardArrival {
       0% {
         opacity: 0;
-        transform: translateY(-20px) scale(0.97);
-      }
-      70% {
-        transform: translateY(4px) scale(1.005);
+        transform: translateY(-10px);
       }
       100% {
         opacity: 1;
-        transform: translateY(0) scale(1);
+        transform: translateY(0);
       }
     }
     .animate-card-arrival {
-      animation: cardArrival 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      animation: cardArrival 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
 
     @keyframes radarSpin {
@@ -1266,7 +1297,8 @@
   </header>
 
   <!-- Context Header -->
-  <section class="px-5 pt-6 pb-2 flex flex-col gap-1">
+  <!-- Context Header -->
+  <section class="px-5 pt-6 pb-2 flex flex-col gap-1 shrink-0">
     <div class="flex items-center justify-between mb-1">
       <div class="flex items-center gap-2">
         <button onclick="goTo('home')" class="p-1.5 rounded-full hover:bg-surface-container-low transition-colors active:scale-95">
@@ -1275,7 +1307,7 @@
         <h1 class="text-headline-lg-mobile text-on-background animate-fade-in font-extrabold tracking-tight">Select Trip</h1>
       </div>
       <!-- Live Fetching Status Indicator (Google Stitch) -->
-      <div id="trip-live-indicator" class="flex items-center gap-1.5 bg-primary/10 border border-primary/20 px-3 py-1.5 rounded-full shadow-xs">
+      <div id="trip-live-indicator" class="flex items-center gap-1.5 bg-primary/10 border border-primary/20 px-3 py-1.5 rounded-full shadow-xs shrink-0">
         <span class="material-symbols-outlined text-primary text-base spin-slow">autorenew</span>
         <span class="text-xs font-bold text-primary tracking-wide">Live Feed</span>
       </div>
@@ -1290,9 +1322,9 @@
   </section>
 
   <!-- Live Fetch Progress Bar / Status Banner (Google Stitch) -->
-  <div id="trip-loading-banner" class="mx-5 my-2 bg-surface-container-lowest border border-outline-variant/30 rounded-xl p-3 shadow-xs flex items-center justify-between transition-all duration-300">
+  <div id="trip-loading-banner" class="mx-5 my-2 bg-surface-container-lowest border border-outline-variant/30 rounded-xl p-3 shadow-xs flex items-center justify-between transition-all duration-300 shrink-0">
     <div class="flex items-center gap-2.5">
-      <div class="relative flex h-3 w-3">
+      <div class="relative flex h-3 w-3 shrink-0">
         <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-secondary opacity-75"></span>
         <span class="relative inline-flex rounded-full h-3 w-3 bg-secondary"></span>
       </div>
@@ -1301,27 +1333,27 @@
         <p id="trip-loading-subtitle" class="text-[11px] text-on-surface-variant mt-0.5">Fetching verified departures in real-time</p>
       </div>
     </div>
-    <span id="trip-loading-count" class="text-xs font-extrabold text-secondary bg-secondary-container/20 px-2.5 py-1 rounded-lg border border-secondary/30">
+    <span id="trip-loading-count" class="text-xs font-extrabold text-secondary bg-secondary-container/20 px-2.5 py-1 rounded-lg border border-secondary/30 shrink-0">
       Syncing...
     </span>
   </div>
 
-  <section class="px-5 mt-1">
+  <section class="px-5 mt-1 shrink-0">
     <input id="trip-search-input" type="search" placeholder="Search by route or terminal"
       oninput="searchTrips(this.value)"
       class="w-full bg-surface-container-lowest border border-surface-variant rounded-xl py-3 px-4 text-body-md text-on-background placeholder:text-on-surface-variant focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200" />
   </section>
 
   <!-- Filter Chips -->
-  <nav class="px-5 flex gap-2 overflow-x-auto no-scrollbar py-3 animate-fade-in stagger-1">
-    <button data-trip-filter="all" onclick="setSelectedFilter('all')" class="bg-primary text-on-primary text-label-md px-4 py-2 rounded-full whitespace-nowrap active:scale-95 shadow-sm ring-2 ring-primary ring-offset-2 ring-offset-background transition-all duration-200">All Options</button>
-    <button data-trip-filter="express" onclick="setSelectedFilter('express')" class="bg-surface-container text-on-surface-variant text-label-md px-4 py-2 rounded-full whitespace-nowrap border border-outline-variant/30 hover:bg-surface-container-high active:scale-95 transition-all duration-200">Express</button>
-    <button data-trip-filter="earliest" onclick="setSelectedFilter('earliest')" class="bg-surface-container text-on-surface-variant text-label-md px-4 py-2 rounded-full whitespace-nowrap border border-outline-variant/30 hover:bg-surface-container-high active:scale-95 transition-all duration-200">Earliest</button>
-    <button data-trip-filter="cheapest" onclick="setSelectedFilter('cheapest')" class="bg-surface-container text-on-surface-variant text-label-md px-4 py-2 rounded-full whitespace-nowrap border border-outline-variant/30 hover:bg-surface-container-high active:scale-95 transition-all duration-200">Cheapest</button>
+  <nav class="px-5 flex gap-2 overflow-x-auto no-scrollbar py-3 animate-fade-in stagger-1 shrink-0">
+    <button data-trip-filter="all" onclick="setSelectedFilter('all')" class="bg-primary text-on-primary text-label-md px-4 py-2 rounded-full whitespace-nowrap active:scale-95 shadow-sm ring-2 ring-primary ring-offset-2 ring-offset-background transition-all duration-200 shrink-0">All Options</button>
+    <button data-trip-filter="express" onclick="setSelectedFilter('express')" class="bg-surface-container text-on-surface-variant text-label-md px-4 py-2 rounded-full whitespace-nowrap border border-outline-variant/30 hover:bg-surface-container-high active:scale-95 transition-all duration-200 shrink-0">Express</button>
+    <button data-trip-filter="earliest" onclick="setSelectedFilter('earliest')" class="bg-surface-container text-on-surface-variant text-label-md px-4 py-2 rounded-full whitespace-nowrap border border-outline-variant/30 hover:bg-surface-container-high active:scale-95 transition-all duration-200 shrink-0">Earliest</button>
+    <button data-trip-filter="cheapest" onclick="setSelectedFilter('cheapest')" class="bg-surface-container text-on-surface-variant text-label-md px-4 py-2 rounded-full whitespace-nowrap border border-outline-variant/30 hover:bg-surface-container-high active:scale-95 transition-all duration-200 shrink-0">Cheapest</button>
   </nav>
 
   <!-- Request a Scheduled Shared Trip Banner -->
-  <div class="px-5 mb-2">
+  <div class="px-5 mb-2 shrink-0">
     <button onclick="openRequestTripModal()" class="w-full bg-surface-container-lowest border border-primary/30 hover:border-primary rounded-2xl p-3 flex items-center justify-between shadow-sm cursor-pointer active:scale-[0.98] transition-all group">
       <div class="flex items-center gap-3">
         <div class="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center group-hover:bg-primary group-hover:text-on-primary transition-colors shrink-0">
@@ -1332,12 +1364,12 @@
           <p class="text-[11px] text-on-surface-variant">Request 1+ week ahead to pool 13 other travellers</p>
         </div>
       </div>
-      <span class="material-symbols-outlined text-primary text-sm group-hover:translate-x-1 transition-transform">arrow_forward</span>
+      <span class="material-symbols-outlined text-primary text-sm group-hover:translate-x-1 transition-transform shrink-0">arrow_forward</span>
     </button>
   </div>
 
   <!-- Trip Feed -->
-  <main id="trip-list" class="flex-1 overflow-y-auto no-scrollbar px-5 flex flex-col gap-4 pb-4">
+  <main id="trip-list" class="flex-1 min-h-0 overflow-y-auto no-scrollbar px-5 flex flex-col gap-4 pb-6">
     <div class="text-center py-8 text-on-surface-variant text-body-sm">Loading trips...</div>
   </main>
 
@@ -5680,7 +5712,7 @@
     // 2. Render 3 Wireframe Skeletons with Continuous Shimmer Glow
     tripListEl.innerHTML = `
       <!-- ================= TRIP 1 SKELETON (Express Route Wireframe) ================= -->
-      <div class="relative min-h-[162px] bg-surface-container-lowest rounded-2xl p-4 border border-outline-variant/30 shadow-sm flex flex-col justify-between overflow-hidden">
+      <div class="relative shrink-0 w-full min-h-[162px] bg-surface-container-lowest rounded-2xl p-4 border border-outline-variant/30 shadow-sm flex flex-col justify-between overflow-hidden">
         <div>
           <div class="flex justify-between items-center mb-3.5">
             <div class="skeleton-box w-24 h-5 rounded-md"></div>
@@ -5691,7 +5723,7 @@
               <div class="skeleton-box w-20 h-6 rounded-md mb-1.5"></div>
               <div class="skeleton-box w-24 h-3.5 rounded"></div>
             </div>
-            <div class="flex flex-col items-center gap-1.5 px-2">
+            <div class="flex flex-col items-center gap-1.5 px-2 shrink-0">
               <div class="skeleton-box w-12 h-3 rounded"></div>
               <div class="skeleton-box w-16 h-1.5 rounded-full"></div>
               <div class="skeleton-box w-10 h-3 rounded"></div>
@@ -5709,7 +5741,7 @@
       </div>
 
       <!-- ================= TRIP 2 SKELETON (Standard Minibus Wireframe) ================= -->
-      <div class="relative min-h-[162px] bg-surface-container-lowest rounded-2xl p-4 border border-outline-variant/30 shadow-sm flex flex-col justify-between overflow-hidden">
+      <div class="relative shrink-0 w-full min-h-[162px] bg-surface-container-lowest rounded-2xl p-4 border border-outline-variant/30 shadow-sm flex flex-col justify-between overflow-hidden">
         <div>
           <div class="flex justify-between items-center mb-3.5">
             <div class="skeleton-box w-20 h-5 rounded-md"></div>
@@ -5720,7 +5752,7 @@
               <div class="skeleton-box w-20 h-6 rounded-md mb-1.5"></div>
               <div class="skeleton-box w-24 h-3.5 rounded"></div>
             </div>
-            <div class="flex flex-col items-center gap-1.5 px-2">
+            <div class="flex flex-col items-center gap-1.5 px-2 shrink-0">
               <div class="skeleton-box w-12 h-3 rounded"></div>
               <div class="skeleton-box w-16 h-1.5 rounded-full"></div>
               <div class="skeleton-box w-12 h-3 rounded"></div>
@@ -5738,7 +5770,7 @@
       </div>
 
       <!-- ================= TRIP 3 SKELETON (Actively Syncing Live Wireframe) ================= -->
-      <div class="relative min-h-[162px] bg-surface-container-lowest rounded-2xl p-4 border border-outline-variant/30 shadow-xs overflow-hidden">
+      <div class="relative shrink-0 w-full min-h-[162px] bg-surface-container-lowest rounded-2xl p-4 border border-outline-variant/30 shadow-xs overflow-hidden">
         <div class="flex justify-between items-center mb-3.5">
           <div class="skeleton-box w-28 h-5 rounded-md"></div>
           <div class="flex items-center gap-1 text-[11px] font-bold text-secondary bg-secondary-container/30 px-2.5 py-0.5 rounded-full border border-secondary/30">
@@ -5751,7 +5783,7 @@
             <div class="skeleton-box w-24 h-6 rounded-md mb-1.5"></div>
             <div class="skeleton-box w-20 h-3.5 rounded"></div>
           </div>
-          <div class="flex flex-col items-center gap-1.5 px-2">
+          <div class="flex flex-col items-center gap-1.5 px-2 shrink-0">
             <div class="skeleton-box w-12 h-3 rounded"></div>
             <div class="skeleton-box w-16 h-1.5 rounded-full"></div>
             <div class="skeleton-box w-10 h-3 rounded"></div>
@@ -5820,7 +5852,7 @@
       container.innerHTML = trips.map((trip, idx) => {
         const isExpress = trip.notes?.toLowerCase().includes('express') || idx === 0;
         return `
-          <button onclick="selectTrip(${JSON.stringify(trip).replace(/"/g, '&quot;')})" class="w-full bg-surface-container-lowest rounded-xl p-3.5 shadow-sm border border-outline-variant/30 flex items-center justify-between hover:border-primary active:scale-[0.98] transition-all animate-card-arrival text-left">
+          <button onclick="selectTrip(${JSON.stringify(trip).replace(/"/g, '&quot;')})" class="w-full shrink-0 min-h-[72px] bg-surface-container-lowest rounded-xl p-3.5 shadow-sm border border-outline-variant/30 flex items-center justify-between hover:border-primary active:scale-[0.98] transition-all animate-card-arrival text-left">
             <div class="flex items-center gap-3">
               <div class="w-10 h-10 rounded-xl ${isExpress ? 'bg-secondary/10 text-secondary' : 'bg-primary/10 text-primary'} flex items-center justify-center shrink-0">
                 <span class="material-symbols-outlined" style="font-size:20px;">${isExpress ? 'bolt' : 'directions_bus'}</span>
@@ -5991,10 +6023,10 @@
       card.style.animationDelay = `${staggerDelay}ms`;
 
       card.className = isFull
-        ? "animate-card-arrival bg-surface-container-lowest rounded-2xl p-4 shadow-sm border border-error/40 relative overflow-hidden transition-all opacity-85 cursor-not-allowed"
+        ? "animate-card-arrival bg-surface-container-lowest rounded-2xl p-4 shadow-sm border border-error/40 relative overflow-hidden transition-all opacity-85 cursor-not-allowed shrink-0 w-full min-h-[156px] trip-card-item"
         : (isExpress 
-          ? "animate-card-arrival bg-surface-container-lowest rounded-2xl p-4 shadow-md border-2 border-secondary/80 relative overflow-hidden transition-all duration-200 ease-out active:scale-[0.97] hover:shadow-lg cursor-pointer"
-          : "animate-card-arrival bg-surface-container-lowest rounded-2xl p-4 shadow-sm border border-outline-variant/30 relative overflow-hidden transition-all duration-200 ease-out active:scale-[0.97] hover:shadow-md cursor-pointer");
+          ? "animate-card-arrival bg-surface-container-lowest rounded-2xl p-4 shadow-md border-2 border-secondary/80 relative overflow-hidden transition-all duration-200 ease-out active:scale-[0.97] hover:shadow-lg cursor-pointer shrink-0 w-full min-h-[156px] trip-card-item"
+          : "animate-card-arrival bg-surface-container-lowest rounded-2xl p-4 shadow-sm border border-outline-variant/30 relative overflow-hidden transition-all duration-200 ease-out active:scale-[0.97] hover:shadow-md cursor-pointer shrink-0 w-full min-h-[156px] trip-card-item");
 
       card.onclick = () => {
         if (isFull) {
@@ -6012,14 +6044,14 @@
 
       card.innerHTML = `
         ${isFull ? `
-        <div class="flex justify-between items-start mb-3 relative z-10">
+        <div class="flex justify-between items-start mb-3 relative z-10 shrink-0">
           <div class="flex items-center gap-1.5 bg-error text-on-error px-2.5 py-1 rounded-lg">
             <span class="material-symbols-outlined" style="font-size:14px;">no_meals</span>
             <span class="text-label-md font-bold uppercase">Car Fully Booked</span>
           </div>
           <span class="text-label-sm text-error bg-error/10 px-2 py-1 rounded-full border border-error/30">Driver Notified</span>
         </div>` : (isExpress ? `
-        <div class="flex justify-between items-center mb-2.5 relative z-10">
+        <div class="flex justify-between items-center mb-2.5 relative z-10 shrink-0">
           <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold bg-[#F4EDE5] dark:bg-secondary-container/30 text-[#935222] dark:text-secondary-fixed border border-secondary/30">
             <span class="material-symbols-outlined text-xs">bolt</span>
             Express
@@ -6028,7 +6060,7 @@
             Fastest Route
           </span>
         </div>` : `
-        <div class="flex justify-between items-center mb-2.5 relative z-10">
+        <div class="flex justify-between items-center mb-2.5 relative z-10 shrink-0">
           <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold bg-surface-container text-primary dark:text-primary-fixed">
             <span class="material-symbols-outlined text-xs">directions_bus</span>
             Standard Minibus
@@ -6038,36 +6070,36 @@
           </span>
         </div>`)}
         
-        <div class="flex items-center justify-between relative z-10">
-          <div>
-            <div class="text-xl font-extrabold text-on-background tracking-tight">${departureTime}</div>
-            <div class="text-xs text-on-surface-variant font-medium mt-0.5">${trip.origin}</div>
+        <div class="flex items-center justify-between relative z-10 shrink-0">
+          <div class="min-w-0 flex-1">
+            <div class="text-xl font-extrabold text-on-background tracking-tight whitespace-nowrap">${departureTime}</div>
+            <div class="text-xs text-on-surface-variant font-medium mt-0.5 truncate max-w-[120px]">${trip.origin}</div>
           </div>
           <!-- Route Indicator (Google Stitch Spec) -->
-          <div class="flex flex-col items-center px-2">
-            <span class="text-[10px] font-bold text-outline mb-1">${duration}</span>
-            <div class="flex items-center gap-1">
-              <div class="w-2 h-2 rounded-full ${isFull ? 'bg-error' : (isExpress ? 'bg-secondary ring-2 ring-secondary/30' : 'bg-outline/60')}"></div>
-              <div class="w-10 border-t-2 ${isExpress ? 'border-dashed border-secondary' : 'border-outline-variant/50'}"></div>
-              <div class="w-2 h-2 rounded-full ${isFull ? 'bg-error' : 'bg-primary'}"></div>
+          <div class="flex flex-col items-center px-2 shrink-0">
+            <span class="text-[10px] font-bold text-outline mb-1 whitespace-nowrap">${duration}</span>
+            <div class="flex items-center gap-1 shrink-0">
+              <div class="w-2 h-2 rounded-full ${isFull ? 'bg-error' : (isExpress ? 'bg-secondary ring-2 ring-secondary/30' : 'bg-outline/60')} shrink-0"></div>
+              <div class="w-10 border-t-2 ${isExpress ? 'border-dashed border-secondary' : 'border-outline-variant/50'} shrink-0"></div>
+              <div class="w-2 h-2 rounded-full ${isFull ? 'bg-error' : 'bg-primary'} shrink-0"></div>
             </div>
-            <span class="text-[10px] font-semibold ${isExpress ? 'text-secondary' : 'text-outline'} mt-1">${routeType}</span>
+            <span class="text-[10px] font-semibold ${isExpress ? 'text-secondary' : 'text-outline'} mt-1 whitespace-nowrap">${routeType}</span>
           </div>
-          <div class="text-right">
-            <div class="text-xl font-extrabold text-on-background tracking-tight">${arrivalTime}</div>
-            <div class="text-xs text-on-surface-variant font-medium mt-0.5">${trip.destination}</div>
+          <div class="text-right min-w-0 flex-1">
+            <div class="text-xl font-extrabold text-on-background tracking-tight whitespace-nowrap">${arrivalTime}</div>
+            <div class="text-xs text-on-surface-variant font-medium mt-0.5 truncate max-w-[120px] ml-auto">${trip.destination}</div>
           </div>
         </div>
 
-        <div class="mt-3.5 pt-3 border-t border-outline-variant/30 flex justify-between items-center relative z-10">
-          <div class="flex items-center gap-1.5 text-xs text-on-surface-variant">
-            <span class="material-symbols-outlined text-sm ${isExpress ? 'text-secondary' : 'text-primary'}">airline_seat_recline_normal</span>
-            <span class="font-semibold ${isFull ? 'text-error font-bold' : (trip.available_seats <= 3 ? 'text-error' : 'text-primary')}">${isFull ? '0 seats left' : trip.available_seats + ' seats left'}</span>
-            ${trip.available_seats <= 3 && !isFull ? '<span class="text-[10px] bg-error/10 text-error px-1.5 py-0.5 rounded font-bold border border-error/20">Filling fast</span>' : ''}
+        <div class="mt-3.5 pt-3 border-t border-outline-variant/30 flex justify-between items-center relative z-10 shrink-0">
+          <div class="flex items-center gap-1.5 text-xs text-on-surface-variant min-w-0">
+            <span class="material-symbols-outlined text-sm ${isExpress ? 'text-secondary' : 'text-primary'} shrink-0">airline_seat_recline_normal</span>
+            <span class="font-semibold whitespace-nowrap ${isFull ? 'text-error font-bold' : (trip.available_seats <= 3 ? 'text-error' : 'text-primary')}">${isFull ? '0 seats left' : trip.available_seats + ' seats left'}</span>
+            ${trip.available_seats <= 3 && !isFull ? '<span class="text-[10px] bg-error/10 text-error px-1.5 py-0.5 rounded font-bold border border-error/20 whitespace-nowrap">Filling fast</span>' : ''}
           </div>
-          <div class="text-right">
+          <div class="text-right shrink-0">
             <span class="text-[10px] text-outline block font-medium">Total price</span>
-            <span class="text-lg font-extrabold ${isFull ? 'text-error line-through' : (isExpress ? 'text-secondary' : 'text-primary')}">${trip.fare_price} ETB</span>
+            <span class="text-lg font-extrabold whitespace-nowrap ${isFull ? 'text-error line-through' : (isExpress ? 'text-secondary' : 'text-primary')}">${trip.fare_price} ETB</span>
           </div>
         </div>
       `;
@@ -8063,7 +8095,7 @@
         if (availCount === 0 && displayStatus === 'active') displayStatus = 'fully_booked';
 
         return `
-          <div class="bg-surface-container-lowest rounded-2xl p-4 shadow-sm border border-surface-variant flex flex-col gap-3">
+          <div class="bg-surface-container-lowest rounded-2xl p-4 shadow-sm border border-surface-variant flex flex-col gap-3 shrink-0 min-h-fit w-full">
             <div class="flex items-start justify-between">
               <div>
                 <p class="text-headline-sm text-on-surface font-bold flex items-center gap-1.5">

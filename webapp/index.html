@@ -445,6 +445,25 @@
       border: 1px solid rgba(192,200,200,0.3);
       border-radius: 16px;
       box-shadow: 0 4px 24px rgba(0,54,55,0.06);
+      flex-shrink: 0;
+      min-height: fit-content;
+    }
+
+    /* Anti-shrink & legibility rules for trips in webapp */
+    #tripsList,
+    #popularTripsList,
+    #adminTripsList {
+      display: flex !important;
+      flex-direction: column !important;
+    }
+    #tripsList > div,
+    #popularTripsList > button,
+    #adminTripsList > div {
+      flex: 0 0 auto !important;
+      flex-shrink: 0 !important;
+      min-height: fit-content !important;
+      width: 100% !important;
+      box-sizing: border-box !important;
     }
 
     /* Gradient header */
@@ -1359,7 +1378,7 @@ function renderTripsList(trips) {
     return;
   }
   container.innerHTML = trips.map(t => `
-      <div class="glass-card p-4 cursor-pointer hover:border-primary transition-colors" onclick="openTrip('${t.trip_id}')">
+      <div class="glass-card p-4 cursor-pointer hover:border-primary transition-colors shrink-0 w-full min-h-[96px]" onclick="openTrip('${t.trip_id}')">
         <div class="flex justify-between items-start mb-3">
           <div>
             <p class="text-xs text-on-surface-variant font-bold uppercase tracking-wider">${t.departure_date || ''}</p>
